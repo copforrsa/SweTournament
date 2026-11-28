@@ -388,6 +388,17 @@ function renderStableMatches(allowHydrate=true){
       }else tabs.appendChild(button);
     });
     if(conquest&&t.format!=='fast_conquest')for(const title of ['Barrages','Demi-finales','Finale']){let group=rounds.get(title);if(!group){const section=document.createElement('section');section.className='swe4300-round';const heading=document.createElement('h3');heading.textContent=title;group=document.createElement('div');group.className='swe4300-round-games';const note=document.createElement('p');note.className='muted';note.textContent='Les matchs apparaîtront après qualification.';section.append(heading,group,note);rounds.set(title,group)}tabs.appendChild(group.parentElement)}
+    if(t.format==='conquest'){
+      const roster=(state.teams||[]).filter(team=>String(team.tournament_id)===String(t.id));
+      for(const [title,group] of rounds){
+        const fixtures=rows.filter(m=>m.competition_type==='championship_qualification'&&m.format_stage==='qualification'&&(m.round_label||'Qualifications')===title);
+        if(!fixtures.length||roster.length%2!==1||fixtures.length!==Math.floor(roster.length/2))continue;
+        const playing=new Set(fixtures.flatMap(m=>[String(m.home_team_id),String(m.away_team_id)]));
+        const resting=roster.filter(team=>!playing.has(String(team.id)));
+        if(playing.size!==roster.length-1||resting.length!==1)continue;
+        const note=document.createElement('div');note.className='swe4300-rest-team';note.style.cssText='margin:4px 0 10px;padding:8px 10px;border-radius:8px;background:#fff4d6;color:#704500;font-weight:800;font-size:.9rem';note.textContent='💤 Équipe au repos : '+resting[0].name;group.before(note);
+      }
+    }
     if(rounds.size)tabs.classList.add('swe4300-round-tabs');
     box.appendChild(tabs);
     if(finished.length){
