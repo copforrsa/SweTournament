@@ -16,10 +16,10 @@
       const row=mate.closest('label');
       if(!row||document.querySelector('[data-team-consent="'+id+'"]'))return;
       const consent=document.createElement('div');
-      consent.style.cssText='display:block;margin:5px 0 2px 28px;font-size:.88rem;color:#31506f';
+      consent.style.cssText='display:none;margin:5px 0 2px 28px;font-size:.88rem;color:#31506f';
       consent.innerHTML='<label style="display:block;margin:6px 0"><input type="radio" name="team-consent-'+id+'" data-team-consent="'+id+'" style="width:auto" disabled> ✅ J’ai son accord : l’ajouter directement</label><label style="display:block;margin:6px 0"><input type="radio" name="team-consent-'+id+'" data-team-pending="'+id+'" style="width:auto" checked disabled> ⏳ Je n’ai pas son accord : lui demander de confirmer</label>';
       row.after(consent);
-      const sync=()=>{consent.querySelectorAll('input').forEach(input=>input.disabled=!mate.checked);if(!mate.checked)consent.querySelector('[data-team-pending]').checked=true;};mate.addEventListener('change',sync);sync();
+      const sync=()=>{consent.style.display=mate.checked&&!row.hidden?'block':'none';consent.querySelectorAll('input').forEach(input=>input.disabled=!mate.checked);if(!mate.checked)consent.querySelector('[data-team-pending]').checked=true;};mate.addEventListener('change',sync);sync();
     });
   }
   function scheduleChoices(){setTimeout(installChoices,350);setTimeout(installChoices,900);}
