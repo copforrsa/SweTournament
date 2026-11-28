@@ -6759,16 +6759,18 @@ const contributionLabels={cooler:'Une glacière',ice:'Des glaçons',beers_3:'3 b
           pendingRows.map(i=>{const pl=players.find(p=>p.id===i.player_id);return pl?'<div style="margin-top:6px">⏳ '+esc(pl.name)+' <span class="muted">• en attente de confirmation</span></div>':''}).join('')+
           '<div class="muted" style="margin-top:9px"><b>'+occupiedCount+'/5 places réservées</b> • '+Math.max(0,5-occupiedCount)+' place'+(Math.max(0,5-occupiedCount)>1?'s':'')+' à compléter</div></div>'
         : '';
-      const available=players.filter(pl=>pl.active&&pl.is_group_member!==false&&pl.id!==creator).sort((a,b)=>a.name.localeCompare(b.name));
+      const available=players.filter(pl=>pl.id!==creator&&(confirmedIds.has(pl.id)||(pl.active&&pl.is_group_member!==false))).sort((a,b)=>a.name.localeCompare(b.name));
       mateBox.innerHTML=currentTeamHtml+(confirmedIds.has(creator)?'<div class="readonly-note" style="margin-bottom:10px">ℹ️ Tu es déjà inscrit à ce Swé. Ton inscription existante est conservée.</div>':'')+
-        '<b>Membres du groupe disponibles</b><div class="muted" style="margin:3px 0 8px;line-height:1.55">Tu peux sélectionner <b>tous les membres actifs du groupe</b>, même ceux qui ne sont pas encore inscrits au tournoi. Les membres déjà dans ton équipe ou déjà en attente de confirmation sont affichés ci-dessus et ne sont pas proposés une deuxième fois.</div>'+
-        (available.map(pl=>{
+        '<input id="publicTeamMateSearch" placeholder="Rechercher un joueur" style="margin:8px 0;width:100%"><div id="publicTeamMateList">'+
+        [true,false].map(registeredGroup=>'<b style="display:block;margin:12px 0 5px">'+(registeredGroup?'Joueurs inscrits au tournoi':'Membres du groupe non inscrits')+'</b>'+
+        (available.filter(pl=>confirmedIds.has(pl.id)===registeredGroup&&!directIds.has(pl.id)&&!pendingIds.has(pl.id)).map(pl=>{
           const assigned=alreadyAssigned.has(pl.id);
           const pending=pendingTeamInviteIds.has(pl.id);
           const unavailable=assigned||pending||directIds.has(pl.id)||pendingIds.has(pl.id);
           const registered=confirmedIds.has(pl.id);
           return '<label class="row" style="justify-content:flex-start;margin:5px 0;opacity:'+(unavailable?'.55':'1')+'"><input type="checkbox" data-team-mate="'+pl.id+'" style="width:auto" '+(unavailable?'disabled':'')+'><span>'+esc(pl.name)+(assigned?' <span class="muted">• déjà dans une équipe</span>':(pending?' <span class="muted">• proposition d’équipe en attente</span>':(registered?' <span class="muted">• déjà inscrit</span>':' <span class="muted">• invitation à confirmer</span>')))+'</span></label>';
-        }).join('')||'<p class="muted">Aucun autre membre actif n’est disponible pour cette équipe.</p>');
+        }).join('')||'<p class="muted">Aucun joueur dans cette section.</p>')).join('')+'</div>';
+      mateBox.querySelector('#publicTeamMateSearch').oninput=e=>{const q=e.target.value.toLocaleLowerCase().trim();mateBox.querySelectorAll('[data-team-mate]').forEach(cb=>{const row=cb.closest('label');row.parentElement;const hidden=!row.textContent.toLocaleLowerCase().includes(q);row.hidden=hidden;row.style.display=hidden?'none':'';const next=row.nextElementSibling;if(next?.querySelector('[data-team-consent]'))next.style.display=!hidden&&cb.checked?'block':'none';});};
       mateBox.querySelectorAll('[data-team-mate]').forEach(cb=>cb.onchange=()=>{
         const info=teamMateUsage();
         if(info.total>5){
