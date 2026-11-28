@@ -350,8 +350,8 @@ function renderStableMatches(allowHydrate=true){
     // En Conquête, le championnat est préparé d'un coup : les matchs sans
     // terrain doivent tous rester accessibles, un onglet par match. Dans les
     // autres formats, on conserve un seul match courant par terrain.
-    const qualificationPoules=rows.length===15&&rows.every(m=>m.competition_type==='championship_qualification'&&m.format_stage==='qualification');
-    const conquest=qualificationPoules||t.format==='fast_conquest'||/conqu[êe]te/i.test([t.name,t.format,t.reservation_reference].filter(Boolean).join(' '));
+    const qualificationPoules=t.format==='conquest'&&rows.some(m=>m.competition_type==='championship_qualification'&&m.format_stage==='qualification');
+    const conquest=t.format==='conquest'||qualificationPoules||t.format==='fast_conquest'||/conqu[êe]te/i.test([t.name,t.format,t.reservation_reference].filter(Boolean).join(' '));
     let current;
     if(conquest){
       current=rows;
@@ -373,7 +373,7 @@ function renderStableMatches(allowHydrate=true){
     // Keep poule numbering from match_order but display each round by terrain.
     const pitchRank=name=>({'carrefour':0,'mercedes':1,'boulogne':2})[String(name||'').trim().toLowerCase()]??3;
     const displayedCurrent=qualificationPoules?[...current].sort((a,b)=>{
-      const roundA=Math.floor(rows.indexOf(a)/3),roundB=Math.floor(rows.indexOf(b)/3);
+      const roundA=Number(a.match_order||0),roundB=Number(b.match_order||0);
       return roundA-roundB||pitchRank(a.pitch)-pitchRank(b.pitch)||rows.indexOf(a)-rows.indexOf(b);
     }):current;
     displayedCurrent.forEach(m=>{
@@ -381,10 +381,10 @@ function renderStableMatches(allowHydrate=true){
       const home=teamById(m.home_team_id),away=teamById(m.away_team_id);
       button.textContent=conquest?(m.rotation_role==='championship'?(m.pitch||m.round_label?.split(' · ')[1]||'Terrain')+' · ':'⚔️ ')+(home?.name||'Équipe 1')+' vs '+(away?.name||'Équipe 2')+(m.status==='finished'?' · '+Number(m.home_score||0)+' – '+Number(m.away_score||0)+' ✓':''):'⚽ '+(m.pitch||m.round_label||'Terrain')+' · Match '+number;
       button.onclick=()=>{selectedMatchByTournament.set(String(t.id),String(m.id));renderStableMatches(false)};
-      const qualificationPoule=m.competition_type==='championship_qualification'&&m.format_stage==='qualification'&&rows.length===15;
+      const qualificationPoule=m.competition_type==='championship_qualification'&&m.format_stage==='qualification';
       if(qualificationPoule)button.style.order=String(pitchRank(m.pitch));
       if(qualificationPoule)button.textContent='⚽ '+(home?.name||'Équipe 1')+' vs '+(away?.name||'Équipe 2')+' · 📍 '+(m.pitch||'Terrain à définir')+(m.status==='finished'?' · '+Number(m.home_score||0)+'-'+Number(m.away_score||0)+' ✓':'');
-      const groupTitle=qualificationPoule?'Poule '+Math.ceil(number/3):matchSection(m);
+      const groupTitle=qualificationPoule?(m.round_label||'Qualifications'):matchSection(m);
       if(conquest&&groupTitle){
         const round=groupTitle;let group=rounds.get(round);
         if(!group){const section=document.createElement('section');section.className='swe4300-round';const heading=document.createElement('h3');heading.textContent=round;group=document.createElement('div');group.className='swe4300-round-games';section.append(heading,group);tabs.appendChild(section);rounds.set(round,group)}
@@ -416,7 +416,7 @@ function renderStableMatches(allowHydrate=true){
       if(canManageDeletion())box.appendChild(deletionButton(t,selectedFinished));
     }else{
       const selected=current.find(m=>String(m.id)===selectedKey)||current[0];
-      const selectedGroup=selected?(qualificationPoules?'Poule '+Math.ceil((rows.indexOf(selected)+1)/3):matchSection(selected)):null;
+      const selectedGroup=selected?(selected.competition_type==='championship_qualification'?(selected.round_label||'Qualifications'):matchSection(selected)):null;
       const roundGroup=selectedGroup?rounds.get(selectedGroup):null;
       const detailHost=roundGroup?.parentElement||box;
       if(selected)detailHost.appendChild(buildCard(selected,rows.indexOf(selected)));
