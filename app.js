@@ -340,7 +340,7 @@ function setView(v){
       }).catch(error=>console.warn('substitute synchronization',error));
     }
   }
-  if(v==='ranking')renderRanking();
+  if(v==='ranking'){const host=document.querySelector('#view-ranking');if(host&&isAdmin()&&!document.getElementById('sweWrappedRankingButton')){const b=document.createElement('button');b.id='sweWrappedRankingButton';b.textContent='🏆 SWÉ Wrapped — consulter les bilans';b.style.cssText='display:block;margin:12px 0;padding:14px;background:#172033;color:#facc15;font-weight:800;border-radius:12px';b.onclick=()=>{sweWrappedPreviewButton();document.getElementById('sweWrappedPreviewButton')?.click();};host.prepend(b);}renderRanking().catch(err=>{console.error('ranking',err);let n=document.getElementById('sweRankingLoadError');if(!n&&host){n=document.createElement('p');n.id='sweRankingLoadError';host.prepend(n);}if(n)n.textContent='Impossible de charger le classement : '+(err.message||String(err));});}
   S.lastView=v;
   window.SWE_SPACES?.apply();
   if(previousView!==v)window.scrollTo({top:0,left:0,behavior:'instant'});
@@ -4829,10 +4829,12 @@ async function rankingDataset(){
   const tids=tournaments.map(x=>x.id);
   if(!tids.length)return {goals:[],matches:[],tournaments:[]};
   const mr=await sb.from('matches').select('*').in('tournament_id',tids);
+  if(mr.error)throw mr.error;
   const matches=(mr.data||[]).filter(m=>m.competition_type!=='fast_conquest'||m.status==='finished');
   const mids=matches.map(x=>x.id);
   if(!mids.length)return {goals:[],matches,tournaments};
   const gr=await sb.from('goals').select('*').in('match_id',mids);
+  if(gr.error)throw gr.error;
   return {goals:gr.data||[],matches,tournaments};
 }
 
