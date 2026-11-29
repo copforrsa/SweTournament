@@ -248,6 +248,17 @@ function renderHostWelcome(){
     '</div>';
 }
 
+function sweWrappedAuthForm(){
+  const wi=sweWrappedIntent(),card=document.getElementById('loginCard');if(!wi||!card)return;
+  if(document.getElementById('sweWrappedLoginNotice'))return;
+  const n=document.createElement('div');n.id='sweWrappedLoginNotice';n.style.cssText='padding:15px;margin-bottom:16px;border-radius:12px;background:#102f49;color:white';
+  const title=document.createElement('strong');title.textContent='🏆 SWÉ Wrapped 2026';const name=document.createElement('h3');name.style.color='#f5d66a';name.textContent=wi.name||'Profil sélectionné';const msg=document.createElement('p');msg.textContent='Connecte-toi ou crée un compte pour demander le rattachement à ce profil historique.';n.append(title,name,msg);card.prepend(n);
+  const signup=document.getElementById('signup'),login=document.getElementById('login'),password=document.getElementById('password');if(!signup||!login||!password)return;
+  const fields=document.createElement('div');fields.hidden=true;fields.style.margin='10px 0';const label=document.createElement('label');label.textContent='Confirmer le mot de passe';const confirm=document.createElement('input');confirm.type='password';confirm.autocomplete='new-password';confirm.placeholder='Confirmer le mot de passe';fields.append(label,confirm);password.after(fields);
+  let creating=false;
+  signup.addEventListener('click',ev=>{if(!creating){ev.preventDefault();ev.stopImmediatePropagation();creating=true;fields.hidden=false;signup.textContent='Valider mon inscription';login.textContent='Déjà un compte ?';password.autocomplete='new-password';msg.textContent='Création du compte pour le profil '+wi.name+'. Le rattachement devra être vérifié.';return;}if(password.value.length<6||password.value!==confirm.value){ev.preventDefault();ev.stopImmediatePropagation();msg.textContent='Choisis un mot de passe de 6 caractères minimum et confirme-le à l’identique.';return;}},true);
+  login.addEventListener('click',ev=>{if(!creating)return;ev.preventDefault();ev.stopImmediatePropagation();creating=false;fields.hidden=true;signup.textContent='Créer mon compte';login.textContent='Se connecter';password.autocomplete='current-password';msg.textContent='Connecte-toi pour retrouver ton profil historique.';},true);
+}
 function sweWrappedIntent(){
   const q=new URLSearchParams(location.search),id=q.get('wrappedPlayer');
   if(id&&/^[0-9a-f-]{36}$/i.test(id)){const intent={id,name:q.get('wrappedName')||'',code:q.get('wrappedCode')||''};try{localStorage.setItem('swe_wrapped_intent',JSON.stringify(intent));}catch(_){}return intent;}
@@ -646,7 +657,7 @@ async function authState(){
   if(S.session&&new URLSearchParams(location.search).has('oauth')){const u=new URL(location.href);u.searchParams.delete('oauth');history.replaceState({},'',u.toString());}
   if(recoveryMode){showRecoveryForm();return}
   $('#loginCard').classList.remove('hidden');
-  const wi=sweWrappedIntent();if(wi&&!document.getElementById('sweWrappedLoginNotice')){const n=document.createElement('div');n.id='sweWrappedLoginNotice';n.className='card';n.textContent='🏆 Bilan 2026 — '+wi.name+' : connecte-toi si tu as déjà un compte, sinon crée ton compte pour rattacher ton profil.';document.getElementById('loginCard')?.prepend(n);}
+  sweWrappedAuthForm();
   $('#resetPasswordCard').classList.add('hidden');
   const loginEmailFromUrl=new URLSearchParams(location.search).get('email');
   if(loginEmailFromUrl&&!$('#email').value)$('#email').value=loginEmailFromUrl;
