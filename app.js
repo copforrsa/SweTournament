@@ -248,8 +248,33 @@ function renderHostWelcome(){
     '</div>';
 }
 
+function sweWrappedPreviewButton(){
+  const host=document.querySelector('#view-home');
+  if(!host)return;
+  let button=document.getElementById('sweWrappedPreviewButton');
+  if(!isAdmin()||!S.workspace||S.publicMode){button?.remove();return;}
+  if(button)return;
+  button=document.createElement('button');button.id='sweWrappedPreviewButton';button.type='button';button.textContent='🏆 SWÉ Wrapped 2026 — aperçu admin';button.style.cssText='display:block;margin:12px 0;padding:14px;background:#172033;color:#facc15;font-weight:800;border-radius:12px';
+  button.onclick=async()=>{
+    const old=document.getElementById('sweWrappedPreviewDialog');old?.remove();
+    const dialog=document.createElement('dialog');dialog.id='sweWrappedPreviewDialog';dialog.style.cssText='width:min(94vw,620px);max-height:85vh;overflow:auto;background:#111827;color:white;border:1px solid #d4af37;border-radius:18px;padding:20px';
+    const close=document.createElement('button');close.textContent='Fermer';close.onclick=()=>dialog.close();dialog.append(close);
+    const title=document.createElement('h2');title.textContent='SWÉ WRAPPED 2026';dialog.append(title);
+    const note=document.createElement('p');note.textContent='Aperçu administrateur · données provisoires · matchs affectés';dialog.append(note);
+    document.body.append(dialog);dialog.showModal();
+    const result=await sb.from('swe_wrapped_preview').select('player_id,payload').eq('workspace_id',S.workspace.id).eq('season_id','90968c8a-4d66-40d3-9b42-386ce96b54e0');
+    if(result.error){note.textContent='Accès indisponible : '+result.error.message;return;}
+    const rows=(result.data||[]).sort((a,b)=>a.payload.name.localeCompare(b.payload.name,'fr'));
+    const select=document.createElement('select');select.style.cssText='width:100%;padding:10px;color:#111827;background:white';dialog.append(select);
+    for(const row of rows){const option=document.createElement('option');option.value=row.player_id;option.textContent=row.payload.name;select.append(option);}
+    const body=document.createElement('div');dialog.append(body);
+    function render(){const p=rows.find(r=>r.player_id===select.value)?.payload;body.replaceChildren();if(!p){body.textContent='Aucun bilan disponible';return;}const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0';for(const [label,value] of [['Matchs recensés',p.matches],['Victoires',p.wins],['Nuls',p.draws],['Buts',p.goals],['Passes',p.assists],['Tournois présents',p.participations],['Premier SWÉ de la saison',p.first_date],['Dernier SWÉ',p.last_date]]){const tile=document.createElement('div');tile.style.cssText='background:#263247;padding:12px;border-radius:10px';const v=document.createElement('strong');v.style.cssText='display:block;color:#facc15;font-size:1.4rem';v.textContent=value??'—';tile.append(v,document.createTextNode(label));grid.append(tile);}body.append(grid);}
+    select.value=rows.find(r=>r.player_id===S.myLinkedPlayerId)?.player_id||rows.find(r=>r.payload.name==='Forssa')?.player_id||rows[0]?.player_id||'';select.onchange=render;render();
+  };host.prepend(button);
+}
 function setView(v){
   if(window.SWE_SPACES)v=window.SWE_SPACES.beforeView(v);
+  sweWrappedPreviewButton();
   const previousView=S.lastView;
   if(v==='myplayer'&&!S.playerAccountAccess&&S.workspace)v='home';
   if(v==='permissions'&&!isAdmin())v='home';
