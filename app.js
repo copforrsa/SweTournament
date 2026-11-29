@@ -268,7 +268,27 @@ function sweWrappedPreviewButton(){
     const select=document.createElement('select');select.style.cssText='width:100%;padding:10px;color:#111827;background:white';dialog.append(select);
     for(const row of rows){const option=document.createElement('option');option.value=row.player_id;option.textContent=row.payload.name;select.append(option);}
     const body=document.createElement('div');dialog.append(body);
-    function render(){const p=rows.find(r=>r.player_id===select.value)?.payload;body.replaceChildren();if(!p){body.textContent='Aucun bilan disponible';return;}const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0';for(const [label,value] of [['Matchs recensés',p.matches],['Victoires',p.wins],['Nuls',p.draws],['Buts',p.goals],['Passes',p.assists],['Tournois présents',p.participations],['Premier SWÉ de la saison',p.first_date],['Dernier SWÉ',p.last_date]]){const tile=document.createElement('div');tile.style.cssText='background:#263247;padding:12px;border-radius:10px';const v=document.createElement('strong');v.style.cssText='display:block;color:#facc15;font-size:1.4rem';v.textContent=value??'—';tile.append(v,document.createTextNode(label));grid.append(tile);}body.append(grid);}
+    function render(){
+      const p=rows.find(r=>r.player_id===select.value)?.payload;body.replaceChildren();if(!p){body.textContent='Aucun bilan disponible';return;}
+      const h=p.history||[],t=p.tournament_history||[],fmt=n=>n==null?'—':Number(n).toFixed(1),e=esc;
+      const best=[...h].sort((a,b)=>b.rating-a.rating||b.goals-a.goals)[0],worst=[...h].sort((a,b)=>a.rating-b.rating)[0];
+      const ranked=[...t].sort((a,b)=>a.place-b.place),attack=[...t].sort((a,b)=>b.gf-a.gf)[0],defense=[...t].sort((a,b)=>a.ga-b.ga)[0];
+      const tile=(label,value)=>'<div style="background:#263247;padding:14px;border-radius:12px"><strong style="display:block;color:#facc15;font-size:1.65rem">'+e(String(value??'—'))+'</strong>'+e(label)+'</div>';
+      const grid=items=>'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0">'+items.map(x=>tile(...x)).join('')+'</div>';
+      const section=(title,html)=>'<section style="margin:24px 0"><h3 style="color:#facc15;border-bottom:1px solid #475569;padding-bottom:8px">'+e(title)+'</h3>'+html+'</section>';
+      const match=m=>m?e(m.tournament)+' · '+e(m.date)+'<br><b>'+m.gf+' – '+m.ga+' · '+fmt(m.rating)+'/10</b><br>'+m.goals+' but(s) · '+m.assists+' passe(s)':'Non disponible';
+      const team=x=>x?e(x.team)+' · '+e(x.tournament)+'<br><b>'+x.place+'e / '+x.teams+' · '+x.gf+' BP · '+x.ga+' BC</b><br>'+x.played+' matchs':'Non disponible';
+      const points=h.map((m,i)=>[15+i*270/Math.max(1,h.length-1),110-9*m.rating]);
+      const chart=h.length?'<svg viewBox="0 0 300 125" style="width:100%;background:#202b3d;border-radius:12px"><path d="M15 20H285 M15 65H285 M15 110H285" stroke="#526078" fill="none"/><polyline points="'+points.map(x=>x.join(',')).join(' ')+'" fill="none" stroke="#facc15" stroke-width="2"/><text x="3" y="20" fill="white" font-size="8">10</text><text x="3" y="65" fill="white" font-size="8">5</text></svg>':'Aucune note disponible';
+      body.innerHTML='<div style="text-align:center;padding:24px;background:linear-gradient(145deg,#463615,#111827);border-radius:16px;margin-top:12px"><small>TON SWÉ · TES STATS · TON HISTOIRE</small><h2 style="color:#facc15;font-size:2rem">'+e(p.name)+'</h2><b>SAISON 2026</b></div>'+
+      section('⚽ Ta saison en chiffres',grid([['Matchs recensés',p.matches],['Buts',p.goals],['Passes décisives',p.assists],['Victoires',p.wins],['Nuls',p.draws],['Défaites',p.matches-p.wins-p.draws],['Tournois présents',p.participations],['Note moyenne /10',fmt(p.avg_rating)],['Contributions / match',p.matches?fmt((p.goals+p.assists)/p.matches):'—'],['Victoires',p.matches?Math.round(100*p.wins/p.matches)+'%':'—']]))+
+      section('📅 Ton histoire',grid([['Premier SWÉ de la saison',p.first_date],['Dernier SWÉ',p.last_date]]))+
+      section('⭐ Tes records individuels','<p><b>Meilleur match</b><br>'+match(best)+'</p><p><b>Match le plus difficile</b><br>'+match(worst)+'</p>')+
+      section('📈 Évolution des notes',chart+grid([['Première note',fmt(h[0]?.rating)],['Dernière note',fmt(h[h.length-1]?.rating)],['Meilleure note',fmt(best?.rating)],['Note la plus basse',fmt(worst?.rating)]]))+
+      section('🏆 Classements et équipes','<small>Classement calculé aux points sur les matchs terminés, hors classement final spécifique aux formats.</small><p><b>Meilleur classement</b><br>'+team(ranked[0])+'</p><p><b>Moins bon classement</b><br>'+team(ranked[ranked.length-1])+'</p><p><b>Équipe la plus offensive</b><br>'+team(attack)+'</p><p><b>Équipe la moins perméable</b><br>'+team(defense)+'</p>')+
+      section('🎖️ Ton bilan', '<p>'+e(p.name)+' a enregistré '+p.matches+' matchs, '+p.goals+' buts et '+p.assists+' passes. '+(h.length?'Sa note moyenne calculée est de '+fmt(p.avg_rating)+'/10.':'Aucune note exploitable.')+'</p><p>'+ (p.goals>p.assists?'🎯 Profil de contribution orienté buts.':p.assists>p.goals?'🤝 Profil de contribution orienté passes.':'⚽ Contributions offensives équilibrées.')+'</p>')+
+      section('📋 Historique des matchs','<details><summary>Afficher les '+h.length+' rencontres</summary>'+h.map(m=>'<p>'+match(m)+'</p>').join('')+'</details>');
+    }
     select.value=rows.find(r=>r.player_id===S.myLinkedPlayerId)?.player_id||rows.find(r=>r.payload.name==='Forssa')?.player_id||rows[0]?.player_id||'';select.onchange=render;render();
   };host.prepend(button);
 }
