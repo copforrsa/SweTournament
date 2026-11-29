@@ -286,8 +286,22 @@ function sweWrappedPreviewButton(){
       section('⭐ Tes records individuels','<p><b>Meilleur match</b><br>'+match(best)+'</p><p><b>Match le plus difficile</b><br>'+match(worst)+'</p>')+
       section('📈 Évolution des notes',chart+grid([['Première note',fmt(h[0]?.rating)],['Dernière note',fmt(h[h.length-1]?.rating)],['Meilleure note',fmt(best?.rating)],['Note la plus basse',fmt(worst?.rating)]]))+
       section('🏆 Classements et équipes','<small>Classement calculé aux points sur les matchs terminés, hors classement final spécifique aux formats.</small><p><b>Meilleur classement</b><br>'+team(ranked[0])+'</p><p><b>Moins bon classement</b><br>'+team(ranked[ranked.length-1])+'</p><p><b>Équipe la plus offensive</b><br>'+team(attack)+'</p><p><b>Équipe la moins perméable</b><br>'+team(defense)+'</p>')+
-      section('🎖️ Ton bilan', '<p>'+e(p.name)+' a enregistré '+p.matches+' matchs, '+p.goals+' buts et '+p.assists+' passes. '+(h.length?'Sa note moyenne calculée est de '+fmt(p.avg_rating)+'/10.':'Aucune note exploitable.')+'</p><p>'+ (p.goals>p.assists?'🎯 Profil de contribution orienté buts.':p.assists>p.goals?'🤝 Profil de contribution orienté passes.':'⚽ Contributions offensives équilibrées.')+'</p>')+
-      section('📋 Historique des matchs','<details><summary>Afficher les '+h.length+' rencontres</summary>'+h.map(m=>'<p>'+match(m)+'</p>').join('')+'</details>');
+      section('📋 Historique des matchs','<details><summary>Afficher les '+h.length+' rencontres</summary>'+h.map(m=>'<p>'+match(m)+'</p>').join('')+'</details>')+
+      section('🎖️ Appréciation de ta saison',(()=>{
+        const first=h.slice(0,Math.ceil(h.length/2)),last=h.slice(Math.ceil(h.length/2)),mean=x=>x.reduce((n,m)=>n+Number(m.rating),0)/x.length;
+        const delta=first.length&&last.length?mean(last)-mean(first):null;
+        const active=rows.filter(r=>r.payload.matches>0).map(r=>r.payload),rank=(key)=>1+active.filter(x=>Number(x[key])>Number(p[key])).length;
+        const strengths=[],targets=[];
+        if(p.goals>0&&rank('goals')<=5)strengths.push('Tu figures parmi les cinq meilleurs buteurs de la saison.');
+        if(p.assists>0&&rank('assists')<=5)strengths.push('Tu figures parmi les cinq meilleurs passeurs de la saison.');
+        if(p.participations>0&&rank('participations')<=5)strengths.push('Ton nombre de participations te place parmi les cinq joueurs les plus présents.');
+        if(p.matches>=5&&p.wins/p.matches>=.6)strengths.push('Tu as remporté au moins 60 % de tes matchs recensés.');
+        if(delta!==null&&h.length>=6){if(delta>=.3)strengths.push('Ta moyenne de notes a progressé de '+fmt(delta)+' point entre les deux moitiés de ton parcours.');else if(delta<=-.3)targets.push('Retrouver la régularité de tes premières rencontres : ta moyenne a diminué de '+fmt(-delta)+' point.');else strengths.push('Tes notes sont restées relativement stables au fil de la saison.');}
+        if(p.goals+p.assists>0)strengths.push('Tu as contribué directement à '+(p.goals+p.assists)+' buts selon le classement officiel : '+p.goals+' buts et '+p.assists+' passes.');
+        if(!targets.length)targets.push('Poursuivre ta participation et chercher à améliorer tes records personnels en 2027.');
+        const title=h.length<5?'Un parcours à poursuivre':rank('goals')<=5&&p.goals>0?'Une saison de buteur':rank('assists')<=5&&p.assists>0?'Une saison de passeur':delta!==null&&delta>=.3?'Une saison en progression':'Ton parcours SWÉ 2026';
+        return '<div style="background:linear-gradient(145deg,#3b3019,#202b3d);border:1px solid #a98438;padding:18px;border-radius:16px"><h2 style="color:#facc15">'+e(title)+'</h2><p>'+e(p.name)+', tu as participé à '+p.participations+' tournois et '+p.matches+' matchs recensés.'+(p.avg_rating!=null?' Ta note moyenne est de '+fmt(p.avg_rating)+'/10.':'')+'</p><h4>💪 Tes points forts</h4><p>'+e(strengths.join(' ')||'Les données disponibles ne permettent pas encore de dégager un point fort spécifique.')+'</p><h4>🎯 Cap sur 2027</h4><p>'+e(targets.join(' '))+'</p><small>Appréciation automatique fondée sur les statistiques enregistrées. Les notes de match reflètent notamment le résultat collectif et les contributions offensives.</small></div>';
+      })());
     }
     select.value=rows.find(r=>r.player_id===S.myLinkedPlayerId)?.player_id||rows.find(r=>r.payload.name==='Forssa')?.player_id||rows[0]?.player_id||'';select.onchange=render;render();
   };host.prepend(button);
