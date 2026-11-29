@@ -248,6 +248,19 @@ function renderHostWelcome(){
     '</div>';
 }
 
+function sweWrappedIntent(){
+  const q=new URLSearchParams(location.search),id=q.get('wrappedPlayer');
+  if(id&&/^[0-9a-f-]{36}$/i.test(id)){const intent={id,name:q.get('wrappedName')||'',code:q.get('wrappedCode')||''};try{localStorage.setItem('swe_wrapped_intent',JSON.stringify(intent));}catch(_){}return intent;}
+  try{return JSON.parse(localStorage.getItem('swe_wrapped_intent')||'null');}catch(_){return null;}
+}
+function sweWrappedResume(){
+  const intent=sweWrappedIntent();if(!intent||!S.session||S.publicMode)return;
+  if(isAdmin()&&S.workspace){sweWrappedPreviewButton();const b=document.getElementById('sweWrappedPreviewButton');if(b&&!document.getElementById('sweWrappedPreviewDialog')?.open){b.click();}return;}
+  const host=document.querySelector('#view-myplayer');if(!host)return;
+  let box=document.getElementById('sweWrappedPending');if(!box){box=document.createElement('div');box.id='sweWrappedPending';box.className='card';host.prepend(box);}
+  box.replaceChildren();const h=document.createElement('h2');h.textContent='🏆 Bilan 2026 — '+intent.name;const p=document.createElement('p');p.textContent='Associe ton compte à ton profil historique. Le bilan sera accessible après publication et vérification du rattachement.';box.append(h,p);
+  if(intent.code){const b=document.createElement('button');b.textContent='Retrouver mon profil historique';b.onclick=()=>{const input=document.getElementById('mySweHistoryCode');if(input){input.value=intent.code;document.getElementById('mySweHistorySearch')?.click();}};box.append(b);}
+}
 function sweWrappedPreviewButton(){
   const host=document.querySelector('#view-home');
   if(!host)return;
@@ -303,7 +316,7 @@ function sweWrappedPreviewButton(){
         return '<div style="background:linear-gradient(145deg,#3b3019,#202b3d);border:1px solid #a98438;padding:18px;border-radius:16px"><h2 style="color:#facc15">'+e(title)+'</h2><p>'+e(p.name)+', tu as participé à '+p.participations+' tournois et '+p.matches+' matchs recensés.'+(p.avg_rating!=null?' Ta note moyenne est de '+fmt(p.avg_rating)+'/10.':'')+'</p><h4>💪 Tes points forts</h4><p>'+e(strengths.join(' ')||'Les données disponibles ne permettent pas encore de dégager un point fort spécifique.')+'</p><h4>🎯 Cap sur 2027</h4><p>'+e(targets.join(' '))+'</p><small>Appréciation automatique fondée sur les statistiques enregistrées. Les notes de match reflètent notamment le résultat collectif et les contributions offensives.</small></div>';
       })());
     }
-    select.value=rows.find(r=>r.player_id===S.myLinkedPlayerId)?.player_id||rows.find(r=>r.payload.name==='Forssa')?.player_id||rows[0]?.player_id||'';select.onchange=render;render();
+    select.value=rows.find(r=>r.player_id===sweWrappedIntent()?.id)?.player_id||rows.find(r=>r.player_id===S.myLinkedPlayerId)?.player_id||rows.find(r=>r.payload.name==='Forssa')?.player_id||rows[0]?.player_id||'';select.onchange=render;render();
   };host.prepend(button);
 }
 function setView(v){
@@ -633,6 +646,7 @@ async function authState(){
   if(S.session&&new URLSearchParams(location.search).has('oauth')){const u=new URL(location.href);u.searchParams.delete('oauth');history.replaceState({},'',u.toString());}
   if(recoveryMode){showRecoveryForm();return}
   $('#loginCard').classList.remove('hidden');
+  const wi=sweWrappedIntent();if(wi&&!document.getElementById('sweWrappedLoginNotice')){const n=document.createElement('div');n.id='sweWrappedLoginNotice';n.className='card';n.textContent='🏆 Bilan 2026 — '+wi.name+' : connecte-toi si tu as déjà un compte, sinon crée ton compte pour rattacher ton profil.';document.getElementById('loginCard')?.prepend(n);}
   $('#resetPasswordCard').classList.add('hidden');
   const loginEmailFromUrl=new URLSearchParams(location.search).get('email');
   if(loginEmailFromUrl&&!$('#email').value)$('#email').value=loginEmailFromUrl;
@@ -678,7 +692,8 @@ $('#signup').onclick=async()=>{
   const email=$('#email').value.trim().toLowerCase();
   if(S.platformSettings.consent_gate_enabled&&!$('#signupConsent')?.checked)return toast('Tu dois accepter les conditions SWÉ Tournament pour créer ton compte.');
   if(inviteEmailFromUrl&&email!==inviteEmailFromUrl)return toast('Utilise l’adresse e-mail indiquée dans l’invitation : '+inviteEmailFromUrl);
-  const redirect=inviteIdFromUrl?APP_URL+'?invite='+encodeURIComponent(inviteIdFromUrl)+'&email='+encodeURIComponent(email):(coolerReturnFromUrl?coolerContinuationUrl('login'):APP_URL);
+  const wi=sweWrappedIntent();const wrappedReturn=wi?APP_URL+'?'+new URLSearchParams({start:'player',wrappedPlayer:wi.id,wrappedName:wi.name,wrappedCode:wi.code}):null;
+  const redirect=inviteIdFromUrl?APP_URL+'?invite='+encodeURIComponent(inviteIdFromUrl)+'&email='+encodeURIComponent(email):(coolerReturnFromUrl?coolerContinuationUrl('login'):(wrappedReturn||APP_URL));
   const {data,error}=await sb.auth.signUp({email,password:$('#password').value,options:{emailRedirectTo:redirect,data:S.platformSettings.consent_gate_enabled?{swe_consent_accepted:true,swe_terms_version:'2026-09-05-beta',swe_privacy_version:'2026-09-05-beta'}:{}}});
   if(error)return toast(friendlyAuthError(error));
   toast(data.session?'Compte créé. Ton ID SWÉ est rattaché à ton email.':'Compte créé : vérifie ton email puis reconnecte-toi avec la même adresse. Ton ID SWÉ sera retrouvé automatiquement.');
@@ -686,7 +701,7 @@ $('#signup').onclick=async()=>{
 $('#authGoogle').onclick=()=>startSocialAuth('google');
 $('#authApple').onclick=()=>startSocialAuth('apple');
 async function startSocialAuth(provider){
-  const redirectTo=coolerReturnFromUrl?coolerContinuationUrl('login'):APP_URL+'?oauth=done';
+  const wi=sweWrappedIntent();const redirectTo=coolerReturnFromUrl?coolerContinuationUrl('login'):wi?APP_URL+'?'+new URLSearchParams({start:'player',wrappedPlayer:wi.id,wrappedName:wi.name,wrappedCode:wi.code,oauth:'done'}):APP_URL+'?oauth=done';
   const {error}=await sb.auth.signInWithOAuth({provider,options:{redirectTo}});
   if(error)toast('Connexion '+(provider==='google'?'Google':'Apple')+' indisponible pour le moment : '+friendlyAuthError(error));
 }
@@ -1416,7 +1431,7 @@ async function boot(){
       $('#accountOnboarding')?.classList.add('hidden');
       $('#workspaceSetup')?.classList.add('hidden');
     }else showAccountOnboarding();
-    S.spacesReady=true;window.SWE_SPACES?.apply();
+    S.spacesReady=true;window.SWE_SPACES?.apply();sweWrappedResume();
     return;
   }
   const requestedWorkspace=new URLSearchParams(location.search).get('workspace');
