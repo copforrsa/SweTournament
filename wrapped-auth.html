@@ -8,7 +8,7 @@
 .swe-rank-star{display:inline-block;color:#facc15;margin-right:.4em;font-size:1.1em;line-height:1.2}
 @media(max-width:600px){.group-ranking tr.swe-ranking-leader{border:1px solid #d4af37;border-radius:10px;padding:12px 8px}.group-ranking.positive tr.swe-ranking-leader td{border:0}.group-ranking td[data-label="#"],.group-ranking td[data-label="Rang"]{font-size:1.4rem}}
 </style><style id="swe-visit-footer-style">.swe-visit-footer{margin:28px 0 0;padding:20px 12px;border-top:1px solid #34546a;text-align:center;color:#b8d6e6;font-size:.85rem}.swe-visit-footer strong{display:block;color:#facc15;font-size:clamp(26px,4vw,36px);line-height:1.2;font-variant-numeric:tabular-nums;margin:4px 0}.swe-visit-footer small{display:block;margin:10px auto 0;max-width:620px;line-height:1.5;color:#b8d6e6}</style><style id="wrapped-fold-appearances-v1">
-.group-team-pair{align-items:stretch}
+.group-team-pair{align-items:start}.wrapped-appearance-card{box-sizing:border-box}
 .wrapped-ready #report .wrapped-appearance-card{display:flex;flex-direction:column;min-width:0}
 .wrapped-appearance-card [hidden]{display:none!important}
 .wrapped-appearance-toggle{margin-top:auto;align-self:stretch;background:#1a5449;color:#b9f5da;border:1px solid #45816c;border-radius:10px;padding:13px;font-size:.88rem;font-weight:700;text-align:center;cursor:pointer}
@@ -39,16 +39,35 @@ function decorateWrappedRankingTables(root){
 }
 function bindWrappedAppearanceToggles(root){
  root.querySelectorAll('.wrapped-appearance-toggle').forEach(button=>{
-  if(button.dataset.bound==='true')return;
+  if(button.dataset.bound)return;
   button.dataset.bound='true';
-  button.addEventListener('click',()=>{
-   const expanded=button.getAttribute('aria-expanded')==='true';
-   const next=!expanded,card=button.closest('.wrapped-appearance-card');
-   card.querySelectorAll('[data-appearance-extra]').forEach(row=>row.hidden=!next);
-   button.setAttribute('aria-expanded',String(next));
-   button.textContent=next?'Réduire le classement ↑':'Voir les '+button.dataset.remaining+' autres joueurs ↓';
-   if(!next)button.scrollIntoView({block:'nearest'});
-  });
+  const card=button.closest('.wrapped-appearance-card'), left=card.previousElementSibling;
+  const rows=Array.from(card.querySelectorAll('tbody tr'));
+  let expanded=false;
+  function fit(){
+   if(!card.isConnected){observer.disconnect();return}
+   const sideBySide=card.getBoundingClientRect().left>left.getBoundingClientRect().right-1;
+   card.style.minHeight='';
+   button.hidden=false;
+   rows.forEach(row=>row.hidden=false);
+   let count=rows.length;
+   if(!sideBySide)count=Math.min(15,count);
+   else {
+    const target=left.getBoundingClientRect().height;
+    if(card.getBoundingClientRect().height-button.offsetHeight>target){
+     while(count>1 && card.getBoundingClientRect().height>target)rows[--count].hidden=true;
+    }
+    card.style.minHeight=target+'px';
+   }
+   rows.forEach((row,i)=>row.hidden=!expanded && i>=count);
+   button.hidden=count===rows.length;
+   button.setAttribute('aria-expanded',String(expanded));
+   button.textContent=expanded?'Réduire le classement ↑':'Voir les '+(rows.length-count)+' autres joueurs ↓';
+  }
+  const observer=new ResizeObserver(fit);
+  observer.observe(left);
+  button.addEventListener('click',()=>{expanded=!expanded;fit();if(!expanded)button.scrollIntoView({block:'nearest'})});
+  fit();
  });
 }
 const wrappedVisitRequests=new Map();
@@ -70,7 +89,7 @@ group.innerHTML='<h2>Le groupe · Saison du 30 août au 29 novembre 2026</h2><p 
 const ratio=m=>m.played?((Number(m.gf)-Number(m.ga))/Number(m.played)).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
 const teamTable='<article class="group-ranking positive"><h3>🏆 Top 15 des équipes</h3><p>Classement final du tournoi en priorité, puis taux de victoire, différence de buts par match, buts marqués par match et points par match. À égalité complète, les Noirs passent avant les Verts.</p><div class="table-scroll"><table><thead><tr><th>Rang</th><th>Équipe</th><th>Place</th><th>MJ</th><th>V</th><th>N</th><th>D</th><th>Victoires %</th><th>BP</th><th>BC</th><th>Diff./MJ</th></tr></thead><tbody>'+rankedTeams.map((m,i)=>'<tr><td><strong>'+(i+1)+'</strong></td><td>'+e(m.team)+'<small>'+e(m.tournament)+'</small><details class="team-roster"><summary>Composition</summary><div class="roster-names">'+(m.roster||[]).map(e).join('<br>')+'</div></details></td><td>'+e(m.place)+'/'+e(m.teams)+'</td><td>'+e(m.played)+'</td><td>'+e(m.wins)+'</td><td>'+e(m.draws)+'</td><td>'+e(m.losses)+'</td><td><strong>'+e(Number(m.win_rate??(100*Number(m.wins||0)/Math.max(1,Number(m.played||0)))).toLocaleString('fr-FR',{maximumFractionDigits:2}))+' %</strong></td><td>'+e(m.gf)+'</td><td>'+e(m.ga)+'</td><td>'+e(ratio(m))+'</strong></td></tr>').join('')+'</tbody></table></div><p class="muted">'+(live?'Classement recalculé depuis les résultats enregistrés.':'Instantané du classement recalculé de la saison.')+' Les scores archivés du 30 août sont inclus.</p></article>';
 const appearances=new Map();for(const m of rankedTeams)for(const name of new Set(m.roster||[]))appearances.set(name,(appearances.get(name)||0)+1);const rankedAppearances=[...appearances].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'));
-const appearanceLimit=15,remaining=Math.max(0,rankedAppearances.length-appearanceLimit);
+const appearanceLimit=0,remaining=rankedAppearances.length;
 const appearanceTable='<article class="group-ranking positive wrapped-appearance-card"><h3>👥 Joueurs les plus présents dans le Top 15 des équipes</h3><p>Une apparition par équipe classée.</p><div class="table-scroll"><table><thead><tr><th>Rang</th><th>Joueur</th><th>Apparitions</th></tr></thead><tbody>'+rankedAppearances.map(([name,count],i)=>'<tr'+(i>=appearanceLimit?' data-appearance-extra hidden':'')+'><td>'+(i+1)+'</td><td>'+e(name)+'</td><td><strong>'+count+'</strong></td></tr>').join('')+'</tbody></table></div>'+(remaining?'<button class="wrapped-appearance-toggle" type="button" aria-expanded="false" data-remaining="'+remaining+'">Voir les '+remaining+' autres joueurs ↓</button>':'')+'</article>';return teamTable+appearanceTable;};
 group.querySelector('.group-grid').insertAdjacentHTML('afterbegin',records+gameTable+'<section class="group-team-pair">'+renderTeamPair(teams)+'</section>');
 const teamPair=group.querySelector('.group-team-pair');
