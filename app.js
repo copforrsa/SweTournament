@@ -284,6 +284,7 @@ function sweWrappedPreviewButton(){
     const dialog=document.createElement('dialog');dialog.id='sweWrappedPreviewDialog';dialog.style.cssText='width:min(94vw,620px);max-height:85vh;overflow:auto;background:#111827;color:white;border:1px solid #d4af37;border-radius:18px;padding:20px';
     const close=document.createElement('button');close.textContent='Fermer';close.onclick=()=>dialog.close();dialog.append(close);
     const title=document.createElement('h2');title.textContent='SWÉ WRAPPED 2026';dialog.append(title);
+    const metrics=document.createElement('p');metrics.textContent='Chargement des consultations…';dialog.append(metrics);sb.rpc('admin_swe_wrapped_metrics').then(({data,error})=>{metrics.textContent=error?'Suivi indisponible : '+error.message:'Consultations groupe : '+data.group_views+' · Individuelles : '+data.individual_views+' · Nouveaux comptes : '+data.new_accounts+' · E-mails confirmés : '+data.confirmed_accounts+' · Rattachements : '+data.link_requests;});
     const note=document.createElement('p');note.textContent='Aperçu administrateur · données provisoires · matchs affectés';dialog.append(note);
     document.body.append(dialog);dialog.showModal();
     const result=await sb.from('swe_wrapped_preview').select('player_id,payload').eq('workspace_id',S.workspace.id).eq('season_id','90968c8a-4d66-40d3-9b42-386ce96b54e0');
