@@ -272,6 +272,30 @@ function sweWrappedResume(){
   box.replaceChildren();const h=document.createElement('h2');h.textContent='🏆 Bilan 2026 — '+intent.name;const p=document.createElement('p');p.textContent='Associe ton compte à ton profil historique. Le bilan sera accessible après publication et vérification du rattachement.';box.append(h,p);
   if(intent.code){const b=document.createElement('button');b.textContent='Retrouver mon profil historique';b.onclick=()=>{const input=document.getElementById('mySweHistoryCode');if(input){input.value=intent.code;document.getElementById('mySweHistorySearch')?.click();}};box.append(b);}
 }
+function mountSuperAdminWrappedAnalytics(){
+ const host=document.getElementById('superAdminPanel');if(!host||!S.isSuperAdmin)return;
+ host.querySelector('#saWrappedAnalytics')?.remove();
+ const card=document.createElement('details');card.id='saWrappedAnalytics';card.className='card';card.style.cssText='padding:18px;margin:16px 0;background:#142a3b;color:#e5f4ed;border:1px solid #34546a;border-radius:14px';card.open=true;
+ const title=document.createElement('summary');title.textContent='👁️ SWÉ Wrapped — Suivi des consultations';title.style.cssText='font-size:1.05rem;font-weight:800;cursor:pointer;color:#facc15';card.append(title);
+ const metrics=document.createElement('div');metrics.style.cssText='display:flex;flex-wrap:wrap;gap:12px;margin:16px 0';card.append(metrics);
+ const info=document.createElement('p');info.style.color='#cbd5e1';card.append(info);
+ const list=document.createElement('details');const listTitle=document.createElement('summary');listTitle.textContent='Joueurs identifiés et dernières visites';listTitle.style.fontWeight='700';list.append(listTitle);const rows=document.createElement('div');list.append(rows);card.append(list);
+ const refresh=document.createElement('button');refresh.type='button';refresh.textContent='Actualiser les consultations';refresh.style.cssText='margin-top:14px;max-width:320px;width:100%';card.append(refresh);
+ const load=async()=>{refresh.disabled=true;info.textContent='Chargement…';
+ try{
+ const [counts,report]=await Promise.all([sb.rpc('swe_wrapped_visit_counts'),sb.rpc('admin_swe_wrapped_visitor_report')]);
+ if(counts.error||report.error)throw counts.error||report.error;
+ const v=counts.data||{},d=report.data||{};metrics.replaceChildren();
+ for(const [label,value] of [['Total des vues',v.total_views],['Bilan collectif',v.group_views],['Bilans individuels',v.individual_views]]){
+ const tile=document.createElement('div');tile.style.cssText='flex:1;min-width:120px;padding:12px;background:#20384c;border-radius:10px';const l=document.createElement('small');l.textContent=label;l.style.color='#cbd5e1';const n=document.createElement('strong');n.textContent=Number(value||0).toLocaleString('fr-FR');n.style.cssText='display:block;color:#facc15;font-size:1.65rem';tile.append(l,n);metrics.append(tile);}
+ info.textContent=Number(d.identified_players||0)+' joueur(s) identifié(s) · '+Number(d.unlinked_accounts||0)+' compte(s) non rattaché(s) · '+Number(d.unidentified_views||0)+' consultation(s) sans identité enregistrée.';
+ rows.replaceChildren();
+ for(const x of d.named_visitors||[]){const row=document.createElement('div');row.style.cssText='padding:12px 0;border-bottom:1px solid #475569';const name=document.createElement('b');name.textContent=x.name;const detail=document.createElement('p');detail.style.cssText='margin:5px 0;color:#cbd5e1;font-size:.85rem';detail.textContent=x.views+' consultation(s) · Groupe : '+x.group_views+' · Individuelles : '+x.individual_views+' · Dernière visite : '+new Date(x.last_visit).toLocaleString('fr-FR',{timeZone:'America/Martinique',dateStyle:'short',timeStyle:'short'});row.append(name,detail);rows.append(row);}
+ if(!(d.named_visitors||[]).length)rows.textContent='Aucun joueur identifié pour le moment.';
+ }catch(error){metrics.replaceChildren();rows.replaceChildren();info.textContent='Suivi indisponible : '+(error.message||'erreur de chargement');}finally{refresh.disabled=false;}
+ };
+ refresh.onclick=load;const anchor=host.querySelector('#saSummaryCards');if(anchor)anchor.after(card);else host.prepend(card);void load();
+}
 function sweWrappedPreviewButton(){
   const host=document.querySelector('#view-home');
   if(!host)return;
@@ -284,15 +308,6 @@ function sweWrappedPreviewButton(){
     const dialog=document.createElement('dialog');dialog.id='sweWrappedPreviewDialog';dialog.style.cssText='width:min(94vw,620px);max-height:85vh;overflow:auto;background:#111827;color:white;border:1px solid #d4af37;border-radius:18px;padding:20px';
     const close=document.createElement('button');close.textContent='Fermer';close.onclick=()=>dialog.close();dialog.append(close);
     const title=document.createElement('h2');title.textContent='SWÉ WRAPPED 2026';dialog.append(title);
-    const metrics=document.createElement('p');metrics.textContent='Chargement des consultations…';dialog.append(metrics);sb.rpc('admin_swe_wrapped_metrics').then(({data,error})=>{metrics.textContent=error?'Suivi indisponible : '+error.message:'Consultations groupe : '+data.group_views+' · Individuelles : '+data.individual_views+' · Nouveaux comptes : '+data.new_accounts+' · E-mails confirmés : '+data.confirmed_accounts+' · Rattachements : '+data.link_requests;});
-    const visitors=document.createElement('details');visitors.style.cssText='padding:14px;background:#1f2937;border-radius:12px;margin:12px 0';visitors.open=true;
-    const visitorTitle=document.createElement('summary');visitorTitle.textContent='👁️ Qui a consulté le Wrapped ?';visitorTitle.style.fontWeight='800';visitors.append(visitorTitle);
-    const visitorInfo=document.createElement('p');visitorInfo.textContent='Chargement…';visitors.append(visitorInfo);
-    const visitorList=document.createElement('div');visitors.append(visitorList);
-    const refreshVisitors=document.createElement('button');refreshVisitors.textContent='Actualiser les consultations';refreshVisitors.style.cssText='width:100%;margin-top:10px';visitors.append(refreshVisitors);
-    const loadVisitors=async()=>{refreshVisitors.disabled=true;const {data,error}=await sb.rpc('admin_swe_wrapped_visitor_report');refreshVisitors.disabled=false;visitorList.replaceChildren();if(error){visitorInfo.textContent='Suivi indisponible : '+error.message;return;}visitorInfo.textContent=Number(data?.identified_players||0)+' joueur(s) identifié(s) · '+Number(data?.unlinked_accounts||0)+' compte(s) non rattaché(s) · '+Number(data?.unidentified_views||0)+' consultation(s) sans identité enregistrée.';
-      for(const v of data?.named_visitors||[]){const row=document.createElement('div');row.style.cssText='padding:12px 0;border-bottom:1px solid #475569';const name=document.createElement('b');name.textContent=v.name;const info=document.createElement('p');info.style.cssText='margin:5px 0;color:#cbd5e1;font-size:.85rem';info.textContent=v.views+' consultation(s) · Groupe : '+v.group_views+' · Individuelles : '+v.individual_views+' · Dernière visite : '+new Date(v.last_visit).toLocaleString('fr-FR',{timeZone:'America/Martinique',dateStyle:'short',timeStyle:'short'});row.append(name,info);visitorList.append(row);}if(!data?.named_visitors?.length)visitorList.textContent='Aucun joueur identifié pour le moment. Les visites anonymes et les anciennes visites ne permettent pas de retrouver un nom.';};
-    refreshVisitors.onclick=loadVisitors;dialog.append(visitors);void loadVisitors();
     const note=document.createElement('p');note.textContent='Aperçu administrateur · données provisoires · matchs affectés';dialog.append(note);
     document.body.append(dialog);dialog.showModal();
     const result=await sb.from('swe_wrapped_preview').select('player_id,payload').eq('workspace_id',S.workspace.id).eq('season_id','90968c8a-4d66-40d3-9b42-386ce96b54e0');
@@ -1225,6 +1240,7 @@ async function initSuperAdmin(){
   await loadSuperAdminWorkspaces();
   await loadSportsVenues();
   refreshSuperAdminCreateDependencies();
+  mountSuperAdminWrappedAnalytics();
   return true;
 }
 document.addEventListener('input',e=>{
