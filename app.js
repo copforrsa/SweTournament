@@ -327,19 +327,79 @@ function sweWrappedPreviewButton(){
       section('🏆 Classements et équipes','<small>Classement calculé aux points sur les matchs terminés, hors classement final spécifique aux formats.</small><p><b>Meilleur classement</b><br>'+team(ranked[0])+'</p><p><b>Moins bon classement</b><br>'+team(ranked[ranked.length-1])+'</p><p><b>Équipe la plus offensive</b><br>'+team(attack)+'</p><p><b>Équipe la moins perméable</b><br>'+team(defense)+'</p>')+
       section('📋 Historique des matchs','<details><summary>Afficher les '+h.length+' rencontres</summary>'+h.map(m=>'<p>'+match(m)+'</p>').join('')+'</details>')+
       section('🎖️ Appréciation de ta saison',(()=>{
-        const first=h.slice(0,Math.ceil(h.length/2)),last=h.slice(Math.ceil(h.length/2)),mean=x=>x.reduce((n,m)=>n+Number(m.rating),0)/x.length;
-        const delta=first.length&&last.length?mean(last)-mean(first):null;
-        const active=rows.filter(r=>r.payload.matches>0).map(r=>r.payload),rank=(key)=>1+active.filter(x=>Number(x[key])>Number(p[key])).length;
-        const strengths=[],targets=[];
-        if(p.goals>0&&rank('goals')<=5)strengths.push('Tu figures parmi les cinq meilleurs buteurs de la saison.');
-        if(p.assists>0&&rank('assists')<=5)strengths.push('Tu figures parmi les cinq meilleurs passeurs de la saison.');
-        if(p.participations>0&&rank('participations')<=5)strengths.push('Ton nombre de participations te place parmi les cinq joueurs les plus présents.');
-        if(p.matches>=5&&p.wins/p.matches>=.6)strengths.push('Tu as remporté au moins 60 % de tes matchs recensés.');
-        if(delta!==null&&h.length>=6){if(delta>=.3)strengths.push('Ta moyenne de notes a progressé de '+fmt(delta)+' point entre les deux moitiés de ton parcours.');else if(delta<=-.3)targets.push('Retrouver la régularité de tes premières rencontres : ta moyenne a diminué de '+fmt(-delta)+' point.');else strengths.push('Tes notes sont restées relativement stables au fil de la saison.');}
-        if(p.goals+p.assists>0)strengths.push('Tu as contribué directement à '+(p.goals+p.assists)+' buts selon le classement officiel : '+p.goals+' buts et '+p.assists+' passes.');
-        if(!targets.length)targets.push('Poursuivre ta participation et chercher à améliorer tes records personnels en 2027.');
-        const title=h.length<5?'Un parcours à poursuivre':rank('goals')<=5&&p.goals>0?'Une saison de buteur':rank('assists')<=5&&p.assists>0?'Une saison de passeur':delta!==null&&delta>=.3?'Une saison en progression':'Ton parcours SWÉ 2026';
-        return '<div style="background:linear-gradient(145deg,#3b3019,#202b3d);border:1px solid #a98438;padding:18px;border-radius:16px"><h2 style="color:#facc15">'+e(title)+'</h2><p>'+e(p.name)+', tu as participé à '+p.participations+' tournois et '+p.matches+' matchs recensés.'+(p.avg_rating!=null?' Ta note moyenne est de '+fmt(p.avg_rating)+'/10.':'')+'</p><h4>💪 Tes points forts</h4><p>'+e(strengths.join(' ')||'Les données disponibles ne permettent pas encore de dégager un point fort spécifique.')+'</p><h4>🎯 Cap sur 2027</h4><p>'+e(targets.join(' '))+'</p><small>Appréciation automatique fondée sur les statistiques enregistrées. Les notes de match reflètent notamment le résultat collectif et les contributions offensives.</small></div>';
+function sweBuildAssessment(p, rows = []) {
+  const num = v => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
+  const f = v => Number(v).toLocaleString('fr-FR',{maximumFractionDigits:2});
+  const qty = (n,s,plural=s+'s')=>n+' '+(n===1?s:plural);
+  const g=num(p.goals), a=num(p.assists), m=num(p.matches), n=num(p.participations), w=num(p.wins), c=g+a;
+  const pct=m?Math.round(100*w/m):null;
+  const rating=p.avg_rating!=null&&Number.isFinite(Number(p.avg_rating))?Number(p.avg_rating):null;
+  const h=Array.isArray(p.history)?p.history.filter(x=>x&&typeof x==='object'):[];
+  const rated=h.filter(x=>x.rating!=null&&x.rating!==''&&Number.isFinite(Number(x.rating))&&Number(x.rating)>=0&&Number(x.rating)<=10);
+  const impact=x=>num(x.goals)+num(x.assists);
+  const diff=x=>Number(x.gf||0)-Number(x.ga||0);
+  const order=(x,y)=>impact(y)-impact(x)||diff(y)-diff(x)||String(x.date||'').localeCompare(String(y.date||''))||num(x.match)-num(y.match);
+  const bestRated=[...rated].sort((x,y)=>Number(y.rating)-Number(x.rating)||order(x,y))[0];
+  const bestAttack=[...h].filter(x=>impact(x)>0).sort(order)[0];
+  const reference=bestRated||bestAttack;
+  const ranks=rows.filter(x=>x&&num(x.matches)>0);
+  const rank=fn=>m>0&&ranks.length?1+ranks.filter(x=>fn(x)>fn(p)).length:null;
+  const gr=g>0?rank(x=>num(x.goals)):null, ar=a>0?rank(x=>num(x.assists)):null, cr=c>0?rank(x=>num(x.goals)+num(x.assists)):null, nr=n>0?rank(x=>num(x.participations)):null;
+  const rankLabel=x=>x===1?'1er':x+'e';
+  const promising=m>=3&&m<10&&rating!=null&&rating>=6.5;
+  let title=promising?'Un talent que l’on aimerait voir plus souvent !':m<10?'Un parcours à développer':gr===1?'Le roi des buteurs':ar===1?'Le maître de la dernière passe':cr===1?'Le joueur le plus décisif de la saison':gr&&gr<=3?'Un finisseur sur le podium':ar&&ar<=3?'Un créateur de premier plan':pct>=60?'Un bilan collectif de premier plan':c===0?'Une saison pour construire tes repères':'Une saison pour franchir un cap';
+  const strengths=[],progress=[],targets=[];
+  const intro=p.name+', '+qty(n,'tournoi')+' et '+qty(m,'match')+' recensés cette saison.'+(rating!=null?' Note moyenne : '+f(rating)+'/10.':'');
+  if(promising)strengths.push('Tu as particulièrement bien démarré : '+f(rating)+'/10 de moyenne en seulement '+qty(m,'match')+'. Le groupe gagnerait à profiter plus souvent de tes qualités.');
+  if(gr)strengths.push(rankLabel(gr)+' au classement des buteurs avec '+qty(g,'but')+'.');
+  if(ar)strengths.push(rankLabel(ar)+' au classement des passeurs avec '+qty(a,'passe décisive','passes décisives')+'.');
+  if(cr)strengths.push(rankLabel(cr)+' au classement des contributions offensives : '+c+'.');
+  if(!gr&&!ar&&c>0)strengths.push(qty(g,'but')+' et '+qty(a,'passe décisive','passes décisives')+' enregistrés.');
+  if(nr&&nr<=5)strengths.push(rankLabel(nr)+' ex æquo possible en nombre de tournois : une présence précieuse pour le groupe.');
+  if(m)strengths.push(qty(w,'victoire')+' en '+qty(m,'match')+' ('+pct+' % de victoires collectives).');
+  else strengths.push('Pas encore assez de rencontres recensées pour établir un bilan de jeu.');
+  const dated=h.filter(x=>x.date);
+  if(rated.length>=10){
+    const chronological=[...rated].sort((x,y)=>String(x.date||'').localeCompare(String(y.date||''))||num(x.match)-num(y.match));
+    const k=Math.ceil(chronological.length/2), mean=list=>list.reduce((v,x)=>v+Number(x.rating),0)/list.length;
+    const delta=mean(chronological.slice(k))-mean(chronological.slice(0,k));
+    if(delta>=.3)strengths.push('Ta note moyenne a progressé de '+f(delta)+' point entre les deux moitiés des matchs notés.');
+    else if(delta<=-.3)progress.push('Retrouver davantage de régularité : ta moyenne a reculé de '+f(-delta)+' point entre les deux moitiés des matchs notés.');
+  }
+  if(m>=10&&c===0)progress.push('Aucune contribution offensive enregistrée : cherche des occasions de frappe et de dernière passe. Ces chiffres ne mesurent pas ton apport défensif.');
+  else if(m>=10&&a<g/3)progress.push('Tes '+qty(a,'passe décisive','passes décisives')+' laissent une vraie marge de progression dans la création pour tes partenaires.');
+  else if(m>=10&&g<a/2)progress.push('Cherche davantage de situations de finition sans sacrifier ton jeu collectif.');
+  else if(m>=10&&c/m<.6)progress.push('Avec '+f(c/m)+' contribution offensive par match, tu peux davantage peser sur le jeu dans la zone de finition.');
+  if(m>=10&&pct<40)progress.push('Les '+pct+' % de victoires collectives laissent de la marge ; ce résultat dépend aussi de tes équipes.');
+  const dateLabel=v=>{const parts=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return parts?parts[3]+'/'+parts[2]+'/'+parts[1]:String(v||'');};
+  if(reference){
+    const context=[reference.tournament,dateLabel(reference.date),reference.match!=null?'match n°'+reference.match:''].filter(Boolean).join(' · ');
+    const score=reference.gf!=null&&reference.ga!=null?((Number(reference.gf)>Number(reference.ga)?'victoire':Number(reference.gf)===Number(reference.ga)?'match nul':'défaite')+' '+reference.gf+'–'+reference.ga):'';
+    const performance=[bestRated?f(reference.rating)+'/10':'',qty(num(reference.goals),'but'),qty(num(reference.assists),'passe décisive','passes décisives'),score].filter(Boolean).join(' · ');
+    progress.push('Cherche à reproduire ta meilleure performance plus régulièrement. Ton match de référence'+(bestRated?' (meilleure note disponible)':' (meilleure contribution offensive recensée)')+' : '+(context?context+' — ':'')+performance+'.');
+  } else progress.push('Construis un premier match de référence : aucune performance individuelle suffisamment documentée ne permet encore de désigner une rencontre.');
+  if(m<10){
+    if(promising)targets.push('Reviens plus souvent : vise au moins 4 tournois sur la saison 2 et cherche à maintenir cette qualité de jeu.');
+    else targets.push('Vise au moins '+Math.max(3,n+2)+' tournois pour progresser et disposer d’un bilan plus représentatif.');
+    if(m>0&&c>0)targets.push('Sur ces prochaines rencontres, vise une contribution offensive au moins tous les '+Math.max(1,Math.min(3,Math.floor(m/c)))+' matchs et cherche à améliorer ce rythme.');
+  } else {
+    const goalTarget=g+Math.max(3,Math.ceil(g*.25),Math.ceil(m/8));
+    const assistTarget=a+Math.max(2,Math.ceil(a*.30),Math.ceil(m/10));
+    targets.push('Sur un volume comparable de '+m+' matchs, vise '+goalTarget+' buts (+'+(goalTarget-g)+') et '+assistTarget+' passes décisives (+'+(assistTarget-a)+'), soit '+(goalTarget+assistTarget)+' contributions offensives au total.');
+    if(pct>=90)targets.push('Maintenir ton taux de victoire collectif exceptionnel, autour de '+pct+' %.');
+    else targets.push('Viser '+Math.min(95,pct+10)+' % de victoires collectives, un objectif à construire avec tes coéquipiers.');
+    if(rating!=null&&bestRated&&Number(bestRated.rating)>rating+.2&&rated.length>=5){
+      const targetRating=Math.min(10,Number(bestRated.rating),Math.round((rating+.5)*10)/10);
+      targets.push('Faire progresser ta note moyenne vers '+f(targetRating)+'/10, en t’appuyant sur ton match de référence.');
+    }
+  }
+  return {title,intro,strengths,progress,targets,note:'Objectifs de progression indicatifs, et non prévisions. Les classements sont calculés sur les statistiques disponibles ; les résultats collectifs et les notes ne résument pas le niveau individuel.'};
+}
+function sweAssessmentHtml(p,rows,e){
+  const b=sweBuildAssessment(p,rows);
+  return '<h3>'+e(b.title)+'</h3><p>'+e(b.intro)+'</p><h4>💪 Tes points forts et résultats</h4><p>'+b.strengths.map(e).join(' ')+'</p><h4>📈 Tes axes de progression</h4><p>'+b.progress.map(e).join(' ')+'</p><h4>🎯 Tes défis pour la saison 2</h4><p>'+b.targets.map(e).join(' ')+'</p><small>'+e(b.note)+'</small>';
+}
+return '<div style="background:linear-gradient(145deg,#3b3019,#202b3d);border:1px solid #a98438;padding:18px;border-radius:16px">'+sweAssessmentHtml(p,rows.map(r=>r.payload),e)+'</div>';
       })());
     }
     select.value=rows.find(r=>r.player_id===sweWrappedIntent()?.id)?.player_id||rows.find(r=>r.player_id===S.myLinkedPlayerId)?.player_id||rows.find(r=>r.payload.name==='Forssa')?.player_id||rows[0]?.player_id||'';select.onchange=render;render();
