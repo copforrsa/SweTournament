@@ -6364,7 +6364,15 @@ const contributionLabels={cooler:'Une glacière',ice:'Des glaçons',beers_3:'3 b
           publicPaymentCache={playerId:pid,status:st,html,bg:'#fff8e8',border:'1px solid #f2d18a'};applyPublicPaymentView(box,html,publicPaymentCache.bg,publicPaymentCache.border);
           return;
         }
-        if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(st.reason==='free'||Number(st.entry_fee_cents||0)<=0){hidePublicPaymentView(box,pid,st);return;}
+        if(regTour.admin_payment_link_enabled && regTour.admin_payment_provider==='Revolut' && /^https:\/\/revolut\.me\/[a-zA-Z0-9_-]+\/?$/.test(regTour.admin_payment_link||'') && st.payment_status!=='paid' && !choiceData?.manual_paid_at){
+ const fee=Number(regTour.entry_fee_cents||0),extra=Number(regTour.cooler_suggested_cents||0);
+ const html='<b>💳 Paiement via Revolut</b><p>Participation : '+publicMoney(fee)+'</p>'+(extra>0?'<label><input id="sweRevolutCooler" type="checkbox" style="width:auto"> Je participe à la glacière (+'+publicMoney(extra)+')</label>':'')+'<p>Total à saisir sur Revolut : <strong id="sweRevolutTotal">'+publicMoney(fee)+'</strong></p><a id="sweRevolutPay" class="primary" target="_blank" rel="noopener noreferrer" href="'+esc(regTour.admin_payment_link)+'">Ouvrir Revolut</a><p class="muted">Saisis le montant indiqué et ton nom. Paiement sous réserve de confirmation par l’organisateur. Tu peux aussi payer sur place.</p>';
+ publicPaymentCache={playerId:pid,status:st,html,bg:'#f8fbff',border:'1px solid #cbdcf5'};
+ applyPublicPaymentView(box,html,publicPaymentCache.bg,publicPaymentCache.border);
+ const c=$('#sweRevolutCooler');if(c)c.onchange=()=>{$('#sweRevolutTotal').textContent=publicMoney(fee+(c.checked?extra:0));};
+ return;
+}
+if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(st.reason==='free'||Number(st.entry_fee_cents||0)<=0){hidePublicPaymentView(box,pid,st);return;}
         if(st.payment_status==='paid'){
           const html='<b>✅ Participation payée en ligne</b><div class="muted" style="margin-top:5px">Paiement confirmé par Stripe'+(st.paid_at?' • '+new Date(st.paid_at).toLocaleString('fr-FR',{timeZone:'America/Martinique',dateStyle:'short',timeStyle:'short'}):'')+'.</div>';
           publicPaymentCache={playerId:pid,status:st,html,bg:'#eef8f2',border:'1px solid #b7dfc4'};applyPublicPaymentView(box,html,publicPaymentCache.bg,publicPaymentCache.border);
