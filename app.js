@@ -292,6 +292,20 @@ function sweWrappedPreviewButton(){
     const rows=(result.data||[]).sort((a,b)=>a.payload.name.localeCompare(b.payload.name,'fr'));
     const select=document.createElement('select');select.style.cssText='width:100%;padding:10px;color:#111827;background:white';dialog.append(select);
     for(const row of rows){const option=document.createElement('option');option.value=row.player_id;option.textContent=row.payload.name;select.append(option);}
+    const privacy=document.createElement('section');privacy.style.cssText='padding:14px;background:#1f2937;border-radius:12px;margin:12px 0';dialog.append(privacy);
+    let visibilityRows=[];
+    const renderVisibility=()=>{
+      privacy.replaceChildren();const state=visibilityRows.find(x=>x.id===select.value),row=rows.find(x=>x.player_id===select.value);if(!row)return;
+      const title=document.createElement('h3');title.textContent='Accès et confidentialité';privacy.append(title);
+      const full=document.createElement('a');full.href='/wrapped-auth.html?'+new URLSearchParams({wrappedPlayer:row.player_id,wrappedName:row.payload.name});full.target='_blank';full.rel='noopener noreferrer';full.textContent='Ouvrir la fiche Wrapped complète';full.style.cssText='display:block;color:#facc15;margin:8px 0;text-decoration:underline';privacy.append(full);
+      const status=document.createElement('p');status.textContent=!state?'État de publication indisponible':state.linked?'Profil rattaché ou demande en cours — accès privé':state.detailed?'Bilan sportif public autorisé':state.public?'Aperçu des chiffres collectifs en libre accès':'Aperçu individuel masqué';privacy.append(status);
+      if(!state||state.linked)return;
+      for(const [value,label] of [['preview','Autoriser l’aperçu'],['public','Autoriser le bilan sportif détaillé'],['hidden','Masquer le profil individuel']]){
+        const b=document.createElement('button');b.textContent=label;b.style.cssText='display:block;width:100%;margin:8px 0';b.onclick=async()=>{if(value==='public'&&!confirm('Confirme que le joueur (ou son représentant légal si nécessaire) a autorisé cette publication.'))return;b.disabled=true;const {error}=await sb.rpc('admin_set_swe_wrapped_visibility',{p_player:row.player_id,p_visibility:value});if(error){b.disabled=false;return toast(error.message);}await refreshVisibility();};privacy.append(b);
+      }
+    };
+    async function refreshVisibility(){const {data,error}=await sb.rpc('swe_wrapped_public_profiles');if(error){visibilityRows=[];}else visibilityRows=data||[];renderVisibility();}
+    select.addEventListener('change',renderVisibility);refreshVisibility();
     const body=document.createElement('div');dialog.append(body);
     function render(){
       const p=rows.find(r=>r.player_id===select.value)?.payload;body.replaceChildren();if(!p){body.textContent='Aucun bilan disponible';return;}
