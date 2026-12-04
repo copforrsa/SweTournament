@@ -6943,7 +6943,9 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
       window.__swePublicTeamEditing=false;
       setPublicEntryMode(null);
     };
-    setPublicEntryMode(null);
+    const returningToRegistration=location.hash==='#publicPlayerSelect';
+    setPublicEntryMode(returningToRegistration?'solo':null);
+    if(returningToRegistration)$('#publicPlayerSelect')?.scrollIntoView({block:'center'});
   }else if(entryChoiceCard){
     entryChoiceCard.classList.add('hidden');
   }
@@ -7562,6 +7564,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
   if(!finishedHistory.length)pubHist.innerHTML='<p class="muted">Aucun tournoi terminé dans cette saison.</p>';
   if(regTour&&regTour.format!=='league'&&window.SWERegistrationPresentation){
     registrationPresentation=window.SWERegistrationPresentation.mount({token,appUrl:APP_URL,setEntryMode:setPublicEntryMode,loadRating:async playerId=>{const {data,error}=await sb.rpc('get_public_registration_player_rating',{p_token:token,p_tournament_id:regTour.id,p_player_id:playerId});if(error)throw error;return data;},loadRules:async()=>{const {data,error}=await sb.rpc('get_public_tournament_king_rules',{p_token:token,p_tournament_id:regTour.id});if(error)throw error;return data;},standings:tournamentStandings,rateMatch:(...args)=>ratingForMatchPlayer(...args),data:()=>({tournament:regTour,tournaments,seasons,players,registrations,teams,teamPlayers,matches,goals,matchAssignments,ratingGroupName,coorganizers:registrationCoorganizers,isCoorganizer:registrationIsCoorganizer,isAdmin:registrationIsAdmin,personalInstruction:registrationPersonalInstruction,ratingWindows:registrationRatingWindows,pitches:S.sportsPitches,groupLevels:tournamentGroupLevels})});
+    if(location.hash==='#publicPlayerSelect')requestAnimationFrame(()=>$('#publicPlayerSelect')?.scrollIntoView({block:'center'}));
     refreshSeasonRankings();
     updateTournamentCountdowns();
     loadPresentationMetadata().catch(()=>{});
