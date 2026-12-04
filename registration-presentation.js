@@ -116,9 +116,10 @@ function mount(ctx){
   }
   const actionTitle=guestsStep.querySelector('header h3'),actionDescription=guestsStep.querySelector('header p');
   if(reg){actionTitle.textContent=action==='guests'?'Ajouter des invités':action==='cooler'?'Ta participation à la 3e mi-temps':action==='roster'?'Ma compo d’équipe':action==='leave'?'Te désinscrire':'Que veux-tu modifier ?';actionDescription.textContent=action?'Tu peux revenir à tes autres choix en sélectionnant à nouveau ton nom.':'Choisis une action pour ton inscription.';}else{actionTitle.textContent='Viens-tu avec des invités ?';actionDescription.textContent='Ajoute-les maintenant pour réserver leur place.';}
-  identityStep.classList.toggle('is-complete',!!pid&&!identityStep.classList.contains('is-editing'));identityStep.classList.toggle('is-current',!pid||identityStep.classList.contains('is-editing'));
-  attendanceStep.hidden=!pid;attendanceStep.classList.toggle('is-complete',!!reg&&!attendanceStep.classList.contains('is-editing'));attendanceStep.classList.toggle('is-current',!!pid&&(!reg||attendanceStep.classList.contains('is-editing')));
   const guestsDone=guestAnswer===false||(guestAnswer===true&&guestCompleted.get(pid)===true);
+  const identityDone=!!pid&&(!!reg||guestsDone);
+  identityStep.classList.toggle('is-complete',identityDone&&!identityStep.classList.contains('is-editing'));identityStep.classList.toggle('is-current',!identityDone||identityStep.classList.contains('is-editing'));
+  attendanceStep.hidden=!identityDone;attendanceStep.classList.toggle('is-complete',!!reg&&!attendanceStep.classList.contains('is-editing'));attendanceStep.classList.toggle('is-current',identityDone&&(!reg||attendanceStep.classList.contains('is-editing')));
   identityGuests.hidden=!pid;guestsStep.hidden=!reg||action==='cooler';guestsStep.classList.toggle('is-complete',false);guestsStep.classList.toggle('is-current',!!reg&&!guestsStep.hidden);
   guestChoice.querySelectorAll('button').forEach(button=>{const selected=guestAnswer!==undefined&&((button.dataset.guestChoice==='yes')===guestAnswer);button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));});
   const finished=!!pid && guestCompleted.get(pid)===true;
