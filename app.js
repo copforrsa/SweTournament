@@ -6036,8 +6036,8 @@ async function loadPublicPage(token,bootState){
 
   function publicRegistrationPaidBadge(row){
     if(row.payment_preference==='onsite'){
-      const label=row.manual_paid_at?'Payé SP':'À payer sur place';
-      return ' <span class="guest-badge" style="background:#fde047;color:#422006">'+label+'</span>';
+      const status=row.manual_paid_at?'Paiement sur place encaissé':'Mode choisi : paiement sur place. Encaissement en attente.';
+      return ' <span class="guest-badge" style="background:#fde047;color:#422006" title="'+status+'" aria-label="'+status+'">Paye SP</span>';
     }
     if(!row.manual_paid_at)return '';
     return ' <span class="guest-badge" style="background:#dcfce7;color:#166534">✓ Payé</span>';
