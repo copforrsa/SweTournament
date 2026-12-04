@@ -94,7 +94,7 @@ const seasonOneMatchAverages = {
   "dce283bc-bc36-46f4-ba4a-95deb0fd7f84": 6.13,
   "e09ee326-747b-4b01-ae85-58c52d79ca27": 5.56,
   "e3ae6350-7c0a-4c5e-a337-7b7673849afb": 7.38,
-  "e7ca3ea6-3254-4b72-9dda-56a8dbb1db68": 6.75,
+  "88c9e867-716d-4584-91ff-dd25d3416eb5": 6.75,
   "e9fe6da9-5351-4e8b-ace7-deab1becb914": 4.9,
   "ed31c881-bcb5-4bcb-b1fe-ef317b929d95": 3.85,
   "f1970b98-c0ed-4a0c-b062-b2a21e1c6217": 4,
