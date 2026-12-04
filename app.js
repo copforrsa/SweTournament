@@ -6039,7 +6039,10 @@ async function loadPublicPage(token,bootState){
       const status=row.manual_paid_at?'Paiement sur place encaissé':'Mode choisi : paiement sur place. Encaissement en attente.';
       return ' <span class="guest-badge" style="background:#fde047;color:#422006" title="'+status+'" aria-label="'+status+'">Paye SP</span>';
     }
-    if(!row.manual_paid_at)return '';
+    if(!row.manual_paid_at){
+      if(row.payment_preference!=='online')return '';
+      return ' <span class="guest-badge" style="background:#e5e7eb;color:#4b5563" title="Paiement en ligne en attente de validation par l’admin" aria-label="Paiement en ligne en attente de validation par l’admin">Payé</span>';
+    }
     return ' <span class="guest-badge" style="background:#dcfce7;color:#166534">✓ Payé</span>';
   }
 
