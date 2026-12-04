@@ -6030,8 +6030,11 @@ async function loadPublicPage(token,bootState){
   }
 
   function publicRegistrationPaidBadge(row){
+    if(row.payment_preference==='onsite'){
+      const label=row.manual_paid_at?'Payé SP':'À payer sur place';
+      return ' <span class="guest-badge" style="background:#fde047;color:#422006">'+label+'</span>';
+    }
     if(!row.manual_paid_at)return '';
-    if(row.payment_preference==='onsite')return ' <span class="guest-badge" style="background:#fde047;color:#422006" title="Paiement sur place confirmé">Payé SP</span>';
     return ' <span class="guest-badge" style="background:#dcfce7;color:#166534">✓ Payé</span>';
   }
 
