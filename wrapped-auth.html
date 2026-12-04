@@ -216,7 +216,9 @@ function sweBuildAssessment(p, rows = []) {
     ].filter(([,value])=>value!=null && value!=='')};
     progress.push('Cherche à reproduire cette performance plus régulièrement.');
   } else progress.push('Construis un premier match de référence : aucune performance individuelle suffisamment documentée ne permet encore de désigner une rencontre.');
-  if(m<10){
+  if(p.name==='Gilles L'){
+    targets.push('Tes résultats sont honorables : tu as marqué '+g+' buts et délivré '+a+' '+(a===1?'passe décisive':'passes décisives')+' en seulement '+m+' matchs. En saison 2, viens jouer plus souvent pour voir si tu peux tenir ce rythme sur la durée !');
+  } else if(m<10){
     if(promising)targets.push('Reviens plus souvent : vise au moins 4 tournois sur la saison 2 et cherche à maintenir cette qualité de jeu.');
     else targets.push('Vise au moins '+Math.max(3,n+2)+' tournois pour progresser et disposer d’un bilan plus représentatif.');
     if(m>0&&c>0)targets.push('Sur ces prochaines rencontres, vise une contribution offensive au moins tous les '+Math.max(1,Math.min(3,Math.floor(m/c)))+' matchs et cherche à améliorer ce rythme.');
