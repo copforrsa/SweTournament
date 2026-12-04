@@ -84,7 +84,7 @@ function mount(ctx){
  if(E('publicThirdHalfRegistration'))thirdHalfStep.querySelector('.sp-flow-content').append(E('publicThirdHalfRegistration'));
  flow.append(identityStep,attendanceStep,guestsStep,thirdHalfStep);registration?.append(playerPanel,flow,mission);
  const completion=document.createElement('div'),summary=document.createElement('p'),editGuests=document.createElement('button');
- summary.setAttribute('role','status');editGuests.type='button';editGuests.textContent='Modifier mes invités';
+ completion.className='sp-guest-summary';summary.setAttribute('role','status');editGuests.type='button';editGuests.textContent='Modifier mes invités';
  completion.append(summary,editGuests);identityGuests.append(completion);
  editGuests.onclick=()=>{const pid=select?.value;if(!pid)return;guestCompleted.set(pid,false);guestChoices.set(pid,true);updateFlow();if(guest)guest.open=true;E('publicGuestName')?.focus();};
  const guestChoices=new Map(),guestCompleted=new Map(),registeredAction=new Map();
@@ -125,7 +125,8 @@ function mount(ctx){
   completion.hidden=!finished;
   if(finished){
    const count=d.registrations.filter(r=>r.tournament_id===d.tournament.id&&String(r.registered_by_player_id)===String(pid)&&r.present&&r.registration_status!=='cancelled').length;
-   summary.textContent=count?'✓ Sélection terminée · '+count+(count===1?' invité inscrit':' invités inscrits'):'✓ Sélection terminée · Aucun invité inscrit';
+   summary.textContent=count?count+(count===1?' invité inscrit':' invités inscrits'):'Aucun invité';
+   editGuests.textContent=count?'Modifier mes invités':'Ajouter un invité';
   }
   registeredActions.hidden=!reg||!!action;guestChoice.hidden=finished;
   if(guest){guest.hidden=finished||guestAnswer!==true;if(guest.hidden)guest.open=false;}
