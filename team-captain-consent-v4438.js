@@ -37,14 +37,17 @@
     const color=[...document.querySelectorAll('#publicTeamColorChoices [data-team-color]')].find(x=>x.style.outline)?.dataset.teamColor||'';
     const mates=[...document.querySelectorAll('[data-team-mate]:checked')].map(x=>x.dataset.teamMate);
     const confirmed=[...document.querySelectorAll('[data-team-consent]:checked')].map(x=>x.dataset.teamConsent).filter(id=>mates.includes(id));
-    const guests=[...document.querySelectorAll('[data-team-guest]')].map(x=>x.value.trim()).filter(Boolean);
+    const guestFields=[...document.querySelectorAll('[data-team-guest]')].filter(input=>input.value.trim());
+      const guests=guestFields.map(input=>input.value.trim());
+      const levels=guestFields.map(input=>Number(input.nextElementSibling?.querySelector('select')?.value));
+      if(levels.some(level=>!level))return status('Indique le niveau de chaque invité pour équilibrer les équipes.');
     if(!code)return status('Valide d’abord ton code secret équipe.');
     if(!creator)return status('Choisis ton nom.');
     if(!name)return status('Donne un nom à ton équipe.');
     if(!color)return status('Choisis la couleur des maillots de ton équipe.');
     if(mates.length+guests.length>4)return status('Ton équipe ne peut pas dépasser 5 places, créateur compris.');
     button.disabled=true;status('Enregistrement de la composition…');
-    const {error}=await client.rpc('public_create_team_with_member_code_v3',{p_token:token,p_tournament_id:tournamentId,p_player_id:creator,p_code:code,p_team_name:name,p_team_color:color,p_player_ids:mates,p_confirmed_player_ids:confirmed,p_guest_names:guests});
+    const {error}=await client.rpc('register_team_with_guest_levels',{p_levels:levels,p_token:token,p_tournament_id:tournamentId,p_player_id:creator,p_code:code,p_team_name:name,p_team_color:color,p_player_ids:mates,p_confirmed_player_ids:confirmed,p_guest_names:guests});
     button.disabled=false;
     if(error){status(error.message||'Impossible d’enregistrer l’équipe.');return;}
     status('✅ Équipe enregistrée. Les membres cochés sont confirmés ; les autres doivent répondre à la proposition.');
