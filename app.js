@@ -3258,7 +3258,29 @@ function renderTournaments(){
       reg.appendChild(adminPayment);
       if(isAdmin()){
         const desk=document.createElement('section');desk.className='player';desk.style.marginTop='12px';desk.innerHTML='<h3>💳 Validation des paiements en ligne</h3><p class="muted">Les règlements sur place sont pointés par l’agent sur la feuille de suivi.</p><div data-swe-receipts>Chargement…</div>';reg.appendChild(desk);
-        const loadReceipts=async()=>{const target=desk.querySelector('[data-swe-receipts]');const {data,error}=await sb.from('tournament_players').select('player_id,payment_preference,cooler_choice_cents,manual_paid_at').eq('tournament_id',t.id).eq('present',true);if(error){target.textContent=error.message;return;}target.replaceChildren();for(const p of data||[]){const row=document.createElement('div');row.className='row';row.style.cssText='padding:10px 0;border-bottom:1px solid #ddd;flex-wrap:wrap';const name=(S.players||[]).find(x=>x.id===p.player_id)?.name||'Joueur';const total=Number(t.entry_fee_cents||0)+Number(p.cooler_choice_cents||0);row.innerHTML='<span style="flex:1"><b>'+esc(name)+'</b><small style="display:block">'+esc(p.payment_preference==='online'?'En ligne':p.payment_preference==='onsite'?'Sur place':'Non renseigné')+' · '+paymentMoney(total)+'</small></span>';if(p.payment_preference!=='online'){target.append(row);continue;}const btn=document.createElement('button');btn.textContent=p.manual_paid_at?'↩ Annuler payé':'✓ Valider payé';btn.className=p.manual_paid_at?'danger':'primary';btn.onclick=async()=>{if(!confirm(p.manual_paid_at?'Annuler la validation ?':'Confirmer la réception de '+paymentMoney(total)+' ?'))return;btn.disabled=true;const u=(await sb.auth.getUser()).data.user;if(!u){btn.disabled=false;return toast('Connexion requise');}const {error}=await sb.from('tournament_players').update({manual_paid_at:p.manual_paid_at?null:new Date().toISOString(),manual_paid_by:p.manual_paid_at?null:u.id,manual_paid_collector_name:p.manual_paid_at?null:'Administrateur'}).eq('tournament_id',t.id).eq('player_id',p.player_id).eq('payment_preference','online').select('player_id').single();if(error){btn.disabled=false;return toast(error.message);}await loadReceipts();};row.append(btn);target.append(row);}if(!data?.length)target.textContent='Aucun inscrit.';};loadReceipts();
+        const loadReceipts=async()=>{const target=desk.querySelector('[data-swe-receipts]');const {data,error}=await sb.from('tournament_players').select('player_id,payment_preference,cooler_choice_cents,manual_paid_at').eq('tournament_id',t.id).eq('present',true);if(error){target.textContent=error.message;return;}target.replaceChildren();for(const p of data||[]){const row=document.createElement('div');row.className='row';row.style.cssText='padding:10px 0;border-bottom:1px solid #ddd;flex-wrap:wrap';const name=(S.players||[]).find(x=>x.id===p.player_id)?.name||'Joueur';const total=Number(t.entry_fee_cents||0)+Number(p.cooler_choice_cents||0);row.innerHTML='<span style="flex:1"><b>'+esc(name)+'</b><small style="display:block">'+esc(p.payment_preference==='online'?'En ligne':p.payment_preference==='onsite'?'Sur place':'Non renseigné')+' · '+paymentMoney(total)+'</small></span>';if(p.payment_preference!=='online'){target.append(row);continue;}const btn=document.createElement('button');btn.textContent=p.manual_paid_at?'↩ Annuler payé':'✓ Valider payé';btn.className=p.manual_paid_at?'danger':'primary';btn.onclick=async()=>{if(!confirm(p.manual_paid_at?'Annuler la validation ?':'Confirmer la réception de '+paymentMoney(total)+' ?'))return;btn.disabled=true;const u=(await sb.auth.getUser()).data.user;if(!u){btn.disabled=false;return toast('Connexion requise');}const {error}=await sb.from('tournament_players').update({manual_paid_at:p.manual_paid_at?null:new Date().toISOString(),manual_paid_by:p.manual_paid_at?null:u.id,manual_paid_collector_name:p.manual_paid_at?null:'Administrateur'}).eq('tournament_id',t.id).eq('player_id',p.player_id).eq('payment_preference','online').select('player_id').single();if(error){btn.disabled=false;return toast(error.message);}await loadReceipts();};row.append(btn);target.append(row);}if(!data?.length)target.textContent='Aucun inscrit.';
+        const extras=await sb.rpc('admin_cooler_extras',{p_tournament_id:t.id});
+        if(extras.error){const note=document.createElement('p');note.textContent=extras.error.message;target.append(note);return;}
+        for(const extra of extras.data||[]){
+          const row=document.createElement('div');row.className='row player';
+          const label=document.createElement('span');
+          const name=S.players.find(x=>x.id===extra.player_id)?.name||'Joueur';
+          label.textContent=name+' · Glacière +'+paymentMoney(extra.cents)+' · '+(extra.status==='pending'?'En attente':'Validé');
+          row.append(label);
+          if(extra.status==='pending')for(const [accept,title] of [[true,'Valider la glacière'],[false,'Écarter']]){
+            const btn=document.createElement('button');btn.textContent=title;
+            btn.onclick=async()=>{
+              if(!confirm(title+' pour '+name+' ('+paymentMoney(extra.cents)+') ?'))return;
+              btn.disabled=true;
+              const result=await sb.rpc('review_cooler_extra',{p_id:extra.id,p_confirm:accept});
+              if(result.error)toast(result.error.message);
+              await loadReceipts();
+            };
+            row.append(btn);
+          }
+          target.append(row);
+        }
+};loadReceipts();
       }
 
 
@@ -6209,9 +6231,34 @@ const contributionLabels={cooler:'Une glacière',ice:'Des glaçons',beers_3:'3 b
         box.className='third-half-registration';
         const assigned=tasks.filter(x=>x.player_name);
         const logistics=assigned.length?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+assigned.map(x=>'<span style="padding:8px 12px;border-radius:10px;background:#e8f2ff;color:#173d65">'+esc(x.key==='ice'?'❄️ Glaçons':x.key==='cooler'?'🧊 Glacière':x.key)+' : <b>'+esc(x.player_name)+'</b></span>').join('')+'</div>':'';
-        const html='<div style="background:#153e65;color:white;padding:20px;border-radius:16px"><small style="color:#b9ddff;font-weight:800;letter-spacing:1px">SWÉ • LA 3E MITAN</small><h3 style="color:white;margin:8px 0">🧊 La glacière des Sheggueys</h3><p style="color:white;margin:0">Après l’effort, le réconfort ! Chacun participe selon ses envies.</p></div><div style="padding:14px"><p>Tu peux contribuer à la glacière séparément, même si tu règles le tournoi sur place. Si tu as déjà inclus la glacière dans ton paiement du tournoi, inutile de payer une seconde fois.</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+[3,5,10,0].map((n,i)=>'<a target="_blank" rel="noopener noreferrer" aria-label="'+(n?'Contribuer '+n+' euros à la glacière':'Contribuer un montant libre')+'" href="'+esc(regTour.admin_payment_link+(n?'?currency=EUR&amount='+n*100:''))+'" style="display:block;padding:14px 6px;text-align:center;border-radius:12px;text-decoration:none;border:1px solid '+['#b9d9f4','#efd6a4','#d8c8f4','#b9dfcd'][i]+';background:'+['#e3f2ff','#fff0d6','#eee5ff','#e7f6ee'][i]+';color:'+['#185a99','#985a0a','#6741a5','#16634b'][i]+'"><strong style="display:block;font-size:1.35rem">'+(n?'+'+n+' €':'Montant libre')+'</strong><small>Contribuer à la glacière ↗</small></a>').join('')+'</div><p style="font-size:.85rem;margin:12px 0">💳 Paiement centralisé via Revolut ou sur place. Les montants annoncés ne constituent pas une confirmation d’encaissement.</p>'+ (reg?'<button type="button" id="sweThirdHalfGoPay" style="width:100%;text-align:center;justify-content:center;padding:12px;border-radius:10px">Voir mes options de paiement</button>':'<p class="muted">Sélectionne ton nom et inscris-toi pour choisir ta contribution.</p>')+logistics+contributionBoard+'</div>';
+        const pending=state.cooler_pending||[];
+        const payLink=cents=>{
+          const url=new URL(regTour.admin_payment_link);
+          url.searchParams.set('currency','EUR');
+          url.searchParams.set('amount',String(cents));
+          return url.href;
+        };
+        const ownPending=pending.filter(x=>x.player_id===pid);
+        const pendingHtml=(pending.length?'<p><strong>Glacière en attente de validation : '+euroCents(pending.reduce((sum,x)=>sum+Number(x.cents),0))+'</strong></p>':'')+ownPending.map(x=>'<p style="background:#e5e7eb;color:#374151;padding:10px;border-radius:8px">Ta contribution de '+euroCents(x.cents)+' · En attente de validation. <a target="_blank" rel="noopener noreferrer" href="'+esc(payLink(x.cents))+'">Ouvrir Revolut ↗</a></p>').join('');
+        const html='<div style="background:#153e65;color:white;padding:20px;border-radius:16px"><small style="color:#b9ddff;font-weight:800;letter-spacing:1px">SWÉ • LA 3E MITAN</small><h3 style="color:white;margin:8px 0">🧊 La glacière des Sheggueys</h3><p style="color:white;margin:0">Après l’effort, le réconfort ! Chacun participe selon ses envies.</p></div><div style="padding:14px"><p>Tu peux contribuer à la glacière séparément, même si tu règles le tournoi sur place. Si tu as déjà inclus la glacière dans ton paiement du tournoi, inutile de payer une seconde fois.</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+[3,5,10,0].map((n,i)=>'<button type="button" data-cooler-extra="'+n+'" aria-label="'+(n?'Contribuer '+n+' euros à la glacière':'Contribuer un montant libre')+'"  style="display:block;padding:14px 6px;text-align:center;border-radius:12px;text-decoration:none;border:1px solid '+['#b9d9f4','#efd6a4','#d8c8f4','#b9dfcd'][i]+';background:'+['#e3f2ff','#fff0d6','#eee5ff','#e7f6ee'][i]+';color:'+['#185a99','#985a0a','#6741a5','#16634b'][i]+'"><strong style="display:block;font-size:1.35rem">'+(n?'+'+n+' €':'Montant libre')+'</strong><small>Contribuer à la glacière</small></button>').join('')+'</div><p style="font-size:.85rem;margin:12px 0">💳 Paiement centralisé via Revolut ou sur place. Les montants annoncés ne constituent pas une confirmation d’encaissement.</p>'+pendingHtml+'<p data-extra-message role="status"></p>'+ (reg?'<button type="button" id="sweThirdHalfGoPay" style="width:100%;text-align:center;justify-content:center;padding:12px;border-radius:10px">Voir mes options de paiement</button>':'<p class="muted">Sélectionne ton nom et inscris-toi pour choisir ta contribution.</p>')+logistics+contributionBoard+'</div>';
         setStableHtml(box,html);
         const go=box.querySelector('#sweThirdHalfGoPay');if(go)go.onclick=()=>{renderPublicPaymentBox();$('#publicPaymentBox')?.scrollIntoView({behavior:'smooth',block:'center'});};
+        box.querySelectorAll('[data-cooler-extra]').forEach(button=>{
+          button.onclick=async()=>{
+            const message=box.querySelector('[data-extra-message]');
+            if(!reg){message.textContent='Sélectionne ton nom et inscris-toi avant de contribuer.';return;}
+            const amount=button.dataset.coolerExtra==='0'?prompt('Quel montant souhaites-tu ajouter à la glacière (en euros) ?'):button.dataset.coolerExtra;
+            if(amount===null)return;
+            const value=amount.trim().replace(',','.');
+            const cents=Math.round(Number(value)*100);
+            if(!/^\d+(?:\.\d{1,2})?$/.test(value)||cents<=0||cents>1000000){message.textContent='Indique un montant entre 0,01 € et 10 000 €.';return;}
+            button.disabled=true;
+            const {error}=await sb.rpc('request_cooler_extra',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_cents:cents});
+            button.disabled=false;
+            if(error){message.textContent=error.message;return;}
+            await loadPublicThirdHalfRegistration(true);
+          };
+        });
         return;
       }
       const publicPlan='<section class="third-half-public-plan" aria-label="Organisation prévue"><div class="third-half-public-plan-head"><div><span>PRÉPARATION DU MATCH</span><h4>Organisation prévue</h4></div><small>Visible par tous les joueurs</small></div><div class="third-half-public-plan-grid"><div class="third-half-public-plan-card"><span aria-hidden="true">🧊</span><div><small>GLACIÈRE</small><b>'+esc(taskMap.get('cooler')?.player_name||'À attribuer')+'</b></div></div><div class="third-half-public-plan-card"><span aria-hidden="true">❄️</span><div><small>GLAÇONS</small><b>'+esc(taskMap.get('ice')?.player_name||'À attribuer')+'</b></div></div><div class="third-half-public-plan-card payment"><span aria-hidden="true">💳</span><div><small>LIEN DE PARTICIPATION</small><b>'+esc(ownerName)+'</b><em>'+paymentPlanStatus+'</em></div></div></div>'+contributionBoard+'</section>';
