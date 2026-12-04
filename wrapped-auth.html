@@ -232,13 +232,21 @@ function sweBuildAssessment(p, rows = []) {
 }
 function sweAssessmentHtml(p,rows,e){
   const b=sweBuildAssessment(p,rows);
+  const teams=(p.tournament_history||[]).filter(team=>team.team && Number(team.place)>0);
+  const bestPlace=Math.min(...teams.map(team=>Number(team.place)));
+  const leaders=teams.filter(team=>Number(team.place)===bestPlace);
+  const teamCard='<section class="wrapped-reference"><h4>🏆 '+(leaders.length>1?'Tes meilleures équipes':'Ta meilleure équipe')+'</h4>'+
+    (leaders.length?'<small>Meilleure place au classement par points'+(leaders.length>1?' · ex æquo':'')+'</small>'+
+      leaders.map(team=>'<p><strong>'+e(team.team)+'</strong> · '+e(team.tournament||'Tournoi')+'</p><p>'+
+        (bestPlace===1?'1re':bestPlace+'e')+' place'+(Number(team.teams)>0?' sur '+Number(team.teams)+' équipes':'')+'</p>').join(''):
+      '<p>Aucun classement d’équipe disponible pour cette saison.</p>')+'</section>';
   const m=b.matchCard;
   const card=m?'<section class="wrapped-reference"><h4>Match de référence</h4><small>'+e(m.reason)+'</small>'+
     (m.tournament?'<p><strong>'+e(m.tournament)+'</strong></p>':'')+
     (m.context?'<p>'+e(m.context)+'</p>':'')+
     (m.score?'<p class="reference-score">'+e(m.score)+'</p>':'')+
     '<dl>'+m.stats.map(([label,value])=>'<div><dt>'+e(label)+'</dt><dd>'+e(String(value))+'</dd></div>').join('')+'</dl></section>':'';
-  return '<h3>'+e(b.title)+'</h3><p>'+e(b.intro)+'</p><h4>💪 Tes points forts et résultats</h4><p>'+b.strengths.map(e).join(' ')+'</p><h4>📈 Tes axes de progression</h4><p>'+b.progress.map(e).join(' ')+'</p>'+card+'<h4>🎯 Tes défis pour la saison 2</h4><p>'+b.targets.map(e).join(' ')+'</p><small>'+e(b.note)+'</small>';
+  return '<h3>'+e(b.title)+'</h3><p>'+e(b.intro)+'</p><h4>💪 Tes points forts et résultats</h4><p>'+b.strengths.map(e).join(' ')+'</p>'+teamCard+'<h4>📈 Tes axes de progression</h4><p>'+b.progress.map(e).join(' ')+'</p>'+card+'<h4>🎯 Tes défis pour la saison 2</h4><p>'+b.targets.map(e).join(' ')+'</p><small>'+e(b.note)+'</small>';
 }
  const renderAssessment=rows=>{assessment.innerHTML=sweAssessmentHtml(p,rows,e); };renderAssessment([]);sb.rpc('wrapped_group_stats',{s:'90968c8a-4d66-40d3-9b42-386ce96b54e0'}).then(({data,error})=>{if(!error&&Array.isArray(data))renderAssessment(data);});
  const reportRoot=$('report'),nav=reportRoot.querySelector('nav'),personal=document.createElement('section'),group=document.createElement('section');group.hidden=true;
