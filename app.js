@@ -6163,7 +6163,7 @@ async function loadPublicPage(token,bootState){
         (regTour.format==='league'
           ? 'Sélectionne ton nom ci-dessus puis ajoute tes invités un par un. Tu peux en ajouter jusqu’à <b>5 au total</b> pour ce Swé.'
           : 'Pour un tournoi, une personne extérieure ne peut pas s’inscrire seule : elle doit être <b>invitée par un membre du groupe</b>. Sélectionne ton nom puis ajoute ton ou tes invités, même si toi-même tu ne participes pas. Tu peux en ajouter jusqu’à <b>5 au total</b>.')+
-      '</div><div id="publicPreviousGuestsWrap" class="hidden"><label for="publicPreviousGuest"><b>Retrouver un ancien invité</b></label><select id="publicPreviousGuest"><option value="">Ajouter un nouvel invité</option></select><p class="muted">Les invités déjà inscrits à cette édition sont indiqués dans la liste.</p></div><label for="publicGuestName">Nom de l’invité</label><input id="publicGuestName" maxlength="60" placeholder="Nom du nouvel invité ou de l’invité sélectionné"><label class="row" style="margin-top:8px;justify-content:flex-start"><input id="publicGuestMember" type="checkbox" style="width:auto"><span>Ajouter cet invité comme membre du groupe</span></label><div id="publicGuestPhoneWrap" class="hidden" style="margin-top:8px"><input id="publicGuestPhone" type="tel" inputmode="tel" placeholder="Numéro de mobile de l’invité"><div class="muted" style="margin-top:4px">Le numéro est demandé uniquement pour créer sa fiche membre. Il reste privé et visible uniquement par l’administrateur.</div></div><div class="space"></div><button id="publicAddGuest" class="primary">+ Ajouter mon invité</button></details>'+
+      '</div><div id="publicPreviousGuestsWrap" class="hidden"><label for="publicPreviousGuest"><b>Retrouver un ancien invité</b></label><select id="publicPreviousGuest" style="text-align:center;text-align-last:center;font-size:16px;font-weight:800"><option value="">Ajouter un nouvel invité</option></select><p class="muted">Les invités déjà inscrits à cette édition sont indiqués dans la liste.</p></div><label for="publicGuestName">Nom de l’invité</label><input id="publicGuestName" style="text-align:center;font-size:16px;font-weight:800" maxlength="60" placeholder="Nom du nouvel invité ou de l’invité sélectionné"><label class="row" style="margin-top:8px;justify-content:flex-start"><input id="publicGuestMember" type="checkbox" style="width:auto"><span>Ajouter cet invité comme membre du groupe</span></label><div id="publicGuestPhoneWrap" class="hidden" style="margin-top:8px"><input id="publicGuestPhone" type="tel" inputmode="tel" placeholder="Numéro de mobile de l’invité"><div class="muted" style="margin-top:4px">Le numéro est demandé uniquement pour créer sa fiche membre. Il reste privé et visible uniquement par l’administrateur.</div></div><div class="space"></div><button id="publicAddGuest" class="primary">+ Ajouter mon invité</button></details>'+
       '<div id="publicRegStatus" class="player" style="margin-top:12px;background:#fff7ed;border:1px solid #fed7aa;line-height:1.6"><b>🟠 Comment fonctionne le statut « Remplaçant » ?</b><div class="muted" style="margin-top:6px">Le statut remplaçant est attribué uniquement lorsqu’il n’y a pas encore assez de joueurs pour constituer une équipe complète supplémentaire de <b>5 joueurs</b>.<br><br><b>Exemple :</b> avec <b>14 inscrits</b>, on peut former <b>2 équipes complètes de 5</b> : les joueurs classés de la 11e à la 14e place sont donc <b>4 remplaçants</b>. Dès qu’un <b>15e joueur</b> s’inscrit, ces 5 joueurs forment la <b>3e équipe complète</b> et ne sont plus remplaçants.<br><br>Même principe ensuite : 16 à 19 inscrits = remplaçants pour préparer la 4e équipe ; à 20 inscrits = 4 équipes complètes. L’ordre est basé sur la <b>date et l’heure d’inscription</b>, affichées sous le nom de chaque joueur dans la liste.</div></div>'+
       '<h3 style="margin-top:18px">👥 Liste des inscrits</h3><div id="publicRegisteredList"></div>'+
       '<div id="publicWaitWrap" class="'+(waiting?'':'hidden')+'"><h3 style="margin-top:14px">⏳ Liste d’attente</h3><div id="publicWaitList"></div></div>';
@@ -6440,18 +6440,43 @@ const contributionLabels={cooler:'Une glacière',ice:'Des glaçons',beers_3:'3 b
       if([...sel.options].some(o=>o.value===previous))sel.value=previous;
     }
 
+    const guestDirectories=new Map();
+    function syncGuestNameField(){
+      const returning=!!$('#publicPreviousGuest')?.value;
+      $('#publicGuestName').hidden=returning;
+      const label=document.querySelector('label[for="publicGuestName"]');
+      if(label)label.hidden=returning;
+    }
     function renderPreviousGuests(){
       const select=$('#publicPreviousGuest'),wrap=$('#publicPreviousGuestsWrap'),host=$('#publicPlayerSelect')?.value;
       if(!select||!wrap)return;
       let own=$('#publicOwnGuests');if(!own){own=document.createElement('div');own.id='publicOwnGuests';$('#publicAddGuest')?.after(own);}if(own){const area=$('#registrationIdentityGuests');if(area&&own.parentElement!==area)area.prepend(own);own.replaceChildren();for(const row of registrations.filter(r=>r.tournament_id===regTour.id&&r.present&&r.registration_status!=='cancelled'&&String(r.registered_by_player_id)===String(host))){const person=players.find(p=>p.id===row.player_id),wrapper=document.createElement('div'),line=document.createElement('div'),b=document.createElement('button');wrapper.dataset.sweGuestPlayerId=String(row.player_id);wrapper.className='swe-guest-registration-row';line.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 160px;align-items:center;gap:12px;margin:8px 0;width:100%;';const guestName=document.createElement('span');guestName.textContent=person?.name||'Invité';guestName.style.cssText='min-width:0;overflow-wrap:anywhere;';line.append(guestName);b.type='button';b.textContent='Retirer cet invité';b.style.cssText='width:100%;min-height:44px;margin:0;box-sizing:border-box;';b.onclick=async()=>{if(!confirm('Retirer '+(person?.name||'cet invité')+' du tournoi ?'))return;b.disabled=true;const result=await sb.rpc('public_remove_own_tournament_guest',{p_token:token,p_tournament_id:regTour.id,p_host_player_id:host,p_guest_player_id:row.player_id});if(result.error){b.disabled=false;guestFeedback(result.error.message);return}await refreshPublicRegistration();};line.append(b);wrapper.append(line);own.append(wrapper);}}
-      const previousIds=new Set(registrations.filter(r=>r.tournament_id!==regTour.id&&(String(r.registered_by_player_id||'')===String(host)||players.some(p=>p.id===r.player_id&&String(p.guest_of_player_id||'')===String(host)))).map(r=>r.player_id));
-      const previous=host?players.filter(p=>p.is_group_member===false&&(previousIds.has(p.id)||String(p.guest_of_player_id||'')===String(host))).sort((a,b)=>a.name.localeCompare(b.name)):[];
+      if(host&&!guestDirectories.has(host)){
+        guestDirectories.set(host,null);
+        sb.rpc('previous_registration_guests',{p_token:token,p_host:host}).then(({data,error})=>{
+          if(error){guestDirectories.delete(host);return;}
+          guestDirectories.set(host,data||[]);
+          if($('#publicPlayerSelect')?.value===host)renderPreviousGuests();
+        });
+      }
+      const previous=guestDirectories.get(host)||[];
       wrap.classList.toggle('hidden',!previous.length);
-      if(document.activeElement===select)return;
-      const old=select.value,html='<option value="">Ajouter un nouvel invité</option>'+previous.map(p=>{const present=registrations.some(r=>r.tournament_id===regTour.id&&r.player_id===p.id&&r.present);return '<option value="'+p.id+'" '+(present?'disabled':'')+'>'+esc(p.name)+(present?' — déjà inscrit':'')+'</option>';}).join('');
+      const old=select.value;
+      const options=own=>previous.filter(p=>p.own===own).map(p=>{
+        const present=registrations.some(r=>r.tournament_id===regTour.id&&r.player_id===p.id&&r.present&&r.registration_status!=='cancelled');
+        return '<option value="'+esc(p.id)+'" data-name="'+esc(p.name)+'" '+(present?'disabled':'')+'>'+esc(p.name)+(present?' — déjà inscrit':'')+'</option>';
+      }).join('');
+      const group=(label,items)=>items?'<optgroup label="'+label+'">'+items+'</optgroup>':'';
+      const html='<option value="">Ajouter un nouvel invité</option>'+group('Mes anciens invités',options(true))+group('Autres invités du groupe',options(false));
       if(select.innerHTML!==html){select.innerHTML=html;if([...select.options].some(o=>o.value===old&&!o.disabled))select.value=old;}
+      syncGuestNameField();
     }
-    $('#publicPreviousGuest').onchange=()=>{const p=players.find(p=>p.id===$('#publicPreviousGuest').value);$('#publicGuestName').value=p?.name||'';if(p){$('#publicGuestMember').checked=false;$('#publicGuestPhone').value='';$('#publicGuestPhoneWrap').classList.add('hidden');}};
+    $('#publicPreviousGuest').onchange=()=>{
+      $('#publicGuestName').value='';
+      syncGuestNameField();
+      const level=$('#publicGuestName').nextElementSibling?.querySelector('select');if(level)level.value='';
+      if($('#publicPreviousGuest').value){$('#publicGuestMember').checked=false;$('#publicGuestPhone').value='';$('#publicGuestPhoneWrap').classList.add('hidden');}
+    };
     $('#publicGuestName').addEventListener('input',()=>{$('#publicPreviousGuest').value='';});
     function updateSelectedRegistrationStatus(){
       renderPreviousGuests();
@@ -6907,7 +6932,8 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
       event?.preventDefault();
       if(regTour.format!=='league'&&tournamentDeadlineMs(regTour)!==null&&Date.now()>=tournamentDeadlineMs(regTour))return guestFeedback('⛔ Les inscriptions sont terminées.');
       const host=$('#publicPlayerSelect').value;
-      const guestName=$('#publicGuestName').value.trim();
+      const existingId=$('#publicPreviousGuest').value;
+      const guestName=existingId?$('#publicPreviousGuest').selectedOptions[0].dataset.name:$('#publicGuestName').value.trim();
       if(!host)return guestFeedback('Choisis d’abord ton nom dans la liste ci-dessus. Tu peux ajouter un invité même si tu es déjà inscrit.');
       if(!guestName)return guestFeedback('Entre le nom de ton invité.');
       const existingGuest=players.find(p=>p.id===$('#publicPreviousGuest')?.value);
@@ -6920,7 +6946,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
       const addMember=$('#publicGuestMember').checked;
       if(addMember&&!phone)return guestFeedback('Pour ajouter ton invité comme membre du groupe, indique son numéro de mobile.');
       const b=$('#publicAddGuest'),originalLabel=b.textContent;b.disabled=true;b.textContent='Enregistrement…';guestFeedback('Enregistrement de ton invité…');try{
-      const {data,error}=await sb.rpc('register_guest_with_level',{p_level:Number(levelSelect.value),p_token:token,p_tournament_id:regTour.id,p_host_player_id:host,p_guest_name:guestName,p_phone_number:phone||null,p_add_as_member:addMember});
+      const {data,error}=await sb.rpc(existingId?'register_existing_guest_with_level':'register_guest_with_level',{...(existingId?{p_existing:existingId}:{}),p_level:Number(levelSelect.value),p_token:token,p_tournament_id:regTour.id,p_host_player_id:host,p_guest_name:guestName,p_phone_number:phone||null,p_add_as_member:addMember});
       b.disabled=false;if(error)return guestFeedback(error.message);
       levelSelect.value='';$('#publicGuestName').value='';$('#publicPreviousGuest').value='';$('#publicGuestPhone').value='';$('#publicGuestMember').checked=false;
       const used=publicGuestUsage(host).used+1;
