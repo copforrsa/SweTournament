@@ -102,7 +102,7 @@ function mount(ctx){
  completion.append(summary,editGuests);identityGuests.append(completion);
  editGuests.onclick=()=>{const pid=select?.value;if(!pid)return;guestCompleted.set(pid,false);guestChoices.set(pid,true);updateFlow();if(guest)guest.open=true;E('publicGuestName')?.focus();};
  const guestChoices=new Map(),guestCompleted=new Map(),registeredAction=new Map();
- registeredActions.addEventListener('click',event=>{const action=event.target.closest('[data-registered-action]')?.dataset.registeredAction,pid=select?.value;if(!action||!pid)return;if(action==='guests'){guestCompleted.set(pid,false);guestChoices.set(pid,true);updateFlow();if(guest)guest.open=true;E('publicGuestName')?.focus();return;}registeredAction.set(pid,action);registeredActions.querySelector('[data-leave-reason]').hidden=action!=='leave';if(action==='leave')return;updateFlow();});
+ registeredActions.addEventListener('click',event=>{const action=event.target.closest('[data-registered-action]')?.dataset.registeredAction,pid=select?.value;if(!action||!pid)return;if(action==='guests'){registeredAction.delete(pid);guestCompleted.set(pid,false);guestChoices.set(pid,true);updateFlow();if(guest)guest.open=true;E('publicGuestName')?.focus();return;}registeredAction.set(pid,action);registeredActions.querySelector('[data-leave-reason]').hidden=action!=='leave';updateFlow();});
  registeredActions.querySelector('[data-confirm-leave]').addEventListener('click',()=>{const reason=registeredActions.querySelector('select').value;if(!reason)return;E('publicRegStatus').textContent='Désinscription : '+reason+'.';E('publicLeave')?.click();});
  guestChoice.addEventListener('click',event=>{const button=event.target.closest('[data-guest-choice]'),pid=select?.value;if(!button||!pid)return;event.stopPropagation();const yes=button.dataset.guestChoice==='yes';guestChoices.set(pid,yes);guestCompleted.set(pid,!yes);guestsStep.classList.remove('is-editing');if(guest){guest.open=yes;if(yes)queueMicrotask(()=>E('publicGuestName')?.focus());}updateFlow();},true);
  guestContinue.addEventListener('click',async()=>{
@@ -122,19 +122,26 @@ function mount(ctx){
   const usedGuests=pid?d.registrations.some(r=>r.tournament_id===d.tournament.id&&String(r.registered_by_player_id||'')===String(pid)):false;
   if(usedGuests&&!guestChoices.has(pid))guestChoices.set(pid,true);
   const guestAnswer=guestChoices.get(pid);
+  const assigned=d.teams.find(team=>team.tournament_id===d.tournament.id&&d.teamPlayers.some(tp=>tp.team_id===team.id&&String(tp.player_id)===String(pid)));
+  const rosterButton=registeredActions.querySelector('[data-registered-action="roster"]');
+  rosterButton.disabled=!assigned;
+  rosterButton.style.opacity=assigned?'1':'.48';
+  rosterButton.title=assigned?'Voir les joueurs de ton équipe':'Disponible dès que tu as une équipe';
+  if(!assigned&&registeredAction.get(pid)==='roster')registeredAction.delete(pid);
   const action=registeredAction.get(pid)||'';
   rosterPanel.hidden=action!=='roster';
-  if(action==='roster'){
-   const assigned=d.teams.find(team=>team.tournament_id===d.tournament.id&&d.teamPlayers.some(tp=>tp.team_id===team.id&&String(tp.player_id)===String(pid)));
-   rosterPanel.innerHTML=assigned?'<b>'+esc(assigned.name)+'</b><ul>'+d.teamPlayers.filter(tp=>tp.team_id===assigned.id).map(tp=>'<li>'+esc(d.players.find(p=>p.id===tp.player_id)?.name||'Joueur')+'</li>').join('')+'</ul>':'Ta composition sera affichée ici dès que ton équipe sera constituée.';
+  if(assigned&&action==='roster'){
+   rosterPanel.innerHTML='<b>'+esc(assigned.name)+'</b><ul>'+d.teamPlayers.filter(tp=>tp.team_id===assigned.id).map(tp=>'<li>'+esc(d.players.find(p=>p.id===tp.player_id)?.name||'Joueur')+'</li>').join('')+'</ul>';
   }
   const actionTitle=guestsStep.querySelector('header h3'),actionDescription=guestsStep.querySelector('header p');
-  if(reg){actionTitle.textContent=action==='guests'?'Ajouter des invités':action==='cooler'?'Ta participation à la 3e mi-temps':action==='roster'?'Ma compo d’équipe':action==='leave'?'Te désinscrire':'Que veux-tu modifier ?';actionDescription.textContent=action?'Tu peux revenir à tes autres choix en sélectionnant à nouveau ton nom.':'Choisis une action pour ton inscription.';}else{actionTitle.textContent='Viens-tu avec des invités ?';actionDescription.textContent='Ajoute-les maintenant pour réserver leur place.';}
+  actionTitle.textContent=reg?'Que veux-tu modifier ?':'Viens-tu avec des invités ?';
+  actionDescription.textContent=reg?'Choisis une action pour ton inscription.':'Ajoute-les maintenant pour réserver leur place.';
+  registeredActions.querySelector('[data-leave-reason]').hidden=action!=='leave';
   const guestsDone=guestAnswer===false||(guestAnswer===true&&guestCompleted.get(pid)===true);
   const identityDone=!!pid&&(!!reg||guestsDone);
   identityStep.classList.toggle('is-complete',identityDone&&!identityStep.classList.contains('is-editing'));identityStep.classList.toggle('is-current',!identityDone||identityStep.classList.contains('is-editing'));
   attendanceStep.hidden=!identityDone;attendanceStep.classList.toggle('is-complete',!!reg&&!attendanceStep.classList.contains('is-editing'));attendanceStep.classList.toggle('is-current',identityDone&&(!reg||attendanceStep.classList.contains('is-editing')));
-  identityGuests.hidden=!pid;guestsStep.hidden=!reg||action==='cooler';guestsStep.classList.toggle('is-complete',false);guestsStep.classList.toggle('is-current',!!reg&&!guestsStep.hidden);
+  identityGuests.hidden=!pid;guestsStep.hidden=!reg;guestsStep.classList.toggle('is-complete',false);guestsStep.classList.toggle('is-current',!!reg&&!guestsStep.hidden);
   guestChoice.querySelectorAll('button').forEach(button=>{const selected=guestAnswer!==undefined&&((button.dataset.guestChoice==='yes')===guestAnswer);button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));});
   const finished=!!pid && guestCompleted.get(pid)===true;
   completion.hidden=!finished;
@@ -143,7 +150,7 @@ function mount(ctx){
    summary.textContent=count?count+(count===1?' invité inscrit':' invités inscrits'):'Aucun invité';
    editGuests.textContent=count?'Modifier mes invités':'Ajouter un invité';
   }
-  registeredActions.hidden=!reg||!!action;guestChoice.hidden=finished;
+  registeredActions.hidden=!reg;guestChoice.hidden=finished;
   if(guest){guest.hidden=finished||guestAnswer!==true;if(guest.hidden)guest.open=false;}
   guestContinue.hidden=finished||guestAnswer!==true;guestContinue.style.display=guestContinue.hidden?'none':'';
   const teamDecision=E('publicTeamInvitationDecision');if(teamDecision){teamDecision.hidden=action!=='roster';if(action==='roster')guestsStep.querySelector('.sp-flow-content').append(teamDecision);}
