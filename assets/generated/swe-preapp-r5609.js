@@ -88,7 +88,7 @@ function mount(ctx){
  if(E('publicThirdHalfRegistration'))thirdHalfStep.querySelector('.sp-flow-content').append(E('publicThirdHalfRegistration'));
  flow.append(identityStep,attendanceStep,guestsStep,thirdHalfStep);registration?.append(playerPanel,flow,mission);const wrappedBanner=document.createElement('section');wrappedBanner.id='registrationWrappedPublic';wrappedBanner.style.cssText='background:#173d35;color:white;border-radius:16px;padding:18px;margin:12px 0';wrappedBanner.innerHTML='<small style="color:#bcebd7">SWÉ WRAPPED 2026</small><h2 style="color:white;margin:6px 0">🏆 Revivez la saison 1</h2><p style="color:white">100 joueurs · 183 matchs · 621 buts</p><a href="/wrapped-auth.html?group=1" style="display:block;text-align:center;background:#fff;color:#173d35;padding:12px;border-radius:10px;font-weight:800;text-decoration:none">👥 Voir les statistiques du groupe</a>';registration?.insertBefore(wrappedBanner,playerPanel);
  const completion=document.createElement('div'),summary=document.createElement('p'),editGuests=document.createElement('button');
- summary.setAttribute('role','status');editGuests.type='button';editGuests.textContent='Modifier mes invités';
+ completion.className='sp-guest-summary';summary.setAttribute('role','status');editGuests.type='button';editGuests.textContent='Modifier mes invités';
  completion.append(summary,editGuests);identityGuests.append(completion);
  editGuests.onclick=()=>{const pid=select?.value;if(!pid)return;guestCompleted.set(pid,false);guestChoices.set(pid,true);updateFlow();if(guest)guest.open=true;E('publicGuestName')?.focus();};
  const guestChoices=new Map(),guestCompleted=new Map(),registeredAction=new Map();
@@ -129,7 +129,8 @@ function mount(ctx){
   completion.hidden=!finished;
   if(finished){
    const count=d.registrations.filter(r=>r.tournament_id===d.tournament.id&&String(r.registered_by_player_id)===String(pid)&&r.present&&r.registration_status!=='cancelled').length;
-   summary.textContent=count?'✓ Sélection terminée · '+count+(count===1?' invité inscrit':' invités inscrits'):'✓ Sélection terminée · Aucun invité inscrit';
+   summary.textContent=count?count+(count===1?' invité inscrit':' invités inscrits'):'Aucun invité';
+   editGuests.textContent=count?'Modifier mes invités':'Ajouter un invité';
   }
   registeredActions.hidden=!reg||!!action;guestChoice.hidden=finished;
   if(guest){guest.hidden=finished||guestAnswer!==true;if(guest.hidden)guest.open=false;}
