@@ -3257,8 +3257,8 @@ function renderTournaments(){
       adminPayment.querySelector('[data-save-admin-payment]').onclick=async e=>{const b=e.currentTarget,provider=adminPayment.querySelector('[data-admin-payment-provider]').value||null,link=adminPayment.querySelector('[data-admin-payment-link]').value.trim()||null,enabled=adminPayment.querySelector('[data-admin-payment-enabled]').checked;if(enabled&&(!provider||!link))return toast('Choisis Revolut (ou une autre solution) et ajoute ton lien HTTPS avant de l’afficher.');b.disabled=true;b.textContent='Enregistrement…';const {error}=await sb.from('tournaments').update({admin_payment_provider:provider,admin_payment_link:link,admin_payment_link_enabled:enabled}).eq('id',t.id);b.disabled=false;b.textContent='Enregistrer le lien';if(error)return toast(error.message);await loadAll();toast('Lien de participation enregistré ✅');};
       reg.appendChild(adminPayment);
       if(isAdmin()){
-        const desk=document.createElement('section');desk.className='player';desk.style.marginTop='12px';desk.innerHTML='<h3>💳 Validation des encaissements</h3><p class="muted">Confirme uniquement les fonds réellement reçus.</p><div data-swe-receipts>Chargement…</div>';reg.appendChild(desk);
-        const loadReceipts=async()=>{const target=desk.querySelector('[data-swe-receipts]');const {data,error}=await sb.from('tournament_players').select('player_id,payment_preference,cooler_choice_cents,manual_paid_at').eq('tournament_id',t.id).eq('present',true);if(error){target.textContent=error.message;return;}target.replaceChildren();for(const p of data||[]){const row=document.createElement('div');row.className='row';row.style.cssText='padding:10px 0;border-bottom:1px solid #ddd;flex-wrap:wrap';const name=(S.players||[]).find(x=>x.id===p.player_id)?.name||'Joueur';const total=Number(t.entry_fee_cents||0)+Number(p.cooler_choice_cents||0);row.innerHTML='<span style="flex:1"><b>'+esc(name)+'</b><small style="display:block">'+esc(p.payment_preference==='online'?'En ligne':p.payment_preference==='onsite'?'Sur place':'Non renseigné')+' · '+paymentMoney(total)+'</small></span>';const btn=document.createElement('button');btn.textContent=p.manual_paid_at?'↩ Annuler payé':'✓ Valider payé';btn.className=p.manual_paid_at?'danger':'primary';btn.onclick=async()=>{if(!confirm(p.manual_paid_at?'Annuler la validation ?':'Confirmer la réception de '+paymentMoney(total)+' ?'))return;btn.disabled=true;const u=(await sb.auth.getUser()).data.user;if(!u){btn.disabled=false;return toast('Connexion requise');}const {error}=await sb.from('tournament_players').update({manual_paid_at:p.manual_paid_at?null:new Date().toISOString(),manual_paid_by:p.manual_paid_at?null:u.id,manual_paid_collector_name:p.manual_paid_at?null:'Administrateur'}).eq('tournament_id',t.id).eq('player_id',p.player_id).select('player_id').single();if(error){btn.disabled=false;return toast(error.message);}await loadReceipts();};row.append(btn);target.append(row);}if(!data?.length)target.textContent='Aucun inscrit.';};loadReceipts();
+        const desk=document.createElement('section');desk.className='player';desk.style.marginTop='12px';desk.innerHTML='<h3>💳 Validation des paiements en ligne</h3><p class="muted">Les règlements sur place sont pointés par l’agent sur la feuille de suivi.</p><div data-swe-receipts>Chargement…</div>';reg.appendChild(desk);
+        const loadReceipts=async()=>{const target=desk.querySelector('[data-swe-receipts]');const {data,error}=await sb.from('tournament_players').select('player_id,payment_preference,cooler_choice_cents,manual_paid_at').eq('tournament_id',t.id).eq('present',true);if(error){target.textContent=error.message;return;}target.replaceChildren();for(const p of data||[]){const row=document.createElement('div');row.className='row';row.style.cssText='padding:10px 0;border-bottom:1px solid #ddd;flex-wrap:wrap';const name=(S.players||[]).find(x=>x.id===p.player_id)?.name||'Joueur';const total=Number(t.entry_fee_cents||0)+Number(p.cooler_choice_cents||0);row.innerHTML='<span style="flex:1"><b>'+esc(name)+'</b><small style="display:block">'+esc(p.payment_preference==='online'?'En ligne':p.payment_preference==='onsite'?'Sur place':'Non renseigné')+' · '+paymentMoney(total)+'</small></span>';if(p.payment_preference!=='online'){target.append(row);continue;}const btn=document.createElement('button');btn.textContent=p.manual_paid_at?'↩ Annuler payé':'✓ Valider payé';btn.className=p.manual_paid_at?'danger':'primary';btn.onclick=async()=>{if(!confirm(p.manual_paid_at?'Annuler la validation ?':'Confirmer la réception de '+paymentMoney(total)+' ?'))return;btn.disabled=true;const u=(await sb.auth.getUser()).data.user;if(!u){btn.disabled=false;return toast('Connexion requise');}const {error}=await sb.from('tournament_players').update({manual_paid_at:p.manual_paid_at?null:new Date().toISOString(),manual_paid_by:p.manual_paid_at?null:u.id,manual_paid_collector_name:p.manual_paid_at?null:'Administrateur'}).eq('tournament_id',t.id).eq('player_id',p.player_id).eq('payment_preference','online').select('player_id').single();if(error){btn.disabled=false;return toast(error.message);}await loadReceipts();};row.append(btn);target.append(row);}if(!data?.length)target.textContent='Aucun inscrit.';};loadReceipts();
       }
 
 
@@ -3396,6 +3396,7 @@ function renderTournaments(){
       editActions.style.marginTop='10px';
       editActions.append(saveDetails,cancelDetails);
       editBox.appendChild(editActions);
+      const saveStatus=document.createElement('p');saveStatus.setAttribute('role','status');editBox.appendChild(saveStatus);
 
       editBtn.onclick=e=>{
         e.preventDefault();
@@ -3458,15 +3459,16 @@ function renderTournaments(){
           reservation_reference:refInput.value.trim()||null,
           season_id:seasonEditSel.value||null
         };
-        const result=window.SWEPitchRoles?.update
-          ?await window.SWEPitchRoles.update(t,tournamentPatch)
-          :await sb.from('tournaments').update(tournamentPatch).eq('id',t.id);
-        const {error}=result;
-
-        if(error){
+        try{
+          const result=roleEditor && window.SWEPitchRoles?.update
+            ?await window.SWEPitchRoles.update(t,tournamentPatch)
+            :await sb.from('tournaments').update(tournamentPatch).eq('id',t.id).select('id').single();
+          if(result.error)throw result.error;
+        }catch(error){
           saveDetails.disabled=false;
           saveDetails.textContent='💾 Enregistrer les modifications';
-          return toast(error.message);
+          saveStatus.textContent='Enregistrement impossible : '+(error.message||'réessaie après avoir vérifié ta connexion.');
+          return;
         }
 
         S.editingTournamentId=null;
