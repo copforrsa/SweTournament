@@ -82,11 +82,25 @@ function mount(ctx){
  const guestContinue=document.createElement('button');guestContinue.id='registrationGuestContinue';guestContinue.className='sp-guest-continue';guestContinue.type='button';guestContinue.textContent='J’ai terminé d’ajouter mes invités →';guestContinue.hidden=true;identityGuests.append(guestContinue);
  if(E('publicThirdHalfRegistration'))thirdHalfStep.querySelector('.sp-flow-content').append(E('publicThirdHalfRegistration'));
  flow.append(identityStep,attendanceStep,guestsStep,thirdHalfStep);registration?.append(playerPanel,flow,mission);
+ const completion=document.createElement('div'),summary=document.createElement('p'),editGuests=document.createElement('button');
+ summary.setAttribute('role','status');editGuests.type='button';editGuests.textContent='Modifier mes invités';
+ completion.append(summary,editGuests);identityGuests.append(completion);
+ editGuests.onclick=()=>{const pid=select?.value;if(!pid)return;guestCompleted.set(pid,false);guestChoices.set(pid,true);updateFlow();if(guest)guest.open=true;E('publicGuestName')?.focus();};
  const guestChoices=new Map(),guestCompleted=new Map(),registeredAction=new Map();
- registeredActions.addEventListener('click',event=>{const action=event.target.closest('[data-registered-action]')?.dataset.registeredAction,pid=select?.value;if(!action||!pid)return;if(action==='guests'){guestChoices.set(pid,true);updateFlow();if(guest)guest.open=true;E('publicGuestName')?.focus();return;}registeredAction.set(pid,action);registeredActions.querySelector('[data-leave-reason]').hidden=action!=='leave';if(action==='leave')return;updateFlow();});
+ registeredActions.addEventListener('click',event=>{const action=event.target.closest('[data-registered-action]')?.dataset.registeredAction,pid=select?.value;if(!action||!pid)return;if(action==='guests'){guestCompleted.set(pid,false);guestChoices.set(pid,true);updateFlow();if(guest)guest.open=true;E('publicGuestName')?.focus();return;}registeredAction.set(pid,action);registeredActions.querySelector('[data-leave-reason]').hidden=action!=='leave';if(action==='leave')return;updateFlow();});
  registeredActions.querySelector('[data-confirm-leave]').addEventListener('click',()=>{const reason=registeredActions.querySelector('select').value;if(!reason)return;E('publicRegStatus').textContent='Désinscription : '+reason+'.';E('publicLeave')?.click();});
  guestChoice.addEventListener('click',event=>{const button=event.target.closest('[data-guest-choice]'),pid=select?.value;if(!button||!pid)return;event.stopPropagation();const yes=button.dataset.guestChoice==='yes';guestChoices.set(pid,yes);guestCompleted.set(pid,!yes);guestsStep.classList.remove('is-editing');if(guest){guest.open=yes;if(yes)queueMicrotask(()=>E('publicGuestName')?.focus());}updateFlow();},true);
- guestContinue.addEventListener('click',()=>{const pid=select?.value;if(!pid)return;guestCompleted.set(pid,true);guestsStep.classList.remove('is-editing');updateFlow();});
+ guestContinue.addEventListener('click',async()=>{
+  const pid=select?.value,add=E('publicAddGuest');if(!pid||guestContinue.disabled||add?.disabled)return;
+  guestContinue.disabled=true;
+  try{
+   if(E('publicGuestName')?.value.trim() && !(await add?.onclick?.()))return;
+   if(select?.value!==pid)return;
+   guestCompleted.set(pid,true);
+   updateFlow();
+   completion.scrollIntoView({block:'nearest'});
+  }finally{guestContinue.disabled=false;}
+ });
  [identityStep,attendanceStep,guestsStep].forEach(step=>step.querySelector('.sp-step-edit').addEventListener('click',()=>{const pid=select?.value;if(!pid)return;if(step===guestsStep)guestCompleted.set(pid,false);step.classList.add('is-editing');updateFlow();}));
  function updateFlow(){
   const d=ctx.data(),pid=select?.value||'',reg=d.registrations.find(r=>r.tournament_id===d.tournament.id&&String(r.player_id)===String(pid)&&r.present&&r.registration_status!=='cancelled');
@@ -101,9 +115,15 @@ function mount(ctx){
   const guestsDone=guestAnswer===false||(guestAnswer===true&&guestCompleted.get(pid)===true);
   identityGuests.hidden=!pid;guestsStep.hidden=!reg||action==='cooler';guestsStep.classList.toggle('is-complete',false);guestsStep.classList.toggle('is-current',!!reg&&!guestsStep.hidden);
   guestChoice.querySelectorAll('button').forEach(button=>{const selected=guestAnswer!==undefined&&((button.dataset.guestChoice==='yes')===guestAnswer);button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));});
-  registeredActions.hidden=!reg||!!action;guestChoice.hidden=false;
-  if(guest){guest.hidden=guestAnswer!==true;if(guestAnswer!==true)guest.open=false;}
-  guestContinue.hidden=guestAnswer!==true;
+  const finished=!!pid && guestCompleted.get(pid)===true;
+  completion.hidden=!finished;
+  if(finished){
+   const count=d.registrations.filter(r=>r.tournament_id===d.tournament.id&&String(r.registered_by_player_id)===String(pid)&&r.present&&r.registration_status!=='cancelled').length;
+   summary.textContent=count?'✓ Sélection terminée · '+count+(count===1?' invité inscrit':' invités inscrits'):'✓ Sélection terminée · Aucun invité inscrit';
+  }
+  registeredActions.hidden=!reg||!!action;guestChoice.hidden=finished;
+  if(guest){guest.hidden=finished||guestAnswer!==true;if(guest.hidden)guest.open=false;}
+  guestContinue.hidden=finished||guestAnswer!==true;guestContinue.style.display=guestContinue.hidden?'none':'';
   const teamDecision=E('publicTeamInvitationDecision');if(teamDecision){teamDecision.hidden=action!=='team';if(action==='team')guestsStep.querySelector('.sp-flow-content').append(teamDecision);}
   const thirdBox=E('publicThirdHalfRegistration'),thirdEnabled=!!reg&&action==='cooler'&&thirdBox&&!thirdBox.classList.contains('hidden');thirdHalfStep.hidden=!thirdEnabled;
   thirdHalfStep.classList.toggle('is-current',thirdEnabled&&guestsDone);playerPanel.hidden=!pid;
