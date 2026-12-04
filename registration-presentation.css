@@ -141,3 +141,9 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
 #publicView.swe-premium.sp-fast-conquest #registrationRules h3{font-size:15px;line-height:1.4;margin:22px 0 10px;color:#172131}
 #publicView.swe-premium.sp-fast-conquest #registrationRules p{font-size:14px;line-height:1.8;margin:0 0 16px;color:#25354b}
 #publicView.swe-premium.sp-fast-conquest #publicWorkspaceName{-webkit-text-fill-color:#172131!important;text-shadow:none!important}
+
+/* Guest selection summary */
+.sp-guest-summary:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem 1rem;margin:.75rem;padding:.6rem .85rem;background:#edf5f2;color:#23483c;border:1px solid #c9ded4;border-radius:.75rem}
+.sp-guest-summary p{margin:0;font-weight:650;color:inherit}
+.sp-guest-summary p::before{content:'✓';display:inline-grid;place-items:center;width:1.35rem;height:1.35rem;margin-right:.5rem;border-radius:50%;background:#cfe8db;color:#175d43}
+.sp-guest-summary button{width:auto;min-height:44px;margin:0;padding:.4rem .6rem;border:0;background:transparent;color:#185d45;text-decoration:underline;text-underline-offset:.2em}
