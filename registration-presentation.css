@@ -155,3 +155,11 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
 @media(max-width:360px){#registrationGuestChoice:not([hidden]){grid-template-columns:1fr}}
 
 #registrationIdentityStep #publicPlayerSelect{text-align:center;text-align-last:center;font-size:16px;font-weight:800;padding-inline:2rem}
+
+#publicView #registrationGuestChoice button[data-guest-choice="yes"] { --guest-color: #14694e; }
+#publicView #registrationGuestChoice button[data-guest-choice="no"] { --guest-color: #205483; }
+#publicView #registrationGuestChoice button[data-guest-choice] {
+  background: var(--guest-color) !important;
+  border-color: var(--guest-color);
+  color: #fff !important;
+}
