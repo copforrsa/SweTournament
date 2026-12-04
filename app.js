@@ -6029,6 +6029,12 @@ async function loadPublicPage(token,bootState){
     }catch(e){return ''}
   }
 
+  function publicRegistrationPaidBadge(row){
+    if(!row.manual_paid_at)return '';
+    if(row.payment_preference==='onsite')return ' <span class="guest-badge" style="background:#fde047;color:#422006" title="Paiement sur place confirmé">Payé SP</span>';
+    return ' <span class="guest-badge" style="background:#dcfce7;color:#166534">✓ Payé</span>';
+  }
+
   function renderPublicRegistrationList(){
     if(!regTour||!regBox)return;
     const regs=registrations.filter(r=>r.tournament_id===regTour.id).sort((a,b)=>String(a.registered_at||a.created_at||'').localeCompare(String(b.registered_at||b.created_at||'')));
@@ -6044,7 +6050,7 @@ async function loadPublicPage(token,bootState){
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
       const first=isFirstTimePublicPlayer(pl.id,regTour.id);
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
-      return '<div class="player row" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+playerAvatarHtml(pl)+'<span style="flex:1">'+esc(pl.name)+(r.manual_paid_at?' <span class="guest-badge" style="background:#dcfce7;color:#166534">✓ Payé</span>':'')+(first?' <span class="guest-badge">🆕 1ère fois</span>':'')+(guest&&!first?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(team?'<div class="muted" style="margin-top:3px;font-size:12px;font-weight:800;color:#145b9b">⚽ Équipe '+esc(team.name||'sans nom')+'</div>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:'+(r.is_substitute?'#b45309':'#15803d')+'">'+(r.is_substitute?'Remplaçant':'Confirmé')+'</span></div>';
+      return '<div class="player row" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+playerAvatarHtml(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r)+(first?' <span class="guest-badge">🆕 1ère fois</span>':'')+(guest&&!first?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(team?'<div class="muted" style="margin-top:3px;font-size:12px;font-weight:800;color:#145b9b">⚽ Équipe '+esc(team.name||'sans nom')+'</div>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:'+(r.is_substitute?'#b45309':'#15803d')+'">'+(r.is_substitute?'Remplaçant':'Confirmé')+'</span></div>';
     }).filter(Boolean);
     const waitRows=waiting.map((r,i)=>{
       const pl=playerMap.get(r.player_id);if(!pl)return '';
@@ -6052,7 +6058,7 @@ async function loadPublicPage(token,bootState){
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
       const first=isFirstTimePublicPlayer(pl.id,regTour.id);
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
-      return '<div class="player row" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+playerAvatarHtml(pl)+'<span style="flex:1">'+esc(pl.name)+(first?' <span class="guest-badge">🆕 1ère fois</span>':'')+(guest&&!first?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:#b45309">Attente</span></div>';
+      return '<div class="player row" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+playerAvatarHtml(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r)+(first?' <span class="guest-badge">🆕 1ère fois</span>':'')+(guest&&!first?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:#b45309">Attente</span></div>';
     }).join('');
     const maxPublic=Number(regTour.max_players||20);
     const activePublic=regs.filter(r=>r.present);
