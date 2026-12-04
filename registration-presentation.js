@@ -45,7 +45,7 @@ function mount(ctx){
  const playerPanel=document.createElement('section');playerPanel.id='registrationPlayerStats';playerPanel.className='sp-player-stats';playerPanel.hidden=true;
  const flow=document.createElement('div');flow.id='registrationFlow';flow.className='sp-registration-flow';
  const makeStep=(id,number,title,description)=>{const section=document.createElement('section');section.id=id;section.className='sp-flow-step';section.innerHTML='<header><span>'+number+'</span><div><h3>'+title+'</h3><p>'+description+'</p></div><button class="sp-step-edit" type="button" hidden>Modifier</button></header><div class="sp-flow-content"></div>';return section;};
- const identityStep=makeStep('registrationIdentityStep','1','Qui es-tu et qui sont tes invités ?','Sélectionne ton nom pour voir tes invités ou en ajouter.');
+ const identityStep=makeStep('registrationIdentityStep','1','Viens-tu seul ou avec des invités ?','Sélectionne ton nom pour voir tes invités ou en ajouter.');
  const attendanceStep=makeStep('registrationAttendanceStep','2','Participes-tu au tournoi ?','Confirme ta présence en un geste.');
  const guestsStep=makeStep('registrationGuestsStep','3','Viens-tu avec des invités ?','Ajoute-les maintenant pour réserver leur place.');
  const thirdHalfStep=makeStep('registrationThirdHalfStep','4','La 3e mi-temps','Dis si tu restes et choisis ta participation.');
@@ -54,8 +54,22 @@ function mount(ctx){
  [E('publicParticipationActions'),E('publicPaymentBox'),E('publicRegStatus')].filter(Boolean).forEach(el=>attendanceStep.querySelector('.sp-flow-content').append(el));
 
  const inactive=document.createElement('details');inactive.id='registrationInactiveMembers';inactive.className='sp-inactive-members';
- inactive.innerHTML='<summary>Mon nom n’apparaît pas · Réactiver mon profil</summary><p>Connecte-toi à ton compte joueur pour réactiver ton propre profil après quatre tournois manqués. L’administrateur peut également réactiver les membres du groupe.</p><select aria-label="Joueur inactif"><option value="">Connecte-toi pour voir tes profils réactivables</option></select><button type="button">Réactiver mon profil</button><p role="status"></p>';
+ inactive.innerHTML='<summary>Retrouver mon profil joueur</summary><p>Connecte-toi à ton compte joueur pour réactiver ton propre profil après quatre tournois manqués. L’administrateur peut également réactiver les membres du groupe.</p><select aria-label="Joueur inactif"><option value="">Connecte-toi pour voir tes profils réactivables</option></select><button type="button">Réactiver mon profil</button><p role="status"></p>';
  const inactiveLogin=document.createElement('a');inactiveLogin.href='/connexion.html';inactiveLogin.textContent='Se connecter à mon compte joueur';inactiveLogin.style.display='block';inactiveLogin.style.margin='10px 0';inactive.append(inactiveLogin);identityContent.append(inactive);
+ inactive.hidden=true;
+ if(select){
+  const addMissingOption=()=>{
+   if(select.querySelector('[data-missing-name]'))return;
+   const option=new Option('Mon nom n’apparaît pas','');
+   option.dataset.missingName='true';select.append(option);
+  };
+  addMissingOption();
+  new MutationObserver(addMissingOption).observe(select,{childList:true});
+  select.addEventListener('change',()=>{
+   const missing=select.selectedOptions[0]?.hasAttribute('data-missing-name')===true;
+   inactive.hidden=!missing;inactive.open=missing;
+  },true);
+ }
  let inactiveLoading=false;
  inactive.addEventListener('toggle',async()=>{
   if(!inactive.open||inactiveLoading)return;inactiveLoading=true;
