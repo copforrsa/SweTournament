@@ -217,6 +217,13 @@ function sweBuildAssessment(p, rows = []) {
       targets.push('Faire progresser ta note moyenne vers '+f(targetRating)+'/10, en t’appuyant sur ton match de référence.');
     }
   }
+  if(p.name==='Tity'){
+    title='Saison 2 : va chercher un titre !';
+    targets.unshift('Avec '+g+' buts et '+a+' passes décisives en '+m+' matchs, tu as montré que tu pouvais aussi bien finir les actions que les créer. En saison 2, pousse jusqu’au bout avec ton équipe pour remporter un tournoi. En finale, garde cette double menace : si le défenseur vient sur toi, cherche le partenaire libéré.');
+  } else if(p.name==='Andy'){
+    title='Saison 2 : fais la différence en finale !';
+    targets.unshift('Tu as été impliqué sur '+c+' buts en '+m+' matchs. Avec un tel rendement, tu as de quoi viser davantage de victoires en finale. En saison 2, garde ce qui fait ta force jusque dans le dernier match : prends ta chance quand l’espace s’ouvre et sers le partenaire mieux placé quand la défense se resserre.');
+  }
   return {title,intro,strengths,progress,targets,note:'Objectifs de progression indicatifs, et non prévisions. Les classements sont calculés sur les statistiques disponibles ; les résultats collectifs et les notes ne résument pas le niveau individuel.'};
 }
 function sweAssessmentHtml(p,rows,e){
