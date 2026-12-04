@@ -6029,6 +6029,21 @@ async function loadPublicPage(token,bootState){
            (tourTeams.length?'<div class="player" style="margin-top:10px;background:#f8fbff"><b>👥 Équipes déjà composées</b>'+teamsHtml+'</div>':'');
   }
 
+  function addGuestLevelField(input){
+    if(!input || input.nextElementSibling?.hasAttribute('data-guest-level-field'))return;
+    const label=document.createElement('label');
+    label.dataset.guestLevelField='';
+    label.textContent='Niveau estimé de cet invité (sur 10)';
+    const select=document.createElement('select');
+    select.add(new Option('Choisir son niveau',''));
+    for(let half=2;half<=20;half++){
+      const level=half/2;
+      select.add(new Option(level.toLocaleString('fr-FR')+' / 10',String(level)));
+    }
+    label.appendChild(select);
+    input.after(label);
+  }
+
   function publicRegistrationDateTime(value){
     if(!value)return '';
     try{
@@ -6839,6 +6854,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
       await refreshPublicRegistration();
     };
     const guestFeedback=message=>{let feedback=$('#publicGuestFeedback');if(!feedback){feedback=document.createElement('p');feedback.id='publicGuestFeedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');feedback.style.cssText='padding:10px;border:1px solid #9cb5cb;border-radius:10px;background:#eef6ff;color:#173b67;font-weight:700';$('#publicAddGuest').after(feedback);}feedback.textContent=message;const status=$('#publicRegStatus');if(status)status.textContent=message;};
+    addGuestLevelField($('#publicGuestName'));
     $('#publicAddGuest').type='button';
     $('#publicAddGuest').onclick=async event=>{
       event?.preventDefault();
@@ -6849,15 +6865,17 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
       if(!guestName)return guestFeedback('Entre le nom de ton invité.');
       const existingGuest=players.find(p=>p.id===$('#publicPreviousGuest')?.value);
       if(existingGuest&&registrations.some(r=>r.tournament_id===regTour.id&&r.player_id===existingGuest.id&&r.present))return guestFeedback('Cet invité est déjà inscrit à cette édition.');
+      const levelSelect=$('#publicGuestName').nextElementSibling.querySelector('select');
+      if(!levelSelect.value){levelSelect.focus();return guestFeedback('Indique le niveau de ton invité pour équilibrer les équipes.');}
       const usageBefore=publicGuestUsage(host);
       if(usageBefore.remaining<=0)return guestFeedback('Tu as déjà utilisé tes 5 invitations pour ce tournoi.');
       const phone=$('#publicGuestPhone').value.trim();
       const addMember=$('#publicGuestMember').checked;
       if(addMember&&!phone)return guestFeedback('Pour ajouter ton invité comme membre du groupe, indique son numéro de mobile.');
       const b=$('#publicAddGuest'),originalLabel=b.textContent;b.disabled=true;b.textContent='Enregistrement…';guestFeedback('Enregistrement de ton invité…');try{
-      const {data,error}=await sb.rpc('public_register_tournament_guest',{p_token:token,p_tournament_id:regTour.id,p_host_player_id:host,p_guest_name:guestName,p_phone_number:phone||null,p_add_as_member:addMember});
+      const {data,error}=await sb.rpc('register_guest_with_level',{p_level:Number(levelSelect.value),p_token:token,p_tournament_id:regTour.id,p_host_player_id:host,p_guest_name:guestName,p_phone_number:phone||null,p_add_as_member:addMember});
       b.disabled=false;if(error)return guestFeedback(error.message);
-      $('#publicGuestName').value='';$('#publicPreviousGuest').value='';$('#publicGuestPhone').value='';$('#publicGuestMember').checked=false;
+      levelSelect.value='';$('#publicGuestName').value='';$('#publicPreviousGuest').value='';$('#publicGuestPhone').value='';$('#publicGuestMember').checked=false;
       const used=publicGuestUsage(host).used+1;
       const remaining=Math.max(0,PUBLIC_GUEST_LIMIT-used);
       const hostIsRegistered=registrations.some(r=>r.tournament_id===regTour.id&&r.player_id===host&&r.present);
@@ -7115,10 +7133,11 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
       input.style.marginTop='8px';
       input.addEventListener('input',updateTeamSlotsStatus);
       guestsBox.appendChild(input);
+      addGuestLevelField(input);
       input.focus();
       updateTeamSlotsStatus();
     };
-    guestsBox.querySelectorAll('[data-team-guest]').forEach(input=>input.addEventListener('input',updateTeamSlotsStatus));
+    guestsBox.querySelectorAll('[data-team-guest]').forEach(input=>{addGuestLevelField(input);input.addEventListener('input',updateTeamSlotsStatus);});
     updateTeamSlotsStatus();
 
     let selectedTeamColor='';
@@ -7146,11 +7165,14 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
       if(!name)return status.textContent='Donne un nom à ton équipe.';
       if(!color)return status.textContent='Choisis la couleur des maillots de ton équipe.';
       const mates=[...mateBox.querySelectorAll('[data-team-mate]:checked')].map(x=>x.dataset.teamMate);
-      const guests=[...guestsBox.querySelectorAll('[data-team-guest]')].map(x=>x.value.trim()).filter(Boolean);
+      const guestFields=[...guestsBox.querySelectorAll('[data-team-guest]')].filter(input=>input.value.trim());
+      const guests=guestFields.map(input=>input.value.trim());
+      const levels=guestFields.map(input=>Number(input.nextElementSibling?.querySelector('select')?.value));
+      if(levels.some(level=>!level))return status.textContent='Indique le niveau de chaque invité pour équilibrer les équipes.';
       const usage=teamMateUsage();
       if(usage.total>5)return status.textContent='Ton équipe ne peut pas dépasser 5 places, joueurs en attente compris.';
       const btn=$('#publicCreateTeam');btn.disabled=true;
-      const {data,error}=await sb.rpc('public_create_team_with_member_code_v2',{
+      const {data,error}=await sb.rpc('register_team_with_guest_levels',{p_confirmed_player_ids:[],p_levels:levels,
         p_token:token,p_tournament_id:regTour.id,p_player_id:creator,p_code:code,p_team_name:name,p_team_color:color,p_player_ids:mates,p_guest_names:guests
       });
       btn.disabled=false;
