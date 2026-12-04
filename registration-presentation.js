@@ -75,8 +75,9 @@ function mount(ctx){
   }catch(e){status.textContent=e.message||'Réactivation impossible.';button.disabled=false}
  };
  const guestChoice=document.createElement('div');guestChoice.id='registrationGuestChoice';guestChoice.className='sp-binary-choice';guestChoice.innerHTML='<button type="button" data-guest-choice="yes">Oui, j’ai des invités</button><button type="button" data-guest-choice="no">Non, je viens seul</button>';
- const registeredActions=document.createElement('div');registeredActions.id='registrationRegisteredActions';registeredActions.className='sp-registered-actions';registeredActions.innerHTML='<p><b>Tu es déjà inscrit.</b> Que veux-tu faire ?</p><div><button type="button" data-registered-action="cooler">🧊 Ma 3e mi-temps</button><button type="button" data-registered-action="guests">👤 J’ai des invités</button><button type="button" data-registered-action="team">⚽ Voir ma proposition d’équipe</button><button type="button" data-registered-action="leave" class="danger">Je me désinscris</button></div><section data-leave-reason hidden><label>Motif de désinscription<select><option value="">Choisir un motif…</option><option>Empêchement personnel</option><option>Blessure ou problème de santé</option><option>Changement professionnel</option><option>Transport / disponibilité</option><option>Autre motif</option></select></label><button type="button" data-confirm-leave>Confirmer ma désinscription</button></section>';
- guestsStep.querySelector('.sp-flow-content').append(registeredActions);
+ const registeredActions=document.createElement('div');registeredActions.id='registrationRegisteredActions';registeredActions.className='sp-registered-actions';registeredActions.innerHTML='<div><button type="button" data-registered-action="guests">👥 Gérer mes invités<br><small>Ajouter ou retirer un invité</small></button><button type="button" data-registered-action="cooler">🧊 Gérer ma 3e mitan<br><small>Ajouter de l’argent ou indiquer ce que j’apporte</small></button><button type="button" data-registered-action="roster">⚽ Voir ma compo d’équipe</button><button type="button" data-registered-action="leave" class="danger">Je me désinscris</button></div><section data-leave-reason hidden><label>Motif de désinscription<select><option value="">Choisir un motif…</option><option>Empêchement personnel</option><option>Blessure ou problème de santé</option><option>Changement professionnel</option><option>Transport / disponibilité</option><option>Autre motif</option></select></label><button type="button" data-confirm-leave>Confirmer ma désinscription</button></section>';
+ const rosterPanel=document.createElement('div');rosterPanel.hidden=true;
+ guestsStep.querySelector('.sp-flow-content').append(registeredActions,rosterPanel);
  const identityGuests=document.createElement('div');identityGuests.id='registrationIdentityGuests';identityStep.append(identityGuests);
  identityGuests.append(guestChoice);if(guest)identityGuests.append(guest);
  const guestContinue=document.createElement('button');guestContinue.id='registrationGuestContinue';guestContinue.className='sp-guest-continue';guestContinue.type='button';guestContinue.textContent='J’ai terminé d’ajouter mes invités →';guestContinue.hidden=true;identityGuests.append(guestContinue);
@@ -108,8 +109,13 @@ function mount(ctx){
   if(usedGuests&&!guestChoices.has(pid))guestChoices.set(pid,true);
   const guestAnswer=guestChoices.get(pid);
   const action=registeredAction.get(pid)||'';
+  rosterPanel.hidden=action!=='roster';
+  if(action==='roster'){
+   const assigned=d.teams.find(team=>team.tournament_id===d.tournament.id&&d.teamPlayers.some(tp=>tp.team_id===team.id&&String(tp.player_id)===String(pid)));
+   rosterPanel.innerHTML=assigned?'<b>'+esc(assigned.name)+'</b><ul>'+d.teamPlayers.filter(tp=>tp.team_id===assigned.id).map(tp=>'<li>'+esc(d.players.find(p=>p.id===tp.player_id)?.name||'Joueur')+'</li>').join('')+'</ul>':'Ta composition sera affichée ici dès que ton équipe sera constituée.';
+  }
   const actionTitle=guestsStep.querySelector('header h3'),actionDescription=guestsStep.querySelector('header p');
-  if(reg){actionTitle.textContent=action==='guests'?'Ajouter des invités':action==='cooler'?'Ta participation à la 3e mi-temps':action==='team'?'Ta proposition d’équipe':action==='leave'?'Te désinscrire':'Que veux-tu modifier ?';actionDescription.textContent=action?'Tu peux revenir à tes autres choix en sélectionnant à nouveau ton nom.':'Gère tes invités, la glacière, ton équipe ou ton inscription.';}else{actionTitle.textContent='Viens-tu avec des invités ?';actionDescription.textContent='Ajoute-les maintenant pour réserver leur place.';}
+  if(reg){actionTitle.textContent=action==='guests'?'Ajouter des invités':action==='cooler'?'Ta participation à la 3e mi-temps':action==='roster'?'Ma compo d’équipe':action==='leave'?'Te désinscrire':'Que veux-tu modifier ?';actionDescription.textContent=action?'Tu peux revenir à tes autres choix en sélectionnant à nouveau ton nom.':'Choisis une action pour ton inscription.';}else{actionTitle.textContent='Viens-tu avec des invités ?';actionDescription.textContent='Ajoute-les maintenant pour réserver leur place.';}
   identityStep.classList.toggle('is-complete',!!pid&&!identityStep.classList.contains('is-editing'));identityStep.classList.toggle('is-current',!pid||identityStep.classList.contains('is-editing'));
   attendanceStep.hidden=!pid;attendanceStep.classList.toggle('is-complete',!!reg&&!attendanceStep.classList.contains('is-editing'));attendanceStep.classList.toggle('is-current',!!pid&&(!reg||attendanceStep.classList.contains('is-editing')));
   const guestsDone=guestAnswer===false||(guestAnswer===true&&guestCompleted.get(pid)===true);
@@ -124,7 +130,7 @@ function mount(ctx){
   registeredActions.hidden=!reg||!!action;guestChoice.hidden=finished;
   if(guest){guest.hidden=finished||guestAnswer!==true;if(guest.hidden)guest.open=false;}
   guestContinue.hidden=finished||guestAnswer!==true;guestContinue.style.display=guestContinue.hidden?'none':'';
-  const teamDecision=E('publicTeamInvitationDecision');if(teamDecision){teamDecision.hidden=action!=='team';if(action==='team')guestsStep.querySelector('.sp-flow-content').append(teamDecision);}
+  const teamDecision=E('publicTeamInvitationDecision');if(teamDecision){teamDecision.hidden=action!=='roster';if(action==='roster')guestsStep.querySelector('.sp-flow-content').append(teamDecision);}
   const thirdBox=E('publicThirdHalfRegistration'),thirdEnabled=!!reg&&action==='cooler'&&thirdBox&&!thirdBox.classList.contains('hidden');thirdHalfStep.hidden=!thirdEnabled;
   thirdHalfStep.classList.toggle('is-current',thirdEnabled&&guestsDone);playerPanel.hidden=!pid;
   [identityStep,attendanceStep,guestsStep].forEach(step=>{const edit=step.querySelector('.sp-step-edit');edit.hidden=!step.classList.contains('is-complete');});
