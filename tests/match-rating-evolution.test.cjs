@@ -42,3 +42,16 @@ test('untouched fixtures and bench players are excluded while substitutions coun
  });
  assert.match(r.text,/4,0/);assert.match(r.text,/1 match noté/);
 });
+
+test('registration and tournament sheets share one scorer even after payment widgets load',()=>{
+ const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
+ const score=new Function(app.slice(app.indexOf('function ratingForMatchPlayer('),app.indexOf('function topPlayersFromData('))+';return ratingForMatchPlayer')();
+ const match={id:'fixture',home_team_id:'blue',away_team_id:'red',home_score:1,away_score:2};
+ assert.equal(score(match,'p','blue',[]).rating,4);
+ assert.equal(score(match,'p','blue',[{match_id:'fixture',scorer_player_id:'p',is_own_goal:true}]).rating,3);
+ for(const f of ['hotfix-v4273-payment-ratings-ui.js','hotfix-v4274-payment-rating-admin.js']){
+  assert.doesNotMatch(fs.readFileSync(path.join(root,f),'utf8'),/ratingForMatchPlayer\s*=\s*function/);
+ }
+ assert.doesNotMatch(fs.readFileSync(path.join(root,'assets/generated/swe-runtime-r550-part2.js'),'utf8'),/queue\('\/match-rating-rules-v4323/);
+ assert.match(app,/rateMatch:\(\.\.\.args\)=>ratingForMatchPlayer\(\.\.\.args\)/);
+});
