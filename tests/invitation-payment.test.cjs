@@ -77,3 +77,20 @@ test('the team payment panel uses its captain even when another solo player is s
  assert.match(p.box.innerHTML,/payée sur place/);
  assert.equal(p.select.value,'alice');
 });
+
+test('unpaid registrations display on-site collection until an individual payment takes precedence',()=>{
+ const badgeCode=app.slice(app.indexOf('  function publicRegistrationPaidBadge('),app.indexOf('  function renderPublicRegistrationList('));
+ const regTour={status:'draft',entry_fee_cents:800};
+ const badge=vm.runInNewContext(badgeCode+'; publicRegistrationPaidBadge',{regTour});
+ const registered={present:true,registration_status:'confirmed'};
+ for(const team of [undefined,{is_preformed:true}]){
+   assert.match(badge(registered,team),/Payé SP/);
+   assert.match(badge({...registered,is_substitute:true},team),/Encaissement en attente/);
+   assert.doesNotMatch(badge({...registered,payment_preference:'online'},team),/Payé SP/);
+   assert.match(badge({...registered,online_paid:true},team),/✓ Payé en ligne/);
+   assert.match(badge({...registered,manual_paid_at:'2026-12-05'},team),/✓ Payé/);
+ }
+ for(const status of ['cancelled','waitlist','payment_pending'])assert.doesNotMatch(badge({...registered,registration_status:status}),/Payé SP/);
+ regTour.status='finished';assert.doesNotMatch(badge(registered),/Payé SP/);
+ regTour.status='draft';regTour.entry_fee_cents=0;assert.doesNotMatch(badge(registered),/Payé SP/);
+});
