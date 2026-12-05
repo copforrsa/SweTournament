@@ -163,3 +163,10 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
   border-color: var(--guest-color);
   color: #fff !important;
 }
+
+@media(max-width:700px){
+ #publicView #registrationGuestChoice:not([hidden]){grid-template-columns:1fr;padding:8px;box-sizing:border-box}
+ #publicView #registrationGuestChoice button[data-guest-choice]{display:flex!important;justify-content:center!important;align-items:center!important;text-align:center!important;background:var(--guest-color)!important;color:white!important;margin:0;min-height:48px}
+ #publicView #registrationGuestChoice button[data-guest-choice="yes"]{--guest-color:#14694e}
+ #publicView #registrationGuestChoice button[data-guest-choice="no"]{--guest-color:#205483}
+}
