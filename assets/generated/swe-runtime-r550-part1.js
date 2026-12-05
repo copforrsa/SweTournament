@@ -1177,7 +1177,7 @@ window.SWEApplyMobileCoorgRights=apply;
 
   const nativeFetch=window.fetch.bind(window);window.fetch=async(...args)=>{try{const r=await nativeFetch(...args);if(r.ok)networkDown=false;return r}catch(e){renderOfflineBanner();throw e}};
   window.addEventListener('online',()=>{networkDown=false;renderOfflineBanner();setTimeout(syncQueue,300)});
-  window.addEventListener('pageshow',()=>{networkDown=false;if(navigator.onLine){setTimeout(()=>{Promise.resolve(loadAll()).catch(()=>{});syncQueue()},350)}});window.addEventListener('offline',()=>{networkDown=true;renderOfflineBanner()});
+  window.addEventListener('pageshow',()=>{networkDown=false;if(navigator.onLine){setTimeout(()=>{if(!document.querySelector('#view-players.active'))Promise.resolve(loadAll()).catch(()=>{});syncQueue()},350)}});window.addEventListener('offline',()=>{networkDown=true;renderOfflineBanner()});
 
   try{const originalRenderPlayers=renderPlayers;renderPlayers=function(...a){const r=originalRenderPlayers.apply(this,a);setTimeout(enhancePlayers,0);return r}}catch(_){ }
   try{const originalLoadAll=loadAll;loadAll=async function(...a){if(offlineMode()&&restoreSnapshot())return;const r=await originalLoadAll.apply(this,a);if(!offlineMode()){await loadActivity();cacheSnapshot()}return r}}catch(_){ }

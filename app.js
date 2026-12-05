@@ -59,9 +59,14 @@ function userIsEditing(){
   if(a&&a.closest?.('#main')&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))return true;
   return Date.now()-lastUserInteractionAt<30000;
 }
+function publishPublicAttendance(token,data){
+  if(window.swePageViewContext?.token!==token)return;
+  window.swePublicAttendance={token,players:data.players||[],registrations:data.tournament_players||[]};
+  document.dispatchEvent(new Event('swe:public-attendance'));
+}
 async function safeAppSync(){
   // Ne jamais reconstruire l'interface pendant une saisie terrain.
-  if(safeSyncBusy || userIsEditing() || S.editingTournamentId || S.publicMode || !S.session || !S.workspace || document.visibilityState==='hidden' || document.querySelector('#view-permissions.active')) return;
+  if(safeSyncBusy || userIsEditing() || S.editingTournamentId || S.publicMode || !S.session || !S.workspace || document.visibilityState==='hidden' || document.querySelector('#view-permissions.active,#view-players.active')) return;
   safeSyncBusy=true;
   try{ await loadAll(); }
   catch(e){ console.warn('safeAppSync',e); }
@@ -2697,6 +2702,20 @@ function playerSkillReviewSummary(player){
   };
 }
 function renderPlayers(){
+  const mergeHost=document.getElementById('workspacePlayerMerge');
+  if(mergeHost){
+    const workspace=S.workspace?.id;
+    mergeHost.hidden=!isAdmin()||S.publicMode;
+    if(mergeHost.hidden){mergeHost.replaceChildren();delete mergeHost.dataset.workspace}
+    else if(window.mountPlayerMerge && mergeHost.dataset.workspace!==workspace){
+      mergeHost.dataset.workspace=workspace;
+      const call=async(name,args)=>{const r=await sb.rpc(name,args);if(r.error)throw r.error;return r.data};
+      window.mountPlayerMerge(mergeHost,
+        ()=>call('get_admin_workspace_players',{p_workspace_id:workspace}),
+        (source,target)=>call('merge_workspace_players',{p_source:source,p_target:target}),
+        async()=>{if(S.workspace?.id===workspace){document.dispatchEvent(new Event('swe:player-merge-complete'));await loadAll()}});
+    }
+  }
   const box=$('#playersList');box.innerHTML='';
   if(isCoorg()){
     const info=document.createElement('div');info.className='readonly-note';
@@ -5205,7 +5224,7 @@ if('serviceWorker' in navigator){
     }).catch(()=>{});
 }
 
-sb.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){S.session=session;showRecoveryForm();return}setTimeout(authState,0)});
+sb.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){S.session=session;showRecoveryForm();return}if((event==='TOKEN_REFRESHED'||event==='SIGNED_IN') && S.workspace && session?.user.id===S.session?.user.id && document.querySelector('#view-players.active')){S.session=session;return}setTimeout(authState,0)});
 
 function latestTournamentForVisual(){
   return currentTour()||S.tournaments[0]||null;
@@ -5610,6 +5629,7 @@ async function loadPublicPage(token,bootState){
   const viewedTournament=pageParams.get('history')||pageParams.get('tournament');
   const viewedLeague=pageParams.get('league');
   window.swePageViewContext={page:pageParams.get('history')?'history':viewedTournament?'registration':viewedLeague?'league':'workspace',token,id:viewedTournament||viewedLeague||null};
+  publishPublicAttendance(token,P);
   document.dispatchEvent(new Event('swe:page-view'));
   const publicThirdHalf=!!P.workspace?.third_half_enabled;
   $('#publicWorkspaceName').textContent=P.workspace?.name||'SWÉ TOURNAMENT 5/5';
@@ -6790,6 +6810,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
       try{
         const {data,error}=await sb.rpc('get_public_workspace_snapshot_v2',{p_token:token});
         if(error||!data||seq!==publicRefreshSeq)return;
+        publishPublicAttendance(token,data);
         const nextSignature=publicSnapshotFingerprint(data);
         // Le contrôle périodique ne doit pas refaire bouger toute la page si
         // personne n'a modifié les inscriptions ou l'organisation.

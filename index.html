@@ -133,12 +133,6 @@
         <span class="sa-super-badge">SUPER ADMIN</span>
       </div>
 
-      <section class="card">
-        <h3>Fusion du doublon Anis</h3>
-        <p>Transférer l’historique vers Anis U15, puis supprimer la fiche archivée.</p>
-        <button type="button" id="mergeAnisU15">Fusionner Anis vers Anis U15</button>
-        <p id="mergeAnisStatus" role="status"></p>
-      </section>
       <div class="sa-stats-grid" id="saSummaryCards">
         <div class="sa-stat"><span>🏢</span><div><small>Espaces</small><b id="saTotalSpaces">0</b></div></div>
         <div class="sa-stat positive"><span>✅</span><div><small>Actifs</small><b id="saActiveSpaces">0</b></div></div>
@@ -433,6 +427,7 @@
     </div>
 
     <div id="view-players" class="view">
+      <div id="workspacePlayerMerge" hidden></div>
       <div class="card">
         <h2 class="sectiontitle" id="playersViewTitle">Joueurs</h2><p class="muted" id="playersViewIntro">Consulte et gère les membres du groupe selon tes autorisations.</p>
         <textarea id="playersInput" rows="3" placeholder="Charly, Mika, Miguel..."></textarea>
@@ -1000,8 +995,9 @@
 
 
 <link rel="stylesheet" href="./third-half-contributions-v4427.css?v=4430-compact-donors">
-<script src="./app.js?v=returning-guests-04ff26" defer></script>
-<script src="./assets/generated/swe-runtime-r550-part1.js?v=conquest-admin-phase-20261130" defer></script>
+<script src="./player-merge.js" defer></script>
+<script src="./app.js?v=player-directory-merge" defer></script>
+<script src="./assets/generated/swe-runtime-r550-part1.js?v=stable-directory" defer></script>
 
 
 
@@ -1012,11 +1008,11 @@
 
 
 
-<footer id="platformFooter" class="platform-footer hidden"><div class="platform-footer-inner"><div><b id="platformFooterCompany">SWÉ Tournament</b><div id="platformFooterText"></div></div><div id="platformFooterLinks"></div></div></footer><script src="./assets/generated/swe-runtime-r550-part2.js?v=confirmed-donors-mobile" defer></script>
+<footer id="platformFooter" class="platform-footer hidden"><div class="platform-footer-inner"><div><b id="platformFooterCompany">SWÉ Tournament</b><div id="platformFooterText"></div></div><div id="platformFooterLinks"></div></div></footer><script src="./assets/generated/swe-runtime-r550-part2.js?v=player-directory-merge" defer></script>
   
   
   
-<script src="./assets/generated/swe-runtime-r550-part3.js?v=5607-standings-rankings" defer></script>\n<script src="./conquest-lineup-repair-v1.js?v=4-server-sync" defer></script>
+<script src="./assets/generated/swe-runtime-r550-part3.js?v=player-directory-merge" defer></script>\n<script src="./conquest-lineup-repair-v1.js?v=4-server-sync" defer></script>
 
 
 
@@ -1033,5 +1029,4 @@
 
 
 
-<script src="./super-admin-merge-anis.js" defer></script>
 </body></html>

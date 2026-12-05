@@ -7,6 +7,7 @@ async function render(force=false){
  let s;try{s=S}catch(_){return}
  const root=document.getElementById('view-home');
  if(!root||!s?.session||!s?.workspace?.id||s.workspace.role!=='admin'||s.publicMode){document.getElementById('sweOrganizerRequests')?.remove();return}
+ if(!root.classList.contains('active')||document.hidden)return;
  if(pending||(!force&&Date.now()-stamp<12000))return;
  pending=true;
  try{

@@ -7,7 +7,7 @@ const st=()=>{try{return typeof S!=='undefined'?S:null}catch(_){return null}};
 const cli=()=>{try{return typeof sb!=='undefined'?sb:null}catch(_){return null}};
 const admin=()=>{try{return typeof isAdmin==='function'&&isAdmin()}catch(_){return false}};
 const labelStatus=s=>({expected:'À confirmer',on_time:'À l’heure',late:'En retard',absent:'Absent',late_withdrawal:'Désistement dernière minute'})[s]||'À confirmer';
-let timer=0,publicBusy=false,evalMatrix=[],evalProgress=[],evalMatrixWorkspace='',evalProgressWorkspace='',evalMatrixAt=0,evalMatrixBusy=false,stableEvaluationHtml='';
+let timer=0,evalMatrix=[],evalProgress=[],evalMatrixWorkspace='',evalProgressWorkspace='',evalMatrixAt=0,evalMatrixBusy=false,stableEvaluationHtml='';
 const setHtml=(node,html)=>{if(node&&node.innerHTML!==html)node.innerHTML=html};
 
 function styles(){
@@ -72,12 +72,13 @@ function renderAttendance(){
  box.querySelectorAll('[data-att-player]').forEach(b=>b.onclick=()=>setAttendance(b.dataset.attPlayer,b.dataset.attStatus));
 }
 
-async function renderPublicAlerts(){
- const root=E('publicView'),ctx=window.swePageViewContext,c=cli();if(!root||root.classList.contains('hidden')||!ctx?.token||!ctx?.id||!c||publicBusy)return;publicBusy=true;
- try{const r=await c.rpc('get_public_workspace_snapshot_v2',{p_token:ctx.token});if(r.error||!r.data)return;const regs=(r.data.tournament_players||[]).filter(x=>String(x.tournament_id)===String(ctx.id)&&['late','late_withdrawal'].includes(x.attendance_status));let box=E('swePublicAttendanceAlerts');if(!regs.length){box?.remove();return}const players=new Map((r.data.players||[]).map(p=>[String(p.id),p]));if(!box){box=document.createElement('section');box.id='swePublicAttendanceAlerts';box.className='sp-card swe-public-alerts';E('registrationPeople')?.before(box)}box.innerHTML='<div class="sp-eyebrow">INFO DE DERNIÈRE MINUTE</div><h2>Arrivées & désistements</h2>'+regs.map(x=>'<div class="swe-public-alert"><span><b>'+esc(players.get(String(x.player_id))?.name||'Joueur')+'</b></span><b>'+(x.attendance_status==='late'?'⏱️ Retard annoncé • '+Number(x.delay_minutes||0)+' min':'🚫 Désistement de dernière minute')+'</b></div>').join('');}finally{publicBusy=false}
+function renderPublicAlerts(){
+ const root=E('publicView'),ctx=window.swePageViewContext,snapshot=window.swePublicAttendance;
+ if(!root||root.classList.contains('hidden')||!ctx?.id||!snapshot||ctx.token!==snapshot.token)return;
+ const regs=snapshot.registrations.filter(x=>String(x.tournament_id)===String(ctx.id)&&['late','late_withdrawal'].includes(x.attendance_status));let box=E('swePublicAttendanceAlerts');if(!regs.length){box?.remove();return}const players=new Map(snapshot.players.map(p=>[String(p.id),p]));if(!box){box=document.createElement('section');box.id='swePublicAttendanceAlerts';box.className='sp-card swe-public-alerts';E('registrationPeople')?.before(box)}box.innerHTML='<div class="sp-eyebrow">INFO DE DERNIÈRE MINUTE</div><h2>Arrivées & désistements</h2>'+regs.map(x=>'<div class="swe-public-alert"><span><b>'+esc(players.get(String(x.player_id))?.name||'Joueur')+'</b></span><b>'+(x.attendance_status==='late'?'⏱️ Retard annoncé • '+Number(x.delay_minutes||0)+' min':'🚫 Désistement de dernière minute')+'</b></div>').join('');
 }
 function apply(){clearTimeout(timer);timer=setTimeout(()=>{styles();renderEvaluation();decoratePlayerActivity();renderAttendance();renderPublicAlerts()},90)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply,{once:true});else apply();
 document.addEventListener('swe:rendered',apply);document.addEventListener('click',e=>{if(e.target.closest?.('[data-view="home"],[data-view="players"],[data-view="teams"]'))apply()});
-setInterval(renderPublicAlerts,10000);
+document.addEventListener('swe:public-attendance',()=>setTimeout(renderPublicAlerts,0));
 })();

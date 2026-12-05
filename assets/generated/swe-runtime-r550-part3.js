@@ -1661,6 +1661,7 @@ async function render(force=false){
  let s;try{s=S}catch(_){return}
  const root=document.getElementById('view-home');
  if(!root||!s?.session||!s?.workspace?.id||s.workspace.role!=='admin'||s.publicMode){document.getElementById('sweOrganizerRequests')?.remove();return}
+ if(!root.classList.contains('active')||document.hidden)return;
  if(pending||(!force&&Date.now()-stamp<12000))return;
  pending=true;
  try{
@@ -1788,17 +1789,19 @@ async function refresh(){
  const view=$('view-players');
  const oldPanel=$('sweAdminPlayerIdentity52');
  if(!view||!s?.session?.user?.id||!s?.workspace?.id||s.workspace.role!=='admin'||s.publicMode){
-  oldPanel?.remove();
+  oldPanel?.remove();seen=0;lastWorkspace='';
   return;
  }
  if(oldPanel&&oldPanel.parentElement!==view)view.append(oldPanel);
  // Avoid loading the entire private player directory on every homepage refresh.
  if(!view.classList.contains('active'))return;
- if(lastWorkspace!==String(s.workspace.id)){lastWorkspace=String(s.workspace.id);seen=0}
- if(busy||Date.now()-seen<30000)return;busy=true;
+ const requestedWorkspace=String(s.workspace.id);
+ if(lastWorkspace!==requestedWorkspace){lastWorkspace=requestedWorkspace;seen=0;oldPanel?.remove()}
+ if(busy||seen)return;busy=true;
  try{
   const {data,error}=await sb.rpc('admin_player_identity_cards_v52',{p_workspace_id:s.workspace.id});
-  if(error)throw error;seen=Date.now();
+  if(error)throw error;
+  if(view!==$('view-players')||s.workspace?.id!==requestedWorkspace||s.workspace?.role!=='admin')return;seen=Date.now();
   let block=$('sweAdminPlayerIdentity52');
   if(!block||block.tagName!=='DETAILS'){
    const replacement=document.createElement('details');
@@ -1843,7 +1846,12 @@ async function refresh(){
   }
  }catch(e){console.warn('Admin player identities',e)}finally{busy=false}
 }
-document.addEventListener('swe:rendered',refresh);document.addEventListener('swe:page-view',refresh);window.addEventListener('pageshow',()=>{seen=0;refresh()});setInterval(()=>{if(document.visibilityState==='visible')refresh()},30000);
+document.addEventListener('swe:rendered',refresh);
+document.addEventListener('swe:page-view',()=>{
+ if(!$('view-players')?.classList.contains('active'))seen=0;
+ else refresh();
+});
+document.addEventListener('swe:player-merge-complete',()=>{seen=0});
 })();
 ;
 

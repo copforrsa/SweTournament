@@ -107,15 +107,10 @@ function renderOfferSummary(){
   </div><div class="swe-addon45"><b>Après résiliation :</b> les 15 joueurs les plus récents restent visibles. Les données supplémentaires sont conservées pendant <b>30 jours</b> pour permettre une réactivation. Après ce délai, les données personnelles excédentaires sont archivées/anonymisées pour préserver l'historique sportif.</div>`;
   login.insertAdjacentElement('afterend',wrap);
 }
-async function commercialAccess45(){
-  if(typeof S==='undefined'||!S.workspace?.id)return null;
-  try{const r=await sb.rpc('get_workspace_organizer_access',{p_workspace_id:S.workspace.id});if(!r.error){S.organizerAccess=r.data||null;return r.data||null}}catch(_){}
-  return S.organizerAccess||null;
-}
 function fmtDate45(v){if(!v)return '';try{return new Date(v).toLocaleDateString('fr-FR')}catch(_){return ''}}
 async function renderFreeBanner45(){
   if(typeof S==='undefined'||!S.workspace?.id||!document.getElementById('main')||document.getElementById('main').classList.contains('hidden'))return;
-  const a=await commercialAccess45();let b=document.getElementById('sweFreeBanner45');
+  const a=S.organizerAccess;let b=document.getElementById('sweFreeBanner45');
   if(!a?.free_mode){b?.remove();return}
   if(!b){b=document.createElement('div');b.id='sweFreeBanner45';b.className='swe-free-banner45';const ref=document.getElementById('organizerAccessBanner');ref?.insertAdjacentElement('afterend',b)}
   const hidden=Number(a.hidden_player_count||0),exp=fmtDate45(a.retention_expires_at);
@@ -160,5 +155,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 document.addEventListener('swe:rendered',()=>apply44());
 document.addEventListener('click',e=>{if(e.target.closest?.('[data-view="players"],.tab'))setTimeout(()=>apply44(),100)},true);
 document.addEventListener('click',handleSignup45,true);
-setInterval(()=>{try{renderFreeBanner45();ensureSuperSimulation45();refreshSuperSimulation45()}catch(_){}},4000);
+
 })();

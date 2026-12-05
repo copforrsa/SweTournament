@@ -2,13 +2,14 @@
 'use strict';
 const VERSION='42.39';
 const activeMatches=()=>document.getElementById('view-matches')?.classList.contains('active');
+const stableDirectory=()=>document.getElementById('view-players')?.classList.contains('active');
 const editingMain=()=>{const a=document.activeElement;return !!(a&&a.closest?.('#main')&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable));};
 function setVersion(){window.SWEApplyBuild?.();}
 function protectedReload(){
-  if(document.getElementById('sweDrawRoom4453')||activeMatches()||editingMain())return;
+  if(document.getElementById('sweDrawRoom4453')||activeMatches()||stableDirectory()||editingMain())return;
   clearTimeout(window.__sweRealtimeGuardTimer39);
   window.__sweRealtimeGuardTimer39=setTimeout(async()=>{
-    if(document.getElementById('sweDrawRoom4453')||activeMatches()||editingMain())return;
+    if(document.getElementById('sweDrawRoom4453')||activeMatches()||stableDirectory()||editingMain())return;
     try{await loadAll();}catch(e){console.warn('realtime guarded reload',e);}
   },450);
 }
