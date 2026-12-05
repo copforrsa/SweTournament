@@ -363,14 +363,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 ;
 /* SOURCE team-invitation-visibility-v4435.js */
-/* Public, stable summary of preformed teams and their proposal states. */
+/* Team and invitation badges on the public player list and team cards. */
 (()=>{
   'use strict';
   const $=selector=>document.querySelector(selector);
-  const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  let groups=[],renderedKey='';
+  let groups=[];
 
-  function badge(text,style){return '<span class="guest-badge" style="margin:2px;'+(style||'')+'">'+text+'</span>';}
   function decorateList(){
     const list=$('#publicRegisteredList'); if(!list)return;
     list.querySelectorAll('.player.row').forEach(row=>{
@@ -381,9 +379,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const target=row.querySelector('span[style*="flex"]')||row.querySelector('span'); if(!target)return;
       const item=document.createElement('span'); item.dataset.teamRosterBadge='1'; item.className='guest-badge';
       if(captain){
-        const complete=captain.confirmed.length>=captain.teamSize;
+        const complete=captain.confirmedCount>=captain.teamSize;
         item.style.cssText='display:inline-block;margin:4px 0 0 4px;'+(complete?'background:#ecfdf5;border-color:#86efac;color:#166534':'background:#eff6ff;border-color:#93c5fd;color:#1d4ed8');
-        item.textContent=complete?'⚽ Équipe complète : '+captain.name:'👥 Équipe en préparation : '+captain.confirmed.length+'/'+captain.teamSize;
+        item.textContent=complete?'⚽ Équipe complète : '+captain.name:'👥 Équipe en préparation : '+captain.confirmedCount+'/'+captain.teamSize;
       }else{
         item.style.cssText='display:inline-block;margin:4px 0 0 4px;background:#fff7ed;border-color:#fdba74;color:#9a3412';
         item.textContent='⏳ Proposition : '+invitation.teamName;
@@ -393,8 +391,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
 
   // A refusal frees a slot, but the player is only selected during the final
-  // draw.  Make that future slot visible in the actual team card as well as
-  // in the proposal summary, without counting it as a confirmed player.
+  // draw.  Show that future slot on the team card until the draw fills it.
   function decorateTeamCards(){
     document.querySelectorAll('#registrationTeamGrid .sp-team').forEach(card=>{
       const name=card.querySelector('h3')?.textContent?.trim();
@@ -402,7 +399,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const refusals=group?.invitations.filter(item=>item.status==='declined'||item.status==='rejected').length||0;
       // The final draw may already have filled the freed slot.  In that case
       // the card must show only the real player, never an obsolete placeholder.
-      const randomSlots=group?Math.min(refusals,Math.max(0,group.teamSize-group.confirmed.length)):0;
+      const randomSlots=group?Math.min(refusals,Math.max(0,group.teamSize-group.confirmedCount)):0;
       if(!randomSlots)return;
       const roster=card.querySelector('ol'); if(!roster)return;
       if(!roster.querySelector('[data-random-team-slot]')){
@@ -416,7 +413,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       }
       const strength=card.querySelector('.sp-team-strength');
       if(strength){
-        strength.textContent=group.confirmed.length+' / '+group.teamSize+' joueurs confirmés · '+randomSlots+' joueur'+(randomSlots>1?'s':'')+' aléatoire'+(randomSlots>1?'s':'')+' au tirage';
+        strength.textContent=group.confirmedCount+' / '+group.teamSize+' joueurs confirmés · '+randomSlots+' joueur'+(randomSlots>1?'s':'')+' aléatoire'+(randomSlots>1?'s':'')+' au tirage';
       }
     });
   }
@@ -424,28 +421,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function decorate(){
     decorateList();
     decorateTeamCards();
-  }
-
-  function renderPanel(){
-    const host=$('#registrationTeams')||$('#publicRegistrationCard')||$('#publicRegistration'); if(!host)return;
-    const key=JSON.stringify(groups);
-    if(renderedKey===key&&(!groups.length||$('#swePendingTeamProposals'))){decorate();return;} renderedKey=key;
-    $('#swePendingTeamProposals')?.remove(); if(!groups.length)return;
-    const panel=document.createElement('section'); panel.id='swePendingTeamProposals'; panel.className='card';
-    panel.style.cssText='border:1px solid #f6c76a;background:#fffaf0;margin:14px 0';
-    panel.innerHTML='<h2 class="sectiontitle">👥 Compositions des équipes</h2><p class="muted" style="margin-top:0">Toutes les équipes du tournoi et leurs joueurs figurent ici.</p>'+groups.map(group=>{
-      const complete=group.confirmed.length>=group.teamSize;
-      const rejected=group.invitations.filter(item=>item.status==='rejected'||item.status==='declined');
-      const pending=group.invitations.filter(item=>item.status==='pending');
-      const randomSlots=Math.min(rejected.length,Math.max(0,group.teamSize-group.confirmed.length));
-      return '<div class="player" style="margin-top:8px"><b>'+esc(group.name)+'</b> '+badge(complete?'✅ Équipe confirmée':'👥 Équipe en préparation · '+group.confirmed.length+'/'+group.teamSize,complete?'background:#ecfdf5;border-color:#86efac;color:#166534':'background:#eff6ff;border-color:#93c5fd;color:#1d4ed8')+
-        '<div class="muted" style="margin-top:5px">Composition</div><div style="margin-top:6px">'+
-        group.confirmed.map(item=>badge('✅ '+esc(item.name)+' · confirmé'+item.payment,'background:#ecfdf5;border-color:#86efac;color:#166534')).join('')+
-        pending.map(item=>badge('⏳ '+esc(item.name)+' · en attente'+item.payment)).join('')+
-        rejected.map((item,index)=>badge('❌ '+esc(item.name)+' · a refusé','background:#fef2f2;border-color:#fecaca;color:#991b1b')+(index<randomSlots?badge('🎲 Joueur aléatoire attribué au tirage','background:#f5f3ff;border-color:#c4b5fd;color:#5b21b6'):'' )).join('')+
-        '</div></div>';
-    }).join('');
-    host.before(panel); decorate(); setTimeout(decorate,350); setTimeout(decorate,1200); setTimeout(decorate,2600);
   }
 
   function load(){
@@ -459,19 +434,23 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     (snapshot.teamPlayers||[]).forEach(row=>{const list=rosterByTeam.get(String(row.team_id))||[];list.push(String(row.player_id));rosterByTeam.set(String(row.team_id),list);});
     const invitationsByTeam=new Map();
     (snapshot.teamInvitations||[]).filter(row=>String(row.tournament_id)===String(tournamentId)).forEach(row=>{const list=invitationsByTeam.get(String(row.team_id))||[];list.push(row);invitationsByTeam.set(String(row.team_id),list);});
-    const registrations=new Map((snapshot.registrations||[]).filter(r=>r.tournament_id===tournamentId&&r.present).map(r=>[String(r.player_id),r]));
-    const payment=(id,team)=>snapshot.paymentBadge?.(registrations.get(String(id)),team)||'';
     groups=(snapshot.teams||[]).filter(team=>String(team.tournament_id)===String(tournamentId)).map(team=>{
       const direct=rosterByTeam.get(String(team.id))||[];
       const invitations=invitationsByTeam.get(String(team.id))||[];
       const confirmedIds=new Set(direct);
       if(!direct.length)invitations.filter(item=>item.status==='accepted').forEach(item=>confirmedIds.add(String(item.player_id)));
       const creatorName=players.get(String(team.created_by_player_id))?.name||'';
-      return {id:String(team.id),name:team.name||'Équipe',creatorName,teamSize,confirmed:[...confirmedIds].map(id=>({name:players.get(id)?.name||'Joueur',payment:payment(id,team)})),invitations:invitations.filter(item=>item.status!=='accepted').map(item=>({id:String(item.id||item.player_id),name:players.get(String(item.player_id))?.name||'Joueur',status:item.status||'pending',payment:payment(item.player_id,team)}))};
+      return {
+        name:team.name||'Équipe',creatorName,teamSize,confirmedCount:confirmedIds.size,
+        invitations:invitations.filter(item=>item.status!=='accepted').map(item=>({
+          name:players.get(String(item.player_id))?.name||'Joueur',status:item.status||'pending'
+        }))
+      };
     });
-    renderPanel();
+    decorate();
+    requestAnimationFrame(decorate);
   }
-  document.addEventListener('swe:rendered',()=>{renderedKey='';renderPanel();});
+  document.addEventListener('swe:rendered',decorate);
   // The registered-player list can be expanded after its first render.  Decorate
   // those additional rows once, without observing or rebuilding the page.
   document.addEventListener('click',()=>setTimeout(decorate,80));
