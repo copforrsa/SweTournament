@@ -426,18 +426,27 @@
 
   let coolerBusy = false,
     coolerData = null;
-  async function renderCooler() {
+  let setupCheckedAt=0;
+  async function renderCooler(force=false) {
     const st = appState(),
       c = client(),
       root = E("view-cooler");
-    if (coolerBusy || !root || !st?.workspace?.id || !c || !isAdminUser())
+    if (coolerBusy || !root?.classList.contains('active') || !st?.workspace?.id || !c || !isAdminUser())
       return;
+    const workspaceId=st.workspace.id;
+    if(!force && root.dataset.setupWorkspace===workspaceId && E('sweCoolerTour4278') && Date.now()-setupCheckedAt<20000)return;
     coolerBusy = true;
     try {
       const r = await c.rpc("get_admin_third_half_setup_v1", {
         p_workspace_id: st.workspace.id,
       });
-      if (r.error) return;
+      if (r.error || !root.classList.contains('active') || appState()?.workspace?.id!==workspaceId) return;
+      setupCheckedAt=Date.now();
+      const signature=JSON.stringify([workspaceId,r.data]);
+      if(root.dataset.setupSignature===signature && E('sweCoolerTour4278'))return;
+      const previous=root.dataset.setupWorkspace===workspaceId?E('sweCoolerTour4278')?.value:null;
+      const legacyRevolut=!root.dataset.setupWorkspace||root.dataset.setupWorkspace===workspaceId?E('sweRevolutReconcile52'):null;
+      root.dataset.setupSignature=signature;root.dataset.setupWorkspace=workspaceId;
       coolerData = r.data || {};
       const tours = Array.isArray(coolerData.tournaments)
           ? coolerData.tournaments
@@ -459,7 +468,11 @@
           )
           .join("") +
         '</select><div id="sweCoolerEditor4278" style="margin-top:12px"></div></div>';
-      E("sweCoolerTour4278").onchange = drawCoolerEditor;
+      if(legacyRevolut)root.append(legacyRevolut);
+      const select=E('sweCoolerTour4278');
+      const selected=previous||st.activeTour;
+      select.value=tours.some(t=>t.tournament_id===selected)?selected:(tours[0]?.tournament_id||'');
+      select.onchange = drawCoolerEditor;
       drawCoolerEditor();
       function drawCoolerEditor() {
         const id = E("sweCoolerTour4278").value,
@@ -515,6 +528,12 @@
             ? '<button id="sweCoolerCopy4278" type="button">📋 Copier le lien</button><button id="sweCoolerWa4278" type="button">WhatsApp</button>'
             : "") +
           '</div><div class="swe-legal"><b>À propos des paiements et des packs</b><br>SWÉ Tournament fournit uniquement un outil d’organisation et de partage. Le lien de paiement est renseigné et administré par l’organisateur : les fonds transitent directement vers la solution externe qu’il choisit. SWÉ Tournament n’encaisse, ne conserve et ne rembourse pas ces sommes. Les packs sont proposés par le complexe ou le prestataire concerné ; leurs prix, disponibilités, contenus et conditions de remise relèvent de ce professionnel. Si un pack comprend de l’alcool, sa vente ou sa remise relève exclusivement du vendeur, dans le respect de la réglementation applicable. SWÉ Tournament ne vend pas d’alcool.</div>';
+        const reviewed=(st.tournaments||[]).find(tour=>tour.id===id);
+        if(reviewed){
+          const payments=document.createElement('section');payments.className='player';
+          box.prepend(payments);
+          window.sweMountTournamentPaymentReview(payments,reviewed,false);
+        }
         E("sweCoolerSave4278").onclick = async () => {
           const ids = [...box.querySelectorAll("[data-pack]:checked")].map(
               (x) => x.dataset.pack,
@@ -541,7 +560,7 @@
             return;
           }
           if (typeof toast === "function") toast("3e mi-temps enregistrée ✅");
-          await renderCooler();
+          await renderCooler(true);
         };
         E("sweCoolerCopy4278") &&
           (E("sweCoolerCopy4278").onclick = async () => {
@@ -700,6 +719,7 @@
     );
   else setTimeout(apply, 120);
   [700, 1600, 3200].forEach((ms) => setTimeout(apply, ms));
+  document.addEventListener("swe:page-view", () => { if (E("view-cooler")?.classList.contains("active"))renderCooler(); });
   document.addEventListener("swe:rendered", () => setTimeout(apply, 100));
   document.addEventListener("click", (e) => {
     if (

@@ -20,7 +20,7 @@ async function boot(){
  applyBuild();purgeLegacyClient();loadCss('/desktop-layout-v4328.css?v=4377','desktop-layout-v4328');document.documentElement.dataset.sweMatchClient=mobileClient()?'mobile':'desktop';
  queue('/hotfix-v4269-rating-update.js?v=4400','v4269-rating-update-v4400');
  queue('/player-experience-v4349.js?v=4424-cooler-health-scope','player-experience-v4349-v4400');
- queue('/hotfix-v4278-rating-cooler-president.js?v=4463-no-self-rating','v4278-rating-cooler-president-v4401');
+ queue('/hotfix-v4278-rating-cooler-president.js?v=cooler-receipts','v4278-rating-cooler-president-v4401');
  queue('/brand-refresh-v4347.js?v=4377','brand-refresh-v4347');
  queue('/version-notice-v4346.js?v=5000','version-notice-v4346');
  queue('/admin-access-gate-v4258.js?v=4377','admin-access-gate');
