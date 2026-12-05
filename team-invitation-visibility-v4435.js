@@ -1,14 +1,8 @@
 /* Public, stable summary of preformed teams and their proposal states. */
 (()=>{
   'use strict';
-  const URL='https://fbppesfxkvledwjemwsn.supabase.co';
-  const KEY='sb_publishable_Kl3HDD4S08YC1EB-cWJKaQ_e9gCbygp';
   const $=selector=>document.querySelector(selector);
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  const query=new URLSearchParams(location.search);
-  const token=query.get('public'),tournamentId=query.get('tournament');
-  if(!token||!tournamentId||!window.supabase?.createClient)return;
-  const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   let groups=[],renderedKey='';
 
   function badge(text,style){return '<span class="guest-badge" style="margin:2px;'+(style||'')+'">'+text+'</span>';}
@@ -69,8 +63,8 @@
 
   function renderPanel(){
     const host=$('#registrationTeams')||$('#publicRegistrationCard')||$('#publicRegistration'); if(!host)return;
-    const key=groups.map(group=>group.id+'|'+group.confirmed.join(',')+'|'+group.invitations.map(item=>item.id+'-'+item.status).join(',')).join(';');
-    if(renderedKey===key){decorate();return;} renderedKey=key;
+    const key=JSON.stringify(groups);
+    if(renderedKey===key&&(!groups.length||$('#swePendingTeamProposals'))){decorate();return;} renderedKey=key;
     $('#swePendingTeamProposals')?.remove(); if(!groups.length)return;
     const panel=document.createElement('section'); panel.id='swePendingTeamProposals'; panel.className='card';
     panel.style.cssText='border:1px solid #f6c76a;background:#fffaf0;margin:14px 0';
@@ -89,15 +83,17 @@
     host.before(panel); decorate(); setTimeout(decorate,350); setTimeout(decorate,1200); setTimeout(decorate,2600);
   }
 
-  async function load(){
-    const result=await client.rpc('get_public_workspace_snapshot',{p_token:token}); if(result.error)return;
-    const snapshot=result.data||{},players=new Map((snapshot.players||[]).map(player=>[String(player.id),player]));
-    const tour=(snapshot.tournaments||[]).find(item=>String(item.id)===String(tournamentId))||{};
+  function load(){
+    const snapshot=window.__swePublicCompositionContext;
+    const tour=snapshot?.tournament;
+    if(!tour)return;
+    const tournamentId=tour.id;
+    const players=new Map(snapshot.players.map(player=>[String(player.id),player]));
     const teamSize=Math.max(2,Math.min(11,Number(tour.team_size)||5));
     const rosterByTeam=new Map();
-    (snapshot.team_players||[]).forEach(row=>{const list=rosterByTeam.get(String(row.team_id))||[];list.push(String(row.player_id));rosterByTeam.set(String(row.team_id),list);});
+    (snapshot.teamPlayers||[]).forEach(row=>{const list=rosterByTeam.get(String(row.team_id))||[];list.push(String(row.player_id));rosterByTeam.set(String(row.team_id),list);});
     const invitationsByTeam=new Map();
-    (snapshot.team_player_invitations||[]).filter(row=>String(row.tournament_id)===String(tournamentId)).forEach(row=>{const list=invitationsByTeam.get(String(row.team_id))||[];list.push(row);invitationsByTeam.set(String(row.team_id),list);});
+    (snapshot.teamInvitations||[]).filter(row=>String(row.tournament_id)===String(tournamentId)).forEach(row=>{const list=invitationsByTeam.get(String(row.team_id))||[];list.push(row);invitationsByTeam.set(String(row.team_id),list);});
     groups=(snapshot.teams||[]).filter(team=>String(team.tournament_id)===String(tournamentId)).map(team=>{
       const direct=rosterByTeam.get(String(team.id))||[];
       const invitations=invitationsByTeam.get(String(team.id))||[];
@@ -112,6 +108,7 @@
   // The registered-player list can be expanded after its first render.  Decorate
   // those additional rows once, without observing or rebuilding the page.
   document.addEventListener('click',()=>setTimeout(decorate,80));
-  document.addEventListener('DOMContentLoaded',()=>setTimeout(load,350),{once:true});
-  if(document.readyState!=='loading')setTimeout(load,350);
+  document.addEventListener('swe:public-page-ready',load);
+  document.addEventListener('swe:public-roster-updated',load);
+  if(window.__swePublicCompositionContext)load();
 })();

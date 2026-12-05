@@ -10,7 +10,8 @@ const sql=fs.readFileSync(path.join(root,'supabase/migrations/20260915160000_thi
 
 test('the registration page owns the cooler contribution flow',()=>{
   assert.match(app,/id="publicThirdHalfRegistration"/);
-  assert.match(app,/get_public_third_half_registration_v2/);
+  assert.match(app,/sweLoadPublicCoolerPayment\(token,regTour.id/);
+  assert.match(fs.readFileSync(path.join(root,'public-third-half-payment-v5063.js'),'utf8'),/get_public_third_half_registration_v2/);
   assert.match(app,/save_my_third_half_payment_link_v1/);
   assert.match(app,/Participeras-tu à la 3e mi-temps/);
   assert.match(app,/Math\.min\(500/);

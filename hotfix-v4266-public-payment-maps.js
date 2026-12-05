@@ -5,21 +5,9 @@ const esc=s=>String(s??'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function tournamentIdFromContext(){try{const q=new URLSearchParams(location.search);if(q.get('tournament'))return q.get('tournament');const r=window.__sweResolvedShortLink;if(r?.tournament)return String(r.tournament);return ''}catch(_){return ''}}
 async function resolveVenue(){
   if(typeof sb==='undefined')return null;
-  const q=new URLSearchParams(location.search);
-  let token=q.get('public')||'';
-  const tid=tournamentIdFromContext();
-  if(!token&&q.get('s')){
-    const r=await sb.rpc('resolve_public_tournament_short_link',{p_code:String(q.get('s')).trim().toUpperCase()});
-    if(!r.error){token=r.data?.public_token||'';}
-  }
-  if(!token||!tid)return null;
-  const [snap,venues]=await Promise.all([
-    sb.rpc('get_public_workspace_snapshot_v2',{p_token:token}),
-    sb.rpc('get_sports_venues')
-  ]);
-  if(snap.error||!snap.data)return null;
-  const tour=(snap.data.tournaments||[]).find(t=>String(t.id)===String(tid));
+  const tour=window.__swePublicCompositionContext?.tournament;
   if(!tour)return null;
+  const venues=await sb.rpc('get_sports_venues');
   const complexes=Array.isArray(venues.data?.complexes)?venues.data.complexes:[];
   const c=complexes.find(x=>String(x.id)===String(tour.complex_id));
   return {tour,complex:c||null};
@@ -27,7 +15,9 @@ async function resolveVenue(){
 function mapLinks(v){
   const c=v?.complex;
   const tour=v?.tour;
-  const label=[c?.name,c?.address,c?.city,'Martinique'].filter(Boolean).join(', ')||tour?.venue||'';
+  if(!tour)return null;
+  const place=[c?.name,c?.address,c?.city].filter(Boolean).join(', ')||tour.venue||'';
+  const label=place ? place+', Martinique' : '';
   if(!label)return null;
   const q=encodeURIComponent(label);
   return {
@@ -50,7 +40,7 @@ async function repairPaymentIfNeeded(){if(document.getElementById('publicPayment
   const sel=document.getElementById('publicPlayerSelect');
   if(!box||!sel?.value||!/Statut indisponible pour le moment/i.test(box.textContent||''))return;
   try{
-    const q=new URLSearchParams(location.search);let token=q.get('public')||'';const tid=tournamentIdFromContext();
+    const q=new URLSearchParams(location.search);let token=window.__swePublicCompositionContext?.token||q.get('public')||'';const tid=tournamentIdFromContext();
     if(!token&&q.get('s')){const r=await sb.rpc('resolve_public_tournament_short_link',{p_code:String(q.get('s')).trim().toUpperCase()});if(!r.error)token=r.data?.public_token||'';}
     if(!token||!tid)return;
     const st=await sb.rpc('public_tournament_payment_status',{p_token:token,p_tournament_id:tid,p_player_id:sel.value});
@@ -69,5 +59,6 @@ async function boot(){
   [250,700,1400,2400].forEach(ms=>setTimeout(()=>{injectMapButtons(links);repairPaymentIfNeeded();},ms));
   document.getElementById('publicPlayerSelect')?.addEventListener('change',()=>setTimeout(repairPaymentIfNeeded,150));
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+if(window.__swePublicCompositionContext?.tournament)boot();
+else document.addEventListener('swe:public-page-ready',boot,{once:true});
 })();

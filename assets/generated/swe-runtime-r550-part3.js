@@ -1542,7 +1542,7 @@ else start();
   if(document.activeElement?.closest?.('.swe-guest-rating-item'))return;
   const publicForm=document.getElementById('publicGuestFields');
   document.getElementById('sweGuestRating')?.remove();
-  if(!publicForm || getComputedStyle(publicForm).display==='none')return;
+  if(!publicForm || getComputedStyle(publicForm).display==='none' || !document.querySelector('#publicOwnGuests [data-swe-guest-player-id]'))return;
   pending=true;
   try{
    const {data:session}=await sb.auth.getSession();
@@ -1555,6 +1555,7 @@ else start();
    document.getElementById('sweGuestRating')?.remove();
    if(!inline)return;
    items.forEach(item=>{
+    if(String(item.tournament_id)!==String(window.__swePublicCompositionContext?.tournament?.id))return;
     const form=document.createElement('form');form.className='swe-guest-rating-item';
     form.dataset.guestId=item.guest_player_id;
     const options=['À préciser','Débutant','En progression','Intermédiaire','Bon niveau','Très bon niveau','Excellent niveau'];
@@ -1565,24 +1566,27 @@ else start();
       form.querySelector('button').remove();
       const state=document.createElement('strong');state.className='swe-guest-locked';state.textContent='✓ Évaluation définitive — modification réservée au super-administrateur';form.append(state);
     }
+    form.onchange=()=>{form.dataset.dirty='true'};
     form.onsubmit=async e=>{
      e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;
      const feedback=form.querySelector('.swe-guest-feedback');feedback.textContent='Enregistrement…';
      const {error}=await sb.rpc('rate_my_guest_v1',{p_tournament_id:item.tournament_id,p_guest_id:item.guest_player_id,p_rating:Number(form.elements.rating.value),p_comment:form.elements.comment.value});
      feedback.textContent=error?'Erreur : '+error.message:'✓ Évaluation définitive enregistrée';
-     if(!error){form.querySelectorAll('select').forEach(el=>el.disabled=true);btn.remove();}
+     if(!error){delete form.dataset.dirty;form.querySelectorAll('select').forEach(el=>el.disabled=true);btn.remove();}
      btn.disabled=false;
     };
-    if(inline){const rows=[...own.querySelectorAll('[data-swe-guest-player-id]')];const row=rows.find(el=>el.dataset.sweGuestPlayerId===String(item.guest_player_id));if(row){row.querySelector('.swe-guest-inline')?.remove();const slot=document.createElement('div');slot.className='swe-guest-inline';slot.append(form);row.append(slot)}}
+    if(inline){const rows=[...own.querySelectorAll('[data-swe-guest-player-id]')];const row=rows.find(el=>el.dataset.sweGuestPlayerId===String(item.guest_player_id));if(row&&!row.querySelector('.swe-guest-inline')){const slot=document.createElement('div');slot.className='swe-guest-inline';slot.append(form);row.append(slot)}}
    });
   }catch(e){console.warn('Guest assessment unavailable',e)}finally{pending=false}
  }
- document.addEventListener('DOMContentLoaded',mount);
+ document.addEventListener('swe:public-guest-rows',mount);
  document.addEventListener('swe:guest-added',mount);
- document.addEventListener('change',event=>{if(event.target?.id==='publicPlayerSelect')mount()});
- setInterval(()=>{if(document.visibilityState==='visible'&&document.getElementById('publicGuestFields'))mount()},15000);
- document.addEventListener('swe:rendered',()=>{mount()});
- window.addEventListener('pageshow',mount);
+ document.addEventListener('toggle',event=>{
+   if(event.target?.id==='publicGuestFields'&&event.target.open)mount();
+ },true);
+ document.addEventListener('click',event=>{
+   if(event.target?.closest('[data-guest-choice="yes"],[data-registered-action="guests"],#registrationEditGuests'))queueMicrotask(mount);
+ },true);
 })();
 
 ;

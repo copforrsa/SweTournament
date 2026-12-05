@@ -1,14 +1,9 @@
 /* Keeps the registered-player team action aligned with the real invitation. */
 (()=>{
   'use strict';
-  const URL='https://fbppesfxkvledwjemwsn.supabase.co';
-  const KEY='sb_publishable_Kl3HDD4S08YC1EB-cWJKaQ_e9gCbygp';
-  const $=s=>document.querySelector(s),params=new URLSearchParams(location.search);
+  const $=s=>document.querySelector(s);
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  const token=params.get('public'),tournamentId=params.get('tournament');
-  if(!token||!tournamentId||!window.supabase?.createClient)return;
-  const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-  let invitation=null,players=new Map(),teams=new Map(),loading=null;
+  let invitation=null,players=new Map(),teams=new Map();
   const teamButton=()=>document.querySelector('[data-registered-action="team"]');
   function paint(){
     const button=teamButton(); if(!button)return;
@@ -18,13 +13,13 @@
     button.setAttribute('aria-disabled',String(!available));
     button.style.opacity=available?'1':'.48'; button.style.cursor=available?'pointer':'not-allowed';
   }
-  async function load(){
-    const pid=$('#publicPlayerSelect')?.value||''; invitation=null; paint();
-    if(!pid)return;
-    const request=client.rpc('get_public_workspace_snapshot',{p_token:token});loading=request;
-    const {data,error}=await request;if(loading!==request||error)return;
-    const snapshot=data||{}; players=new Map((snapshot.players||[]).map(p=>[String(p.id),p]));teams=new Map((snapshot.teams||[]).map(t=>[String(t.id),t]));
-    invitation=(snapshot.team_player_invitations||[]).find(item=>String(item.tournament_id)===String(tournamentId)&&String(item.player_id)===String(pid)&&item.status==='pending')||null;
+  function load(){
+    const pid=$('#publicPlayerSelect')?.value;
+    const state=window.__swePublicCompositionContext;
+    if(!teamButton())return;
+    players=new Map((state?.players||[]).map(p=>[String(p.id),p]));
+    teams=new Map((state?.teams||[]).map(t=>[String(t.id),t]));
+    invitation=state?.teamInvitations?.find(item=>item.tournament_id===state.tournament?.id&&item.player_id===pid&&item.status==='pending')||null;
     paint();
   }
   function renderProposal(){
@@ -38,9 +33,12 @@
   async function respond(accept){
     const button=$('[data-proposal-'+(accept?'accept':'decline')+']');if(button)button.disabled=true;
     const pid=$('#publicPlayerSelect')?.value||'';
-    const {error}=await client.rpc('public_respond_team_invitation',{p_token:token,p_tournament_id:tournamentId,p_player_id:pid,p_accept:accept});
+    const {token,tournament}=window.__swePublicCompositionContext;
+    const tournamentId=tournament.id;
+    const {error}=await sb.rpc('public_respond_team_invitation',{p_token:token,p_tournament_id:tournamentId,p_player_id:pid,p_accept:accept});
     if(error){if(button)button.disabled=false;return;}
-    location.reload();
+    await publicBootState?.refresh?.();
+    load();
   }
   document.addEventListener('change',event=>{if(event.target.id==='publicPlayerSelect')load();});
   document.addEventListener('click',event=>{
@@ -48,7 +46,7 @@
     if(!invitation){event.preventDefault();event.stopImmediatePropagation();return;}
     setTimeout(renderProposal,0);
   },true);
-  document.addEventListener('swe:rendered',()=>setTimeout(load,120));
-  document.addEventListener('DOMContentLoaded',()=>setTimeout(load,500),{once:true});
-  if(document.readyState!=='loading')setTimeout(load,500);
+  document.addEventListener('swe:public-page-ready',load);
+  document.addEventListener('swe:public-roster-updated',load);
+  load();
 })();

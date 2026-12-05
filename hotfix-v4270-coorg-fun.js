@@ -58,7 +58,7 @@ function injectAdmin(){
 
 function publicContext(){
  const u=new URL(location.href),params=u.searchParams;
- let token=params.get('public')||'';let tid=params.get('tournament')||'';
+ let token=window.__swePublicCompositionContext?.token||params.get('public')||'';let tid=window.__swePublicCompositionContext?.tournament?.id||params.get('tournament')||'';
  const resolved=window.__sweResolvedShortLink;if(!tid&&resolved?.tournament)tid=String(resolved.tournament);if(!token&&resolved?.public_token)token=String(resolved.public_token);
  return {token,tid,short:params.get('s')||''};
 }
@@ -74,7 +74,7 @@ async function injectPublicTeaser(){
  const firstSelect=root.querySelector('#publicPlayerSelect');const anchor=firstSelect?.previousElementSibling||root.querySelector('.player');if(anchor)anchor.insertAdjacentElement('afterend',card);else root.prepend(card);
 }
 
-function boot(){style();injectAdmin();setTimeout(injectAdmin,700);setTimeout(injectAdmin,1800);if(new URLSearchParams(location.search).has('public')||new URLSearchParams(location.search).has('s')){setTimeout(injectPublicTeaser,500);setTimeout(injectPublicTeaser,1500)}}
+function boot(){style();injectAdmin();setTimeout(injectAdmin,700);setTimeout(injectAdmin,1800);if(new URLSearchParams(location.search).has('public')||new URLSearchParams(location.search).has('s')){if(window.__swePublicCompositionContext)injectPublicTeaser();else document.addEventListener('swe:public-page-ready',injectPublicTeaser,{once:true})}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 document.addEventListener('swe:rendered',()=>setTimeout(injectAdmin,80));
 document.addEventListener('click',e=>{if(e.target.closest?.('[data-view="permissions"]'))setTimeout(injectAdmin,100)});

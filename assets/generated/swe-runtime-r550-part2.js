@@ -194,14 +194,14 @@ async function boot(){
  queue('/admin-access-gate-v4258.js?v=4377','admin-access-gate');
  queue('/hotfix-v4250-invite-auth.js?v=4377','invite-auth');
  queue('/legacy-hotfix-v4244.js?v=cached-organizer-access','legacy4244');queue('/hotfix-v4246.js?v=4377','v4246');queue('/hotfix-v4248.js?v=4377','v4248');queue('/hotfix-v4250.js?v=4377','v4250');queue('/hotfix-v4254-auth-stability.js?v=4377','v4254-auth-stability');
- queue('/hotfix-v4263-public-registration-guard.js?v=4377','v4263-public-registration-guard');queue('/hotfix-v4266-public-payment-maps.js?v=4377-invitation1','v4266-public-payment-maps');queue('/hotfix-v4268-flex-format-payment.js?v=4377-invitation1','v4268-flex-format-payment');
- queue('/hotfix-v4270-coorg-fun.js?v=4377','v4270-coorg-fun');queue('/hotfix-v4271-whatsapp-avatar.js?v=4377','v4271-whatsapp-avatar');queue('/hotfix-v4272-profile-registration.js?v=4377','v4272-profile-registration');
+ queue('/hotfix-v4263-public-registration-guard.js?v=4377','v4263-public-registration-guard');queue('/hotfix-v4266-public-payment-maps.js?v=shared-venue','v4266-public-payment-maps');queue('/hotfix-v4268-flex-format-payment.js?v=4377-invitation1','v4268-flex-format-payment');
+ queue('/hotfix-v4270-coorg-fun.js?v=shared-public-sheet','v4270-coorg-fun');queue('/hotfix-v4271-whatsapp-avatar.js?v=4377','v4271-whatsapp-avatar');queue('/hotfix-v4272-profile-registration.js?v=4377','v4272-profile-registration');
  queue('/player-contact-profile-v4321.js?v=4405','player-contact-profile-v4405');queue('/player-id-display-v4313.js?v=4377','player-id-display-v4313');queue('/player-profile-organizer-v4337.js?v=4399-player-r3','player-profile-organizer-v4337');queue('/player-health-badge-fix-v4358.js?v=4424-cooler-health-scope','player-health-badge-fix-v4358');queue('/player-experience-v4340.js?v=4424-cooler-health-scope','player-experience-v4340');queue('/player-card-v4344.js?v=4399-player-r4','player-card-v4344');queue('/account-password-v4343.js?v=4377','account-password-v4343');queue('/player-profile-actions-v4348.js?v=4377','player-profile-actions-v4348');queue('/profile-coorg-photo-guard-v4354.js?v=4406-pilot-photo','profile-coorg-photo-guard-v4354');// Ancien lanceur retiré : doublon de #swePlayerCreateQuick et ouverture privée obsolète.queue('/tournament-compact-v4349.js?v=4377','tournament-compact-v4349');queue('/tournament-links-share-v4359.js?v=5061-external-payment-links','tournament-links-share-v4359');
- queue('/hotfix-v4273-payment-ratings-ui.js?v=4377-invitation1','v4273-payment-ratings-ui');queue('/hotfix-v4274-payment-rating-admin.js?v=4377-invitation1','hotfix-v4274-payment-rating-admin');queue('/coorganizer-selfpay-v4308.js?v=4399-player-r7','coorganizer-selfpay-v4308');queue('/hotfix-v4276-evaluation-reports.js?v=5069-all-rating-voters','v4276-evaluation-reports');queue('/hotfix-v4277-evaluation-progress.js?v=shared-public-attendance','v4277-evaluation-progress');queue('/hotfix-v4279-payment-authority.js?v=4377-invitation1','v4279-payment-authority');queue('/hotfix-v4280-registration-status.js?v=4377','v4280-registration-status');if((new URLSearchParams(location.search).get('start')||'').toLowerCase()!=='player')queue('/hotfix-v4281-complex-home.js?v=4377','v4281-complex-home');queue('/hotfix-v4282-partner-booking.js?v=4377','v4282-partner-booking');queue('/hotfix-v4283-stability-security.js?v=4377','v4283-stability-security');
+ queue('/hotfix-v4273-payment-ratings-ui.js?v=4377-invitation1','v4273-payment-ratings-ui');queue('/hotfix-v4274-payment-rating-admin.js?v=4377-invitation1','hotfix-v4274-payment-rating-admin');queue('/coorganizer-selfpay-v4308.js?v=4399-player-r7','coorganizer-selfpay-v4308');queue('/hotfix-v4276-evaluation-reports.js?v=5069-all-rating-voters','v4276-evaluation-reports');queue('/hotfix-v4277-evaluation-progress.js?v=shared-public-attendance','v4277-evaluation-progress');queue('/hotfix-v4279-payment-authority.js?v=4377-invitation1','v4279-payment-authority');queue('/hotfix-v4280-registration-status.js?v=shared-roster','v4280-registration-status');if((new URLSearchParams(location.search).get('start')||'').toLowerCase()!=='player')queue('/hotfix-v4281-complex-home.js?v=4377','v4281-complex-home');queue('/hotfix-v4282-partner-booking.js?v=shared-public-sheet','v4282-partner-booking');queue('/hotfix-v4283-stability-security.js?v=4377','v4283-stability-security');
  queue('/auth-player-clean-v4315.js?v=4412','auth-player-clean-v4318');loadCss('/player-entry-layout-v4330.css?v=4413','player-entry-layout-v4330');queue('/coorg-tab-rights-v4319.js?v=4399-player-r9','coorg-tab-rights-v4321-r9');queue('/match-rating-rules-v4323.js?v=4377','match-rating-rules-v4323');
  queue('/quick-match-v4460.js?v=5092-qualification-roster','quick-match-v4460');queue('/match-team-select-v4309.js?v=4377','match-team-select-v4309');queue('/ui-stability-v4331.js?v=4377','ui-stability-v4331');queue('/match-numbering-v4311.js?v=4377','match-numbering-v4311');queue('/match-actions-v4303.js?v=4377','match-actions-v4303');queue('/match-rotation-v4306.js?v=5603-king-opening-penalties','match-rotation-v4306');queue('/match-tiebreak-persist-v4313.js?v=4377','match-tiebreak-persist-v4313');
  queue('/coorganizer-dashboard-v4399.js?v=5101-pending-room','coorganizer-dashboard-v4401');
- queue('/match-extras-v4306.js?v=5605-king-custom-ties','match-extras-v4306');queue('/tournament-king-config-v4306.js?v=4377','tournament-king-config-v4306');queue('/live-enhance-v4306.js?v=4377','live-enhance-v4306');queue('/match-realtime-v4304.js?v=5035-conquest-live','match-realtime-v4361');queue('/match-tab-recovery-v4355.js?v=4377','match-tab-recovery-v4363');queue('/match-refresh-guard-v4361.js?v=4377','match-refresh-guard-v4361');queue('/public-registration-lock-v4307.js?v=4377','public-registration-lock-v4307');
+ queue('/match-extras-v4306.js?v=5605-king-custom-ties','match-extras-v4306');queue('/tournament-king-config-v4306.js?v=4377','tournament-king-config-v4306');queue('/live-enhance-v4306.js?v=4377','live-enhance-v4306');queue('/match-realtime-v4304.js?v=5035-conquest-live','match-realtime-v4361');queue('/match-tab-recovery-v4355.js?v=4377','match-tab-recovery-v4363');queue('/match-refresh-guard-v4361.js?v=4377','match-refresh-guard-v4361');queue('/public-registration-lock-v4307.js?v=shared-public-sheet','public-registration-lock-v4307');
  queue('/auth-access-clean-v4352.js?v=4399-player-r9','auth-access-clean-v4352-r9');queue('/mobile-nav-v4361.js?v=4469','mobile-nav-v4361-4469');queue('/coorganizer-invite-reliability-v4392.js?v=4392','coorganizer-invite-reliability-v4392');queue('/player-activity-attendance-v4393.js?v=4398-edge-stable','player-activity-attendance-v4393');queue('/coorg-admin-polish-v5011.js?v=5012','coorg-admin-polish-v5011');queue('/rating-report-reliability-v4394.js?v=5064-rating-counts','rating-report-reliability-v4394');
  queue('/player-profile-compact.js?v=4399-player-r1','player-profile-compact');
  
@@ -209,7 +209,7 @@ async function boot(){
  
  queue('/football-avatar-picker-v4404.js?v=4405','football-avatar-picker-v4405');
  queue('/player-profile-fixes-v4404.js?v=4404b','player-profile-fixes-v4404');
- queue('/superadmin-rating-correction-v4400.js?v=4400','superadmin-rating-correction-v4400');
+ queue('/superadmin-rating-correction-v4400.js?v=shared-public-sheet','superadmin-rating-correction-v4400');
  queue('/navigation-ranking-r9.js?v=4405','navigation-ranking-r12');
  queue('/ranking-premium-visuals-v4405.js?v=4405','ranking-premium-visuals-v4405');
  queue('/substitute-fair-play-rules-v4406.js?v=4406','substitute-fair-play-rules-v4406');
@@ -366,14 +366,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 /* Public, stable summary of preformed teams and their proposal states. */
 (()=>{
   'use strict';
-  const URL='https://fbppesfxkvledwjemwsn.supabase.co';
-  const KEY='sb_publishable_Kl3HDD4S08YC1EB-cWJKaQ_e9gCbygp';
   const $=selector=>document.querySelector(selector);
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  const query=new URLSearchParams(location.search);
-  const token=query.get('public'),tournamentId=query.get('tournament');
-  if(!token||!tournamentId||!window.supabase?.createClient)return;
-  const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   let groups=[],renderedKey='';
 
   function badge(text,style){return '<span class="guest-badge" style="margin:2px;'+(style||'')+'">'+text+'</span>';}
@@ -434,8 +428,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   function renderPanel(){
     const host=$('#registrationTeams')||$('#publicRegistrationCard')||$('#publicRegistration'); if(!host)return;
-    const key=groups.map(group=>group.id+'|'+group.confirmed.join(',')+'|'+group.invitations.map(item=>item.id+'-'+item.status).join(',')).join(';');
-    if(renderedKey===key){decorate();return;} renderedKey=key;
+    const key=JSON.stringify(groups);
+    if(renderedKey===key&&(!groups.length||$('#swePendingTeamProposals'))){decorate();return;} renderedKey=key;
     $('#swePendingTeamProposals')?.remove(); if(!groups.length)return;
     const panel=document.createElement('section'); panel.id='swePendingTeamProposals'; panel.className='card';
     panel.style.cssText='border:1px solid #f6c76a;background:#fffaf0;margin:14px 0';
@@ -454,15 +448,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     host.before(panel); decorate(); setTimeout(decorate,350); setTimeout(decorate,1200); setTimeout(decorate,2600);
   }
 
-  async function load(){
-    const result=await client.rpc('get_public_workspace_snapshot',{p_token:token}); if(result.error)return;
-    const snapshot=result.data||{},players=new Map((snapshot.players||[]).map(player=>[String(player.id),player]));
-    const tour=(snapshot.tournaments||[]).find(item=>String(item.id)===String(tournamentId))||{};
+  function load(){
+    const snapshot=window.__swePublicCompositionContext;
+    const tour=snapshot?.tournament;
+    if(!tour)return;
+    const tournamentId=tour.id;
+    const players=new Map(snapshot.players.map(player=>[String(player.id),player]));
     const teamSize=Math.max(2,Math.min(11,Number(tour.team_size)||5));
     const rosterByTeam=new Map();
-    (snapshot.team_players||[]).forEach(row=>{const list=rosterByTeam.get(String(row.team_id))||[];list.push(String(row.player_id));rosterByTeam.set(String(row.team_id),list);});
+    (snapshot.teamPlayers||[]).forEach(row=>{const list=rosterByTeam.get(String(row.team_id))||[];list.push(String(row.player_id));rosterByTeam.set(String(row.team_id),list);});
     const invitationsByTeam=new Map();
-    (snapshot.team_player_invitations||[]).filter(row=>String(row.tournament_id)===String(tournamentId)).forEach(row=>{const list=invitationsByTeam.get(String(row.team_id))||[];list.push(row);invitationsByTeam.set(String(row.team_id),list);});
+    (snapshot.teamInvitations||[]).filter(row=>String(row.tournament_id)===String(tournamentId)).forEach(row=>{const list=invitationsByTeam.get(String(row.team_id))||[];list.push(row);invitationsByTeam.set(String(row.team_id),list);});
     groups=(snapshot.teams||[]).filter(team=>String(team.tournament_id)===String(tournamentId)).map(team=>{
       const direct=rosterByTeam.get(String(team.id))||[];
       const invitations=invitationsByTeam.get(String(team.id))||[];
@@ -477,8 +473,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   // The registered-player list can be expanded after its first render.  Decorate
   // those additional rows once, without observing or rebuilding the page.
   document.addEventListener('click',()=>setTimeout(decorate,80));
-  document.addEventListener('DOMContentLoaded',()=>setTimeout(load,350),{once:true});
-  if(document.readyState!=='loading')setTimeout(load,350);
+  document.addEventListener('swe:public-page-ready',load);
+  document.addEventListener('swe:public-roster-updated',load);
+  if(window.__swePublicCompositionContext)load();
 })();
 
 ;
@@ -551,14 +548,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 /* Keeps the registered-player team action aligned with the real invitation. */
 (()=>{
   'use strict';
-  const URL='https://fbppesfxkvledwjemwsn.supabase.co';
-  const KEY='sb_publishable_Kl3HDD4S08YC1EB-cWJKaQ_e9gCbygp';
-  const $=s=>document.querySelector(s),params=new URLSearchParams(location.search);
+  const $=s=>document.querySelector(s);
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  const token=params.get('public'),tournamentId=params.get('tournament');
-  if(!token||!tournamentId||!window.supabase?.createClient)return;
-  const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-  let invitation=null,players=new Map(),teams=new Map(),loading=null;
+  let invitation=null,players=new Map(),teams=new Map();
   const teamButton=()=>document.querySelector('[data-registered-action="team"]');
   function paint(){
     const button=teamButton(); if(!button)return;
@@ -568,13 +560,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     button.setAttribute('aria-disabled',String(!available));
     button.style.opacity=available?'1':'.48'; button.style.cursor=available?'pointer':'not-allowed';
   }
-  async function load(){
-    const pid=$('#publicPlayerSelect')?.value||''; invitation=null; paint();
-    if(!pid)return;
-    const request=client.rpc('get_public_workspace_snapshot',{p_token:token});loading=request;
-    const {data,error}=await request;if(loading!==request||error)return;
-    const snapshot=data||{}; players=new Map((snapshot.players||[]).map(p=>[String(p.id),p]));teams=new Map((snapshot.teams||[]).map(t=>[String(t.id),t]));
-    invitation=(snapshot.team_player_invitations||[]).find(item=>String(item.tournament_id)===String(tournamentId)&&String(item.player_id)===String(pid)&&item.status==='pending')||null;
+  function load(){
+    const pid=$('#publicPlayerSelect')?.value;
+    const state=window.__swePublicCompositionContext;
+    if(!teamButton())return;
+    players=new Map((state?.players||[]).map(p=>[String(p.id),p]));
+    teams=new Map((state?.teams||[]).map(t=>[String(t.id),t]));
+    invitation=state?.teamInvitations?.find(item=>item.tournament_id===state.tournament?.id&&item.player_id===pid&&item.status==='pending')||null;
     paint();
   }
   function renderProposal(){
@@ -588,9 +580,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   async function respond(accept){
     const button=$('[data-proposal-'+(accept?'accept':'decline')+']');if(button)button.disabled=true;
     const pid=$('#publicPlayerSelect')?.value||'';
-    const {error}=await client.rpc('public_respond_team_invitation',{p_token:token,p_tournament_id:tournamentId,p_player_id:pid,p_accept:accept});
+    const {token,tournament}=window.__swePublicCompositionContext;
+    const tournamentId=tournament.id;
+    const {error}=await sb.rpc('public_respond_team_invitation',{p_token:token,p_tournament_id:tournamentId,p_player_id:pid,p_accept:accept});
     if(error){if(button)button.disabled=false;return;}
-    location.reload();
+    await publicBootState?.refresh?.();
+    load();
   }
   document.addEventListener('change',event=>{if(event.target.id==='publicPlayerSelect')load();});
   document.addEventListener('click',event=>{
@@ -598,9 +593,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(!invitation){event.preventDefault();event.stopImmediatePropagation();return;}
     setTimeout(renderProposal,0);
   },true);
-  document.addEventListener('swe:rendered',()=>setTimeout(load,120));
-  document.addEventListener('DOMContentLoaded',()=>setTimeout(load,500),{once:true});
-  if(document.readyState!=='loading')setTimeout(load,500);
+  document.addEventListener('swe:public-page-ready',load);
+  document.addEventListener('swe:public-roster-updated',load);
+  load();
 })();
 
 ;
@@ -632,15 +627,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 /* Keep the third-half contribution summary visible when registration is closed. */
 (()=>{
   'use strict';
-  const url='https://fbppesfxkvledwjemwsn.supabase.co';
-  const key='sb_publishable_Kl3HDD4S08YC1EB-cWJKaQ_e9gCbygp';
-  const query=new URLSearchParams(location.search);
-  const token=query.get('public'),tournamentId=query.get('tournament');
-  if(!token||!tournamentId)return;
   const labels={cooler:'Une glacière',ice:'Des glaçons',beers_3:'3 bières',beers_6:'6 bières',beers_12:'12 bières',ti_punch:'Du ti-punch',fruits:'Des fruits',cups:'Des gobelets',soft_drinks:'Des boissons sans alcool',snacks:'Des amuse-gueules',other:'Un autre apport'};
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money=value=>(Math.max(0,Number(value)||0)/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
-  let client=null,lastKey='';
+  let lastKey='';
 
   function render(data){
     const card=document.getElementById('publicThirdHalfDonorCard');
@@ -649,27 +639,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const contributions=Array.isArray(data?.contributions)?data.contributions:[];
     const pool=Math.max(0,Number(data?.money_pool_cents)||0);
     const material=contributions.filter(item=>item.contribution_mode==='supplies').length;
-    const signature=[pool,contributions.map(item=>[item.player_id,item.contribution_mode,item.contribution_amount_cents,item.confirmed_cents,item.contribution_item].join(':')).join('|')].join('~');
+    const signature=JSON.stringify([pool,data?.money_donor_count,contributions]);
     if(signature===lastKey&&host.querySelector('[data-donor-summary]'))return true;
     lastKey=signature;
     const row=item=>'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #e4edf4"><span><b>'+esc(item.player_name||'Joueur')+'</b></span><strong style="color:#0f766e">'+(item.contribution_mode==='money'?'💶 '+money(item.contribution_amount_cents)+(Number(item.confirmed_cents)>=Number(item.contribution_amount_cents)&&Number(item.confirmed_cents)>0?' · ✓ Validé':Number(item.confirmed_cents)>0?' · dont '+money(item.confirmed_cents)+' validés':' · annoncé (non confirmé)'):'🎒 '+esc(labels[item.contribution_item]||'Apport matériel'))+'</strong></div>';
     const preview=contributions.slice(0,4).map(row).join('');
     const more=contributions.length>4?'<details style="margin-top:4px"><summary style="cursor:pointer;font-weight:700">Voir les '+(contributions.length-4)+' autres participations</summary><div style="margin-top:6px">'+contributions.slice(4).map(row).join('')+'</div></details>':'';
     const intro=card.querySelector('p.muted'); if(intro)intro.remove();
+    const expanded=host.querySelector('details')?.open;
     host.innerHTML='<div data-donor-summary style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0"><div style="padding:12px;border-radius:12px;background:#ecfdf5"><small style="display:block;color:#41736a;font-weight:700">CAGNOTTE ANNONCÉE</small><b style="font-size:1.25rem;color:#065f46">'+money(pool)+'</b><small style="display:block;color:#41736a">'+Number(data?.money_donor_count||0)+' participation'+(Number(data?.money_donor_count||0)>1?'s':'')+' financière'+(Number(data?.money_donor_count||0)>1?'s':'')+'</small></div><div style="padding:12px;border-radius:12px;background:#eff6ff"><small style="display:block;color:#486581;font-weight:700">APPORTS MATÉRIELS</small><b style="font-size:1.25rem;color:#1d4ed8">'+material+'</b><small style="display:block;color:#486581">déjà prévus par le groupe</small></div></div>'+(contributions.length?'<div><b>Participations à la glacière</b>'+preview+more+'</div>':'<p class="muted">Aucune participation n’a encore été annoncée.</p>');
+    if(expanded&&host.querySelector('details'))host.querySelector('details').open=true;
     return true;
   }
 
-  async function load(){
-    if(!document.getElementById('publicThirdHalfDonorCard')||!window.supabase?.createClient)return;
-    client=client||window.supabase.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-    const result=await client.rpc('get_public_third_half_contributions_v1',{p_token:token,p_tournament_id:tournamentId});
-    if(!result.error)render(result.data||{});
-  }
-  // The main application builds the card asynchronously.  These one-off
-  // retries catch that render without using an observer or a polling loop.
-  [250,900,2200,4500].forEach(delay=>setTimeout(load,delay));
-  document.addEventListener('swe:rendered',()=>setTimeout(load,80));
+  window.sweRenderPublicDonors=render;
+  const initial=document.getElementById('publicCoolerDonors')?.sweDonorSummary;
+  if(initial)render(initial);
 })();
 
 ;

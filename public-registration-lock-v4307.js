@@ -6,7 +6,8 @@ const qs=s=>document.querySelector(s);
 function context(){
   const u=new URLSearchParams(location.search);
   const r=window.__sweResolvedShortLink||{};
-  return {token:r.public_token||u.get('public')||null,tid:r.tournament_id||u.get('tournament')||null};
+  const shared=window.__swePublicCompositionContext;
+  return {token:shared?.token||u.get('public'),tid:shared?.tournament?.id||r.tournament||u.get('tournament')};
 }
 function closedState(row){
   if(!row)return false;
@@ -47,8 +48,8 @@ function watch(){
   observer=new MutationObserver(()=>{if(state&&closedState(state))apply()});
   observer.observe(qs('#publicView'),{childList:true,subtree:true});
 }
-function boot(){if(!qs('#publicView'))return;check();watch();setTimeout(check,400);setTimeout(()=>{apply()},1000)}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
-document.addEventListener('swe:rendered',()=>{check();setTimeout(apply,40)});
-window.addEventListener('pageshow',()=>{check();setTimeout(apply,80)});
+function boot(){if(observer||!qs('#publicView'))return;watch();check();}
+document.addEventListener('swe:public-page-ready',boot);
+document.addEventListener('swe:public-roster-updated',check);
+if(window.__swePublicCompositionContext?.tournament)boot();
 })();

@@ -5224,7 +5224,16 @@ if('serviceWorker' in navigator){
     }).catch(()=>{});
 }
 
-sb.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){S.session=session;showRecoveryForm();return}if((event==='TOKEN_REFRESHED'||event==='SIGNED_IN') && S.workspace && session?.user.id===S.session?.user.id && document.querySelector('#view-players.active')){S.session=session;return}setTimeout(authState,0)});
+let publicViewer;
+sb.auth.onAuthStateChange((event,session)=>{
+  if((publicTokenFromUrl||shortCodeFromUrl)&&['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT','TOKEN_REFRESHED'].includes(event)){
+    const viewer=session?.user?.id||null;
+    const changed=publicViewer!==undefined && publicViewer!==viewer;
+    publicViewer=viewer;
+    if(changed && publicBootState?.loaded)location.reload();
+    return;
+  }
+  if(event==='PASSWORD_RECOVERY'){S.session=session;showRecoveryForm();return}if((event==='TOKEN_REFRESHED'||event==='SIGNED_IN') && S.workspace && session?.user.id===S.session?.user.id && document.querySelector('#view-players.active')){S.session=session;return}setTimeout(authState,0)});
 
 function latestTournamentForVisual(){
   return currentTour()||S.tournaments[0]||null;
@@ -5584,11 +5593,14 @@ async function bootPublic(token){
   const key=String(token)+'|'+location.search;
   if(publicBootState?.key===key){
     if(publicBootState.loading)return publicBootState.loading;
-    if(publicBootState.loaded)return publicBootState.refresh?.();
+    if(publicBootState.loaded)return;
   }
   const state={key,loaded:false,refresh:null};publicBootState=state;
   state.loading=loadPublicPage(token,state);
-  try{state.loaded=(await state.loading)!==false;}finally{state.loading=null;}
+  try{
+    state.loaded=(await state.loading)!==false;
+    if(state.loaded)document.dispatchEvent(new Event('swe:public-page-ready'));
+  }finally{state.loading=null;}
 }
 async function loadPublicPage(token,bootState){
   S.publicMode=true;
@@ -5929,7 +5941,7 @@ async function loadPublicPage(token,bootState){
     regTour=openTours.find(modeMatches)||null;
   }
   function publishPublicCompositionContext(){
-    window.__swePublicCompositionContext={tournament:regTour,tournaments,teams,teamPlayers,players};
+    window.__swePublicCompositionContext={token,tournament:regTour,tournaments,teams,teamPlayers,teamInvitations,players,registrations};
     document.dispatchEvent(new Event('swe:public-composition-ready'));
   }
   publishPublicCompositionContext();
@@ -6232,8 +6244,11 @@ async function loadPublicPage(token,bootState){
     function renderPublicThirdHalfRegistration(){
       const box=$('#publicThirdHalfRegistration');
       const state=publicThirdHalfState;
-      const donorBox=$('#publicCoolerDonors'),donorCard=$('#publicThirdHalfDonorCard');
-      if(donorBox){const labels={cooler:'Une glacière',ice:'Des glaçons',beers_3:'3 bières',beers_5:'5 bières',beers_6:'6 bières',ti_punch:'Du ti-punch',fruits:'Des fruits',cups:'Des gobelets',soft_drinks:'Boissons sans alcool',snacks:'Amuse-gueules',other:'Autre apport'};const contributions=(state?.contributions||[]).filter(x=>x.contribution_mode==='money'||x.contribution_item);donorBox.innerHTML=contributions.map(x=>'<div class="third-half-donor-row"><span><strong>'+esc(x.player_name||'Joueur')+'</strong><small>'+(x.contribution_mode==='money'?'💶 '+euroCents(x.contribution_amount_cents||0):'🎒 '+esc(labels[x.contribution_item]||x.contribution_item||'Apport matériel'))+'</small></span></div>').join('');const empty=donorCard?.querySelector('p.muted');if(empty){empty.hidden=contributions.length>0;empty.textContent='Aucune participation enregistrée pour ce tournoi pour le moment.';}}
+      const donorHost=$('#publicCoolerDonors');
+      if(state&&donorHost){
+        donorHost.sweDonorSummary=state;
+        window.sweRenderPublicDonors?.(state);
+      }
       if(!box)return;
       if(!publicThirdHalf||!regTour.third_half_active||!state?.enabled){box.className='hidden';box.innerHTML='';return;}
       const pid=$('#publicPlayerSelect')?.value||'';
@@ -6338,11 +6353,13 @@ const contributionLabels={cooler:'Une glacière',ice:'Des glaçons',beers_3:'3 b
       if(mode){mode.onchange=toggleContribution;toggleContribution();}
       const setPreferenceAnswer=participating=>{
         if(publicThirdHalfPreference.playerId!==pid)return;
+        publicThirdHalfPreference.dirty=true;
         publicThirdHalfPreference.data={...(publicThirdHalfPreference.data||{}),participating};
         renderPublicThirdHalfRegistration();
       };
       const rememberPreferenceDraft=patch=>{
         if(publicThirdHalfPreference.playerId!==pid)return;
+        publicThirdHalfPreference.dirty=true;
         publicThirdHalfPreference.data={...(publicThirdHalfPreference.data||{}),...patch};
       };
       if($('#publicThirdHalfYes'))$('#publicThirdHalfYes').onclick=()=>setPreferenceAnswer(true);
@@ -6420,7 +6437,7 @@ const contributionLabels={cooler:'Une glacière',ice:'Des glaçons',beers_3:'3 b
     async function loadPublicThirdHalfRegistration(force=false){
       if(!publicThirdHalf||!regTour.third_half_active)return renderPublicThirdHalfRegistration();
       if(!force&&Date.now()-publicThirdHalfLoadedAt<20000)return renderPublicThirdHalfRegistration();
-      const [base,summary]=await Promise.all([sb.rpc('get_public_third_half_registration_v2',{p_token:token,p_tournament_id:regTour.id}),sb.rpc('get_public_third_half_contributions_v1',{p_token:token,p_tournament_id:regTour.id})]);
+      const [base,summary]=await Promise.all([window.sweLoadPublicCoolerPayment(token,regTour.id,{refresh:true}),sb.rpc('get_public_third_half_contributions_v1',{p_token:token,p_tournament_id:regTour.id})]);
       if(!base.error||!summary.error){publicThirdHalfState={...(base.data||{}),...(!summary.error&&summary.data?summary.data:{})};publicThirdHalfLoadedAt=Date.now();}
       renderPublicThirdHalfRegistration();
     }
@@ -6490,6 +6507,7 @@ const contributionLabels={cooler:'Une glacière',ice:'Des glaçons',beers_3:'3 b
       const html='<option value="">Ajouter un nouvel invité</option>'+group('Mes anciens invités',options(true))+group('Autres invités du groupe',options(false));
       if(select.innerHTML!==html){select.innerHTML=html;if([...select.options].some(o=>o.value===old&&!o.disabled))select.value=old;}
       syncGuestNameField();
+      document.dispatchEvent(new Event('swe:public-guest-rows'));
     }
     $('#publicPreviousGuest').onchange=()=>{
       $('#publicGuestName').value='';
@@ -6782,35 +6800,55 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
       }
     };
 
-    let publicRefreshSeq=0;
-    let publicRefreshBusy=false;
-    let publicLastRefreshAt=0;
+    let currentRefresh=null, refreshAfterWrite=false;
+    let publicLastRefreshAt=Date.now();
+    function publicFormInUse(){
+      return document.hidden || window.__swePublicTeamEditing || !!document.querySelector('#sweFinalizeRegistration[open],.swe-guest-rating-item[data-dirty="true"]') ||
+        !!document.activeElement?.closest('#publicView input,#publicView select,#publicView textarea,.swe-guest-rating-item') ||
+        !!($('#publicGuestName')?.value || $('#publicPreviousGuest')?.value || $('#publicNewPlayerName')?.value ||
+           $('#publicTeamCode')?.value || publicThirdHalfPaymentDraft?.dirty || publicThirdHalfPreference.dirty);
+    }
     let publicSnapshotSignature='';
+    const ordered=rows=>rows.map(row=>JSON.stringify(row)).sort();
     const publicSnapshotFingerprint=snapshot=>{
       const currentTeams=(snapshot.teams||[]).filter(t=>String(t.tournament_id)===String(regTour?.id));
       const currentTeamIds=new Set(currentTeams.map(t=>String(t.id)));
+      const currentMatches=(snapshot.matches||[]).filter(m=>m.tournament_id===regTour.id);
+      const matchIds=new Set(currentMatches.map(m=>m.id));
       return JSON.stringify({
       tournament:(snapshot.tournaments||[]).find(t=>String(t.id)===String(regTour?.id))||null,
-      players:(snapshot.players||[]).map(p=>[p.id,p.name,p.active,p.is_group_member,p.guest_of_player_id,p.photo_url]),
-      registrations:(snapshot.tournament_players||[]).filter(r=>String(r.tournament_id)===String(regTour?.id)),
-      teams:currentTeams,
-      teamPlayers:(snapshot.team_players||[]).filter(tp=>currentTeamIds.has(String(tp.team_id))),
-      invitations:(snapshot.team_player_invitations||[]).filter(i=>String(i.tournament_id)===String(regTour?.id)),
-      assignments:snapshot.match_player_assignments||[],
-      levels:(snapshot.tournament_group_levels||[]).filter(l=>String(l.tournament_id)===String(regTour?.id))
+      players:ordered((snapshot.players||[]).map(p=>[p.id,p.name,p.active,p.is_group_member,p.guest_of_player_id,p.photo_url,p.avatar_url])),
+      registrations:ordered((snapshot.tournament_players||[]).filter(r=>String(r.tournament_id)===String(regTour?.id))),
+      teams:ordered(currentTeams),
+      teamPlayers:ordered((snapshot.team_players||[]).filter(tp=>currentTeamIds.has(String(tp.team_id)))),
+      invitations:ordered((snapshot.team_player_invitations||[]).filter(i=>String(i.tournament_id)===String(regTour?.id))),
+      matches:ordered(currentMatches),
+      goals:ordered((snapshot.goals||[]).filter(g=>matchIds.has(g.match_id))),
+      assignments:ordered((snapshot.match_player_assignments||[]).filter(a=>matchIds.has(a.match_id))),
+      levels:ordered((snapshot.tournament_group_levels||[]).filter(l=>String(l.tournament_id)===String(regTour?.id)))
       });
     };
-    publicSnapshotSignature=publicSnapshotFingerprint({tournaments,players,tournament_players:registrations,teams,team_players:teamPlayers,team_player_invitations:teamInvitations,match_player_assignments:matchAssignments,tournament_group_levels:tournamentGroupLevels});
-    async function refreshPublicRegistration(){
-      // Only one full public workspace snapshot at a time; slow responses must not stack.
-      if(publicRefreshBusy)return;
-      publicRefreshBusy=true;
+    publicSnapshotSignature=publicSnapshotFingerprint(P);
+    function refreshPublicRegistration(background=false){
+      if(background && (publicFormInUse() || !navigator.onLine || Date.now()-publicLastRefreshAt<120000))return;
+      if(currentRefresh){
+        if(!background)refreshAfterWrite=true;
+        return currentRefresh;
+      }
+      currentRefresh=(async()=>{
+        do{
+          refreshAfterWrite=false;
+          await readRegistration(background);
+          background=false;
+        }while(refreshAfterWrite);
+      })().finally(()=>{currentRefresh=null});
+      return currentRefresh;
+    }
+    async function readRegistration(background){
       publicLastRefreshAt=Date.now();
-      const seq=++publicRefreshSeq;
       try{
         const {data,error}=await sb.rpc('get_public_workspace_snapshot_v2',{p_token:token});
-        if(error||!data||seq!==publicRefreshSeq)return;
-        publishPublicAttendance(token,data);
+        if(error||!data||publicBootState!==bootState||background&&publicFormInUse())return;
         const nextSignature=publicSnapshotFingerprint(data);
         // Le contrôle périodique ne doit pas refaire bouger toute la page si
         // personne n'a modifié les inscriptions ou l'organisation.
@@ -6819,6 +6857,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
           return;
         }
         publicSnapshotSignature=nextSignature;
+        publishPublicAttendance(token,data);
         players=data.players||players;
         seasons=data.seasons||seasons;
         const freshTour=(data.tournaments||[]).find(t=>t.id===regTour.id);
@@ -6835,6 +6874,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
         publishPublicCompositionContext();
         renderPublicRegistrationList();
         refreshPublicPlayerSelect();
+        document.dispatchEvent(new Event('swe:public-roster-updated'));
         updateSelectedRegistrationStatus();
         renderTeamInvitationDecision();
         renderPublicPaymentBox({backgroundRefresh:true});
@@ -6846,7 +6886,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
         refreshSeasonRankings();
         registrationPresentation?.update();
         updateTournamentCountdowns();
-      }catch(e){}finally{publicRefreshBusy=false;}
+      }catch(error){console.warn('Actualisation des inscriptions',error)}
     }
 
     bootState.refresh=refreshPublicRegistration;
@@ -6983,13 +7023,13 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
     // Full-workspace snapshots are expensive. Refresh periodically only while visible;
     // mutations still call refreshPublicRegistration() immediately.
     window.__swePublicRegistrationInterval=window.setInterval(()=>{
-      if(document.visibilityState==='visible'&&navigator.onLine)refreshPublicRegistration();
+      refreshPublicRegistration(true);
     },120000);
     if(window.__swePublicRegistrationVisibilityHandler){
       document.removeEventListener('visibilitychange',window.__swePublicRegistrationVisibilityHandler);
     }
     window.__swePublicRegistrationVisibilityHandler=()=>{
-      if(document.visibilityState==='visible'&&navigator.onLine&&Date.now()-publicLastRefreshAt>=30000)refreshPublicRegistration();
+      refreshPublicRegistration(true);
     };
     document.addEventListener('visibilitychange',window.__swePublicRegistrationVisibilityHandler);
   }else{
@@ -7280,8 +7320,9 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
       window.__swePublicTeamEditing=false;
       $('#publicTeamCode').value='';$('#publicTeamName').value='';validatedTeamCode='';selectedTeamColor='';creatorSel.disabled=false;creatorSel.value='';$('#publicTeamFormAfterCode')?.classList.add('hidden');
       try{
-        const snap=await sb.rpc('get_public_workspace_snapshot_v2',{p_token:token});
-        if(!snap.error&&snap.data){
+        if(bootState.refresh){await bootState.refresh();}else{
+          const snap=await sb.rpc('get_public_workspace_snapshot_v2',{p_token:token});
+          if(snap.error||!snap.data)return;
           players=snap.data.players||players;registrations=snap.data.tournament_players||registrations;
           teams=snap.data.teams||teams;teamPlayers=snap.data.team_players||teamPlayers;teamInvitations=snap.data.team_player_invitations||teamInvitations;
           renderPublicTeamBuilder();
