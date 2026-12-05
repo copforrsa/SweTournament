@@ -1,0 +1,107 @@
+.player-merge {
+  --pm-ink: #182e26;
+  --pm-muted: #475e54;
+  --pm-line: #cbdad2;
+  --pm-surface: #fff;
+  --pm-keep: #076044;
+  --pm-keep-bg: #eef8f2;
+  --pm-remove: #913c36;
+  --pm-remove-bg: #fcf3f1;
+  margin: 0 0 18px;
+  border: 1px solid var(--pm-line);
+  border-radius: 16px;
+  color: var(--pm-ink);
+  background: var(--pm-surface);
+  box-shadow: 0 3px 10px rgb(20 54 40 / 5%);
+  container-type: inline-size;
+}
+.player-merge [hidden] { display: none !important; }
+.player-merge summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  color: var(--pm-ink);
+  list-style: none;
+  cursor: pointer;
+}
+.player-merge summary::-webkit-details-marker { display: none; }
+.player-merge summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 3px;
+  border: solid var(--pm-muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.player-merge[open] summary::after { transform: rotate(225deg); }
+.player-merge summary strong { display: block; font-size: 1.05rem; }
+.player-merge summary small, .player-merge .pm-role label span, .player-merge .pm-identity small {
+  display: block;
+  color: var(--pm-muted);
+  font-size: .85rem;
+  font-weight: 450;
+  line-height: 1.45;
+}
+.player-merge summary small { margin-top: 3px; }
+.player-merge .pm-body { padding: 16px 20px 18px; border-top: 1px solid var(--pm-line); }
+.player-merge .pm-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.player-merge .pm-role { min-width: 0; padding: 13px 15px 15px; border-radius: 10px; border-inline-start: 3px solid; }
+.player-merge .pm-keep { color: var(--pm-keep); background: var(--pm-keep-bg); }
+.player-merge .pm-remove { color: var(--pm-remove); background: var(--pm-remove-bg); }
+.player-merge .pm-role label, .player-merge .pm-identity { display: grid; gap: 4px; margin: 0; color: inherit; }
+.player-merge .pm-role strong { color: inherit; font-size: .95rem; font-weight: 750; }
+.player-merge .pm-role select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 7px 0 0;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 1rem;
+  border: 1px solid var(--pm-line);
+  border-radius: 8px;
+  background-color: var(--pm-surface);
+  color: var(--pm-ink);
+}
+.player-merge select:disabled { opacity: .68; }
+.player-merge .pm-identity b { color: var(--pm-ink); font-size: 1.2rem; }
+.player-merge .pm-identity, .player-merge .pm-outcome, .player-merge .pm-status { overflow-wrap: anywhere; }
+.player-merge .pm-outcome, .player-merge .pm-status { margin: 14px 0 0; line-height: 1.5; font-size: .9rem; }
+.player-merge .pm-status:empty { display: none; }
+.player-merge .pm-status[data-kind="error"] { color: var(--pm-remove); }
+.player-merge .pm-status[data-kind="success"] { padding: 12px; border-radius: 8px; background: var(--pm-keep-bg); color: var(--pm-keep); }
+.player-merge .pm-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.player-merge .pm-actions button {
+  min-height: 44px;
+  margin: 0;
+  padding: 9px 16px;
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.player-merge .pm-primary { border: 1px solid #126746; color: #fff; background: #126746; }
+.player-merge .pm-primary:hover:enabled { background: #0b5237; }
+.player-merge .pm-secondary { border: 1px solid var(--pm-line); color: var(--pm-ink); background: var(--pm-surface); }
+.player-merge .pm-actions button:disabled { opacity: .55; cursor: default; }
+.player-merge :focus-visible { outline: 3px solid #288564; outline-offset: 2px; }
+@container (max-width: 540px) {
+  .player-merge .pm-pair { grid-template-columns: 1fr; }
+  .player-merge .pm-actions { flex-direction: column; }
+  .player-merge .pm-body { padding: 14px; }
+}
+html[data-swe-theme="dark"] .player-merge {
+  --pm-ink: #f0f6f2;
+  --pm-muted: #b8cac1;
+  --pm-line: #4b655a;
+  --pm-surface: #172924;
+  --pm-keep: #8be2b7;
+  --pm-keep-bg: #193c2f;
+  --pm-remove: #f8b7a8;
+  --pm-remove-bg: #382825;
+}
