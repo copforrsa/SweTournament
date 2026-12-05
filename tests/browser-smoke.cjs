@@ -56,6 +56,15 @@ function installMock(data,ids,ruleRows){
     if(name==='super_admin_manage_test_tournament'){if(args.p_action==='delete')window.__tournamentDeleted=true;return {data:{workspace_id:ids.current,tournament_id:args.p_tournament_id}};}
     if(name==='super_admin_list_test_tournaments')return {data:window.__tournamentDeleted?[]:[{workspace_id:ids.current,tournament_id:ids.current,short_code:'TEST30',workspace_name:'TEST SWÉ — 30 joueurs',player_count:30,tournament_date:'2026-09-13',status:'draft'}]};
     if(name==='super_admin_create_test_tournament')return {data:{workspace_id:ids.current,tournament_id:ids.current,short_code:'TEST30'}};
+    if(name==='get_public_registration_update_v1'||name==='get_public_live_tournament_v1'){
+      const current=JSON.stringify(window.__snapshot);
+      if(window.__lastSnapshot!==current){
+        window.__lastSnapshot=current;
+        window.__snapshotVersion=(window.__snapshotVersion||0)+1;
+      }
+      const revision=String(window.__snapshotVersion);
+      return {data:args.p_revision===revision?{revision}:{revision,snapshot:structuredClone(window.__snapshot)}};
+    }
     if(name==='get_public_workspace_snapshot_v2')return {data:window.__snapshot};
     if(name==='get_public_season_rankings')return {data:{players:[{id:data.players[0].id,name:data.players[0].name,g:4,a:1},{id:data.players[1].id,name:data.players[1].name,g:2,a:3},{id:data.players[2].id,name:data.players[2].name,g:1,a:1}]}};
     if(name==='get_public_player_membership_history_flags')return {data:[]};

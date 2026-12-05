@@ -8,6 +8,7 @@ const esc=s=>String(s??'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const params=new URLSearchParams(location.search);
 let token=params.get('public')||null;
 let tournamentId=params.get('tournament')||null;
+let publicRevision=null,publicCheckInterval=30000,retryDelay=0;
 let timer=null,busy=false,lastSnapshotKey='',tournamentFinished=false,lastSyncAt=0;
 
 const testState={players:[],teams:[],teamPlayers:[],matches:[],goals:[],tournaments:[],activeTour:null};
@@ -90,6 +91,7 @@ async function resolve(){const s=params.get('s');if(!s||token&&tournamentId)retu
 function render(data){
  const tour=(data.tournaments||[]).find(t=>String(t.id)===String(tournamentId));if(!tour)throw new Error('Ce tournoi est introuvable.');
  tournamentFinished=!data.is_test&&tour.status==='finished';
+ publicCheckInterval=tournamentFinished?300000:tour.status==='draft'&&!data.matches?.some(m=>m.tournament_id===tour.id)?120000:30000;
  if(!data.is_test){
   document.body.classList.add('swe-results-page');
   document.querySelector('.live-hero h1').textContent=tournamentFinished?'🏆 Résultats du tournoi':'⚽ SWÉ LIVE';
@@ -204,7 +206,7 @@ function render(data){
    const expectedConquestMatches=tour.format==='fast_conquest'?14:conquest&&teamCount===6?20:matches.length;
    return '<details class="live-matches-disclosure"><summary><span>📋 Résultats et feuilles de match</span><b>'+done+' / '+expectedConquestMatches+' terminés</b><small>Développer</small></summary><div class="live-match-list">'+cards+'<div class="live-results-bottom"><button type="button" class="live-collapse-results">⌃ Masquer les résultats</button></div></div></details>';
  })():'<p class="muted">Les matchs ne sont pas encore créés.</p>';
- const now=new Date();$('#liveUpdated').textContent='Actualisé '+now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});setStatus(navigator.onLine?(tournamentFinished?'Tournoi terminé • résultats actualisés':'Live connecté • mise à jour toutes les 30 s'):'Hors connexion • dernier état affiché',navigator.onLine);
+ const now=new Date();$('#liveUpdated').textContent='Actualisé '+now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});setStatus(navigator.onLine?(tournamentFinished?'Tournoi terminé • résultats actualisés':(publicCheckInterval===120000?'Inscriptions • vérification toutes les 2 min':'Live connecté • mise à jour toutes les 30 s')):'Hors connexion • dernier état affiché',navigator.onLine);
  window.SWE_FAST_LIVE?.(tour,teams,sb,players,teamPlayers);
 }
 function showTestLogin(){
@@ -215,7 +217,71 @@ function showTestLogin(){
  document.querySelector('.live-hero').insertAdjacentElement('afterend',form);
  form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;const {error}=await sb.auth.signInWithPassword({email:form.elements.email.value.trim(),password:form.elements.password.value});form.elements.password.value='';b.disabled=false;if(error){document.getElementById('testLoginError').textContent=error.message;return}form.remove();sync()};
 }
-async function sync(){if(busy||testActionBusy)return;busy=true;lastSyncAt=Date.now();const revision=testRevision;try{if(testMatchId){const {data:session}=await sb.auth.getSession();if(!session.session){showTestLogin();return}}else{await resolve();if(!token||!tournamentId)throw new Error('Paramètres du lien Live incomplets.')}const r=testMatchId?await sb.rpc('get_test_match_snapshot',{p_match_id:testMatchId}):await sb.rpc('get_public_workspace_snapshot_v2',{p_token:token});if(testMatchId&&revision!==testRevision)return;if(r.error)throw r.error;const data=r.data||{};if(testMatchId){tournamentId=data.tournament_id;document.getElementById('testLiveLogin')?.remove()}window.swePageViewContext={page:testMatchId?'test_live':'live',token:testMatchId?null:token,id:testMatchId?null:tournamentId};document.dispatchEvent(new Event('swe:page-view'));const key=JSON.stringify([data.tournaments||[],data.matches||[],data.goals||[],data.players||[],data.teams||[],data.team_players||[],data.tournament_players||[],data.match_player_assignments||[],data.can_edit]);if(key!==lastSnapshotKey){render(data);if(testMatchId)await updateTestModule(data);lastSnapshotKey=key}else{window.SWE_FAST_LIVE_REFRESH?.();const now=new Date();$('#liveUpdated').textContent='Vérifié '+now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});setStatus(navigator.onLine?(tournamentFinished?'Tournoi terminé • résultats à jour':'Live connecté • à jour'):'Hors connexion • dernier état affiché',navigator.onLine)}$('#liveError').classList.add('hidden')}catch(e){if(testMatchId){testCanEdit=false;window.SWE_RENDER_MATCHES_4302?.(false);if($('#testMatchModule'))testControls()}$('#liveError').textContent=e.message||'Impossible de charger le tournoi.';$('#liveError').classList.remove('hidden');setStatus(navigator.onLine?'Synchronisation impossible':'Hors connexion',false)}finally{busy=false}}
+async function sync(){
+ if(busy||testActionBusy)return;
+ busy=true;
+ lastSyncAt=Date.now();
+ const revision=testRevision;
+ try{
+   let data;
+   if(testMatchId){
+     const {data:session}=await sb.auth.getSession();
+     if(!session.session){showTestLogin();return}
+     const result=await sb.rpc('get_test_match_snapshot',{p_match_id:testMatchId});
+     if(revision!==testRevision)return;
+     if(result.error)throw result.error;
+     data=result.data;
+     tournamentId=data.tournament_id;
+     document.getElementById('testLiveLogin')?.remove();
+     const key=JSON.stringify([data.tournaments,data.matches,data.goals,data.players,data.teams,data.team_players,data.tournament_players,data.match_player_assignments,data.can_edit]);
+     if(key!==lastSnapshotKey){render(data);await updateTestModule(data);lastSnapshotKey=key;}
+     else markChecked();
+   }else{
+     await resolve();
+     if(!token||!tournamentId)throw new Error('Paramètres du lien Live incomplets.');
+     const result=await sb.rpc('get_public_live_tournament_v1',{p_token:token,p_tournament_id:tournamentId,p_revision:publicRevision});
+     if(result.error)throw result.error;
+     document.querySelector('.live-shell').toggleAttribute('data-unavailable',!result.data);
+     if(!result.data){
+       publicRevision=null;
+       $('#liveTitle').textContent='Tournoi indisponible';
+       throw new Error('Ce tournoi est introuvable ou son lien a été désactivé.');
+     }
+     if(result.data.snapshot){
+       render(result.data.snapshot);
+       publicRevision=result.data.revision;
+     }else markChecked();
+   }
+   if(!window.swePageViewContext){
+     window.swePageViewContext={page:testMatchId?'test_live':'live',token:testMatchId?null:token,id:testMatchId?null:tournamentId};
+     document.dispatchEvent(new Event('swe:page-view'));
+   }
+   retryDelay=0;
+   $('#liveError').classList.add('hidden');
+ }catch(e){
+   if(testMatchId){testCanEdit=false;window.SWE_RENDER_MATCHES_4302?.(false);if($('#testMatchModule'))testControls()}
+   else retryDelay=Math.min(300000,Math.max(30000,retryDelay*2));
+   $('#liveError').textContent=e.message||'Impossible de charger le tournoi.';
+   $('#liveError').classList.remove('hidden');
+   setStatus(navigator.onLine?'Synchronisation impossible':'Hors connexion',false);
+ }finally{busy=false}
+}
+function markChecked(){
+ window.SWE_FAST_LIVE_REFRESH?.();
+ $('#liveUpdated').textContent='Vérifié '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ setStatus(tournamentFinished?'Tournoi terminé • résultats à jour':'Live connecté • à jour',true);
+}
 document.addEventListener('click',e=>{const b=e.target.closest?.('.live-collapse-results');if(!b)return;const box=b.closest('details');if(!box)return;box.open=false;box.scrollIntoView({behavior:'smooth',block:'nearest'})});
-window.addEventListener('online',()=>{setStatus('Connexion retrouvée • synchronisation…',true);sync()});window.addEventListener('offline',()=>setStatus('Hors connexion • dernier état affiché',false));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastSyncAt>=30000)sync()});sync();timer=setInterval(()=>{if(!navigator.onLine||document.visibilityState!=='visible')return;if(tournamentFinished&&!testMatchId&&Date.now()-lastSyncAt<300000)return;sync()},testMatchId?5000:30000);
+function checkWhenDue(){
+ if(document.visibilityState!=='visible'||!navigator.onLine)return;
+ const interval=testMatchId?5000:Math.max(publicCheckInterval,retryDelay);
+ if(!lastSyncAt||Date.now()-lastSyncAt>=interval)sync();
+}
+window.addEventListener('online',checkWhenDue);
+window.addEventListener('offline',()=>setStatus('Hors connexion • dernier état affiché',false));
+document.addEventListener('visibilitychange',checkWhenDue);
+checkWhenDue();
+timer=setInterval(()=>{
+ if(!tournamentFinished||testMatchId)checkWhenDue();
+},testMatchId?5000:30000);
 })();

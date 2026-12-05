@@ -5623,12 +5623,22 @@ async function loadPublicPage(token,bootState){
   $('#auth').classList.add('hidden');
   $('#main').classList.add('hidden');
   $('#publicView').classList.remove('hidden');
-  let parsed;
+  let parsed,registrationRevision=null;
+  const initialTournament=swePublicParams().get('tournament');
   try{
-    const {data,error}=await sb.rpc('get_public_workspace_snapshot_v2',{p_token:token});
-    if(error)throw error;
-    if(!data)throw new Error('Lien public invalide ou désactivé.');
-    parsed=data;
+    if(initialTournament){
+      const {data,error}=await sb.rpc('get_public_registration_update_v1',{
+        p_token:token,p_tournament_id:initialTournament,p_revision:null
+      });
+      if(error)throw error;
+      parsed=data?.snapshot;
+      registrationRevision=data?.revision;
+    }else{
+      const {data,error}=await sb.rpc('get_public_workspace_snapshot_v2',{p_token:token});
+      if(error)throw error;
+      parsed=data;
+    }
+    if(!parsed)throw new Error('Lien public invalide ou désactivé.');
   }catch(e){
     $('#publicWorkspaceName').textContent='Lien indisponible';
     $('#publicSeasonScorers').innerHTML='<p class="muted">'+esc(e.message||e)+'</p>';
@@ -6801,7 +6811,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
     };
 
     let currentRefresh=null, refreshAfterWrite=false;
-    let publicLastRefreshAt=Date.now();
+    let publicLastRefreshAt=Date.now(),lastFullRegistrationReadAt=publicLastRefreshAt;
     function publicFormInUse(){
       return document.hidden || window.__swePublicTeamEditing || !!document.querySelector('#sweFinalizeRegistration[open],.swe-guest-rating-item[data-dirty="true"]') ||
         !!document.activeElement?.closest('#publicView input,#publicView select,#publicView textarea,.swe-guest-rating-item') ||
@@ -6847,9 +6857,23 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
     async function readRegistration(background){
       publicLastRefreshAt=Date.now();
       try{
-        const {data,error}=await sb.rpc('get_public_workspace_snapshot_v2',{p_token:token});
-        if(error||!data||publicBootState!==bootState||background&&publicFormInUse())return;
+        // Occasionally reconcile derived ratings and other historical dependencies.
+        const canReuseSnapshot=background && Date.now()-lastFullRegistrationReadAt<30*60*1000;
+        const {data:response,error}=await sb.rpc('get_public_registration_update_v1',{
+          p_token:token,p_tournament_id:regTour.id,p_revision:canReuseSnapshot?registrationRevision:null
+        });
+        if(error||publicBootState!==bootState||background&&publicFormInUse())return;
+        if(!response){
+          clearInterval(window.__swePublicRegistrationInterval);
+          document.removeEventListener('visibilitychange',window.__swePublicRegistrationVisibilityHandler);
+          $('#publicView').textContent='Ce lien public n’est plus disponible.';
+          return;
+        }
+        const data=response.snapshot;
+        if(!data){updateTournamentCountdowns();return;}
         const nextSignature=publicSnapshotFingerprint(data);
+        registrationRevision=response.revision;
+        lastFullRegistrationReadAt=Date.now();
         // Le contrôle périodique ne doit pas refaire bouger toute la page si
         // personne n'a modifié les inscriptions ou l'organisation.
         if(nextSignature===publicSnapshotSignature){
