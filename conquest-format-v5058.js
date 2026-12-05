@@ -19,7 +19,10 @@ function fixture(m){const h=byId(m.home_team_id),a=byId(m.away_team_id),w=winner
 function render(){
   installCss();
   const t=active(),view=E('view-matches'),legacy=E('matchCreateAdminCard');
-  if(!t||t.format!=='conquest'||!view){legacy?.classList.remove('hidden');return}
+  if(!t||t.format!=='conquest'||!view){E('sweConquest5058')?.remove();legacy?.classList.remove('hidden');return}
+  if(!workflow()&&matches().some(m=>['championship','conquest','conquest_league'].includes(m.rotation_role)&&!m.competition_type)){
+    E('sweConquest5058')?.remove();legacy?.classList.add('hidden');return;
+  }
   legacy?.classList.add('hidden');
   let box=E('sweConquest5058');
   if(!box){box=document.createElement('section');box.id='sweConquest5058';box.className='card';view.insertAdjacentElement('afterbegin',box)}

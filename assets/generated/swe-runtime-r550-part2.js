@@ -628,7 +628,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   script.dataset.sweTeamDrawV2='true';
   document.head.appendChild(script);
   const conquest=document.createElement('script');
-  conquest.src='./conquest-rotation-v1.js?v=5083';
+  conquest.src='./conquest-rotation-v1.js?v=rounds';
   conquest.defer=true;
   document.head.appendChild(conquest);
 })();

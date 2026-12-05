@@ -105,6 +105,7 @@ function installCss(){
   .swe4300-round h3{margin:0 0 8px;font-size:16px;color:#16283c}
   .swe4300-round-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .swe4300-round-games .swe4300-pitch-tab{white-space:normal;text-align:left;width:100%}
+  .swe4300-round-games .swe4300-round-pitch{display:block;margin-bottom:3px;font-size:.8rem;font-weight:600}
   @media(max-width:650px){.swe4300-round-games{grid-template-columns:1fr}}
   .swe4300-pitch-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 1px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
   .swe4300-pitch-tab{flex:0 0 auto;min-height:42px;border:1px solid #bfd2e5;border-radius:12px;background:#f5f9fd;color:#17324d;font-weight:900;padding:9px 13px;white-space:nowrap}
@@ -378,8 +379,14 @@ function renderStableMatches(allowHydrate=true){
       button.textContent=conquest?(m.rotation_role==='championship'?(m.pitch||m.round_label?.split(' · ')[1]||'Terrain')+' · ':'⚔️ ')+(home?.name||'Équipe 1')+' vs '+(away?.name||'Équipe 2')+(m.status==='finished'?' · '+Number(m.home_score||0)+' – '+Number(m.away_score||0)+' ✓':''):'⚽ '+(m.pitch||m.round_label||'Terrain')+' · Match '+number;
       button.onclick=()=>{selectedMatchByTournament.set(String(t.id),String(m.id));renderStableMatches(false)};
       const qualificationPoule=m.competition_type==='championship_qualification'&&m.format_stage==='qualification';
-      if(qualificationPoule)button.style.order=String(pitchRank(m.pitch));
-      if(qualificationPoule)button.textContent='⚽ '+(home?.name||'Équipe 1')+' vs '+(away?.name||'Équipe 2')+' · 📍 '+(m.pitch||'Terrain à définir')+(m.status==='finished'?' · '+Number(m.home_score||0)+'-'+Number(m.away_score||0)+' ✓':'');
+      if(qualificationPoule){
+        button.style.order=String(pitchRank(m.pitch));
+        const pitchLabel=document.createElement('small'),fixture=document.createElement('span');
+        pitchLabel.className='swe4300-round-pitch';
+        pitchLabel.textContent=m.pitch||'Terrain à définir';
+        fixture.textContent=(home?.name||'Équipe 1')+' vs '+(away?.name||'Équipe 2')+(m.status==='finished'?' · '+Number(m.home_score||0)+'–'+Number(m.away_score||0)+' ✓':'');
+        button.replaceChildren(pitchLabel,fixture);
+      }
       const groupTitle=qualificationPoule?(m.round_label||'Qualifications'):matchSection(m);
       if(conquest&&groupTitle){
         const round=groupTitle;let group=rounds.get(round);
@@ -387,7 +394,7 @@ function renderStableMatches(allowHydrate=true){
         group.appendChild(button);
       }else tabs.appendChild(button);
     });
-    if(conquest&&t.format!=='fast_conquest')for(const title of ['Barrages','Demi-finales','Finale']){let group=rounds.get(title);if(!group){const section=document.createElement('section');section.className='swe4300-round';const heading=document.createElement('h3');heading.textContent=title;group=document.createElement('div');group.className='swe4300-round-games';const note=document.createElement('p');note.className='muted';note.textContent='Les matchs apparaîtront après qualification.';section.append(heading,group,note);rounds.set(title,group)}tabs.appendChild(group.parentElement)}
+    if(conquest&&t.format!=='fast_conquest'&&!qualificationPoules)for(const title of ['Barrages','Demi-finales','Finale']){let group=rounds.get(title);if(!group){const section=document.createElement('section');section.className='swe4300-round';const heading=document.createElement('h3');heading.textContent=title;group=document.createElement('div');group.className='swe4300-round-games';const note=document.createElement('p');note.className='muted';note.textContent='Les matchs apparaîtront après qualification.';section.append(heading,group,note);rounds.set(title,group)}tabs.appendChild(group.parentElement)}
     if(t.format==='conquest'){
       const roster=(state.teams||[]).filter(team=>String(team.tournament_id)===String(t.id));
       for(const [title,group] of rounds){

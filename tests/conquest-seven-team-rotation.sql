@@ -17,7 +17,12 @@ begin
     insert into public.tournaments(workspace_id,name,format,tournament_date,registration_deadline,short_code,reserved_pitch_ids)
       values(ws,'Essai','conquest',current_date+1,now(),substr(gen_random_uuid()::text,1,6),pitches) returning id into tour;
     insert into public.teams(tournament_id,name) select tour,'Équipe '||n from generate_series(1,team_total) n;
-    result:=public.conquest_create_qualification_v2(tour,false);
+    -- Check both dashboard entry points, including the older cached button.
+    if team_total=7 and mode='full' then
+      result:=public.conquest_generate_championship_v1(tour);
+    else
+      result:=public.conquest_create_qualification_v2(tour,false);
+    end if;
     if (result->>'created_matches')::int<>team_total*(team_total-1)/2 or
         (select count(distinct (least(home_team_id,away_team_id),greatest(home_team_id,away_team_id))) from matches where tournament_id=tour)<>team_total*(team_total-1)/2 then
       raise exception 'Calendrier incomplet pour % équipes',team_total;
