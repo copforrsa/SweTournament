@@ -12,7 +12,10 @@ const consent = fs.readFileSync(path.join(root, 'team-captain-consent-v4438.js')
 
 test('confirmed teammates remain visible and new registrations join an open draft', async t => {
   assert.ok(start >= 0 && end > start);
-  const dom = new JSDOM('<div id="publicTeamBuilderCard"><div id="publicTeamBuilder"></div></div>', {
+  const dom = new JSDOM(`
+    <div id="publicEntryChoiceCard"><button id="chooseSoloMode"></button></div>
+    <div id="publicRegistrationCard" class="hidden"><select id="publicPlayerSelect"><option></option><option value="captain">Alex</option></select></div>
+    <div id="publicTeamBuilderCard"><div id="publicTeamBuilder"></div></div>`, {
     url: 'https://example.test/?public=demo&tournament=noel', runScripts: 'outside-only'
   });
   t.after(() => dom.window.close());
@@ -69,4 +72,45 @@ test('confirmed teammates remain visible and new registrations join an open draf
   assert.equal(mate('free').disabled,true);
   assert.equal($('[data-team-consent="free"]'),null);
   assert.deepEqual(calls,['public_validate_team_code']);
+
+  await t.test('a failed save keeps the draft open and a successful retry returns the captain to registration', async () => {
+    $('[data-team-guest]').value='';
+    mate('new').click();
+    w.entryChoiceCard=$('#publicEntryChoiceCard');
+    w.tournamentDeadlineMs=()=>null;
+    w.toast=()=>{};
+    let savedPlayer;
+    $('#publicPlayerSelect').addEventListener('change', e=>{savedPlayer=e.target.value;});
+    w.setPublicEntryMode=(mode,target)=>{
+      assert.equal(mode,'solo');
+      assert.equal(target,w.entryChoiceCard);
+      $('#publicTeamBuilderCard').classList.add('hidden');
+      $('#publicRegistrationCard').classList.remove('hidden');
+    };
+    let finishSave;
+    const payloads=[];
+    w.sb.rpc=(endpoint,payload)=>{
+      assert.equal(endpoint,'register_team_with_guest_levels');
+      payloads.push(payload);
+      return new Promise(resolve=>{finishSave=resolve;});
+    };
+    const submit=$('#publicCreateTeam');
+    const attempt=submit.onclick();
+    finishSave({error:{message:'Réessaie'}});
+    await attempt;
+    assert.equal(savedPlayer,undefined);
+    assert.equal($('#publicTeamFormAfterCode').classList.contains('hidden'),false);
+    assert.equal(mate('new').checked,true);
+    assert.equal(submit.disabled,false);
+    const retry=submit.onclick();
+    await submit.onclick();
+    assert.equal(payloads.length,2);
+    assert.equal(payloads[1].p_player_id,'captain');
+    finishSave({error:null});
+    await retry;
+    assert.equal($('#publicTeamFormAfterCode').classList.contains('hidden'),true);
+    assert.equal($('#publicRegistrationCard').classList.contains('hidden'),false);
+    assert.equal(savedPlayer,'captain');
+    assert.equal($('#publicTeamCode').value,'');
+  });
 });
