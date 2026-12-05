@@ -2,12 +2,12 @@
 (()=>{
 'use strict';
 if(window.SWE_PLAYER_PROGRESS_4462)return;
-const E=id=>document.getElementById(id),num=v=>Number(v).toLocaleString('fr-FR',{maximumFractionDigits:2}),signed=v=>(Number(v)>0?'+':'')+num(v);
+const E=id=>document.getElementById(id),num=v=>Number(v).toLocaleString('fr-FR',{maximumFractionDigits:2});
 const state=()=>typeof S==='undefined'?null:S,client=()=>typeof sb==='undefined'?null:sb;
 let info=null,key='',loadedAt=0,busy=false,filter='all';
 function textRating(r){
- if(!r||r.avg_rating==null)return 'Pas encore noté';
- return num(Number(r.avg_rating)*2)+'/10'+(r.last_tournament_delta!=null?' · '+signed(Number(r.last_tournament_delta)*2)+' au dernier tournoi':'')+' · '+signed(Number(r.rating_delta||0)*2)+' d’évolution cumulée'+(r.has_pending?' · '+signed(Number(r.pending_delta||0)*2)+' provisoire (vote en cours)':'');
+ if(r?.academy_rating==null)return 'Pas encore noté';
+ return num(Number(r.academy_rating)*2)+'/10 · Évaluation du groupe';
 }
 function apply(){
  const box=E('playersList'),s=state();if(!box||!s?.workspace?.id)return;
@@ -32,7 +32,7 @@ function apply(){
   let badge=row.querySelector('.swe-rating-evolution');
   if(!badge){badge=document.createElement('div');badge.className='swe-rating-evolution';row.firstElementChild?.after(badge)}
   const label=textRating(p.rating);if(badge.textContent!==label)badge.textContent=label;
-  badge.classList.toggle('negative',Number(p.rating.rating_delta)<0);
+
  });
  bar.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.relation===filter));b.disabled=b.dataset.relation!=='all'&&!info?.profile_linked});
  const message=!info?'Chargement de l’historique…':!info.profile_linked?'Relie ton profil joueur pour filtrer tes coéquipiers et adversaires.':shown+' joueur(s) · matchs terminés du groupe, remplacements compris';

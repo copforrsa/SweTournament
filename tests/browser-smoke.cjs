@@ -52,7 +52,7 @@ function installMock(data,ids,ruleRows){
       {workspace_id:ids.current,workspace_name:'Groupe du dimanche',organizer_email:'orga@example.invalid',coorganizer_user_id:fakeId(302),coorganizer_email:'selfpay@example.invalid',member_status:'active',payment_status:'self_paid',billing_period:'month',payment_updated_at:'2026-09-13T10:05:00Z'},
       {workspace_id:ids.current,workspace_name:'Groupe du dimanche',organizer_email:'orga@example.invalid',coorganizer_email:'pending@example.invalid',member_status:'invited',payment_status:'pending_payment',billing_period:'year',payment_updated_at:'2026-09-13T10:10:00Z'}
     ]};
-    if(name==='get_public_registration_player_rating')return {data:{player_id:args.p_player_id,rating_group_name:'Chien Boul Academy',avg_rating:args.p_player_id===data.players[0].id?3.3:null}};
+    if(name==='get_public_registration_player_rating')return {data:{player_id:args.p_player_id,rating_group_name:'Chien Boul Academy',academy_rating:args.p_player_id===data.players[0].id?3.3:null}};
     if(name==='super_admin_manage_test_tournament'){if(args.p_action==='delete')window.__tournamentDeleted=true;return {data:{workspace_id:ids.current,tournament_id:args.p_tournament_id}};}
     if(name==='super_admin_list_test_tournaments')return {data:window.__tournamentDeleted?[]:[{workspace_id:ids.current,tournament_id:ids.current,short_code:'TEST30',workspace_name:'TEST SWÉ — 30 joueurs',player_count:30,tournament_date:'2026-09-13',status:'draft'}]};
     if(name==='super_admin_create_test_tournament')return {data:{workspace_id:ids.current,tournament_id:ids.current,short_code:'TEST30'}};

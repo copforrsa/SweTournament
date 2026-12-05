@@ -5,105 +5,6 @@
 /* One presentation layer, called by app.js after loading the existing public snapshot. */
 (()=>{
 'use strict';
-// Final match averages from the season 1 Wrapped, keyed by player ID.
-const seasonOneMatchAverages = {
-  "0a6d9bcc-ef7e-4bb1-a4bb-86ef2fb55193": 6.36,
-  "48daaf97-7330-4ce9-b77e-bc268e999048": 5.95,
-  "1a75cb27-d1a1-40a1-b69b-7be6f857201e": 4.64,
-  "3137dcca-4dec-4b1b-ae6d-67b77e60f35c": 6.5,
-  "941837d5-272f-4ae6-b7de-817a709a62fb": 5.09,
-  "0895731e-09f1-49a1-b8fb-61bb6842e465": 5.36,
-  "1d772fdd-4dc8-46b6-8fd9-358c8cb33f8b": 4.2,
-  "76adb9eb-a327-4a7c-8aad-af0737fcdd83": 5.26,
-  "0923e1ae-611c-4f0e-a83f-1936646f0898": 5.95,
-  "0c949bd2-1754-4e68-846e-85b1b6cbf387": 4,
-  "11fb2f44-61a1-4ef5-907f-4ba4561baba9": 5,
-  "1921070c-b43b-4b55-b5b6-58a08e256050": 5.46,
-  "23f8a414-7a2e-403d-abe1-3adf77d72a0c": 5.31,
-  "253d56e1-dd23-4e01-84f8-8fbd76cbc7a3": 5.73,
-  "276751e6-d978-4401-ae66-be1f7bb81ffb": 6.19,
-  "c22f9f23-df9e-4b02-abef-aecab4288e7d": 5.44,
-  "efde0d11-d758-4133-b1bd-216f04173633": 5.06,
-  "fc36cc8b-fa48-4e24-bfd5-64a651ea4c4e": 5.66,
-  "08fbb763-60d1-4864-9515-818c6f00e02e": 4.75,
-  "0ee4f21b-8790-414f-8271-cad3745b6dc2": 6.3,
-  "476353f9-11c6-4c3e-8d05-ef54d9856b44": 6.25,
-  "4fdec598-a8e3-4931-84a2-343260e490e1": 5.52,
-  "31501e4a-d5a5-4ef1-9720-587e7ea4b08a": 5.3,
-  "37aa535b-97ba-418c-b763-e85fa9aab465": 6.5,
-  "412255e3-37ea-46f3-aac2-daa09dfaca91": 4.51,
-  "466cd0cc-f557-4ce3-94b8-5a16964b0584": 5.02,
-  "529546f7-575c-4f3d-8f43-c78bad78cad2": 6.91,
-  "5fa98c03-2645-49a6-a118-3b487e1cf2b0": 5.04,
-  "63f333af-831e-485c-b8e5-03f96f1bd18b": 4.88,
-  "65dba25a-5fa4-4ce8-b276-82c75b04acc7": 5.1,
-  "6a060e8e-c573-408e-a00d-d377b6a15f23": 5.66,
-  "8fc7c86c-74ab-493f-831d-3f2337844c95": 6.15,
-  "9f055154-35f2-4d1b-99d8-a8fe656c38cb": 4.4,
-  "bedb9bc6-f93c-42a5-a5d5-d6345ee940fa": 6.05,
-  "c140fe27-3aa9-46c7-977f-aa64629ff0ba": 6,
-  "c92b1f3d-3807-48e7-a992-ed15425f0613": 5.11,
-  "1b92d7e3-e46b-4a56-a5e9-fcb8c461a908": 5.5,
-  "ce1a9de1-884d-4c56-9071-49e465835b4e": 4.27,
-  "5e7d7b46-9105-4c71-928d-c50153f53ac1": 5.29,
-  "e4764a15-181f-4b10-b2fb-f5c2a64a643a": 5,
-  "25be2c13-4c6c-411f-aff4-1993c8e188d0": 6.2,
-  "2c61dc6c-28c8-4e5a-93e0-00f21df6ca62": 5.19,
-  "3075a336-f390-48e7-b52e-9c2336d6685e": 4.2,
-  "3401f851-0e7d-4318-8943-77d0c42c6dc7": 6.6,
-  "3ad8f069-5132-4f91-a117-55424da1d45f": 5.48,
-  "3b99d151-661f-47a0-a7f7-094deae38084": 5,
-  "3e43d325-e929-482b-8ff2-575aacd933cb": 5.6,
-  "50615135-410b-48bb-b7f5-55de48494f75": 5.2,
-  "53e371c7-3e85-4ad1-afca-8d072c0411f9": 4.38,
-  "5dbc04ad-fab6-43bf-bdbe-2d88dcb74e7a": 5,
-  "6064d296-6e13-4c82-afc4-a83d3f0fa394": 6.23,
-  "617b942b-26ca-48a6-bda7-5879f7105be8": 5.3,
-  "6528bf55-f026-40f5-b006-d62a95afe835": 5.6,
-  "680d684f-7def-41a9-a2d9-8827318b40f3": 5.17,
-  "6d4a9323-7cbe-4085-8676-2aeb1280931f": 6,
-  "6fe0ac3f-9dd6-4151-b6d0-57303343e7ce": 5.44,
-  "6e635d72-0c4a-4181-b3fb-7d507b7998c8": 5,
-  "707a8f54-c60d-43f1-ac1f-81c9e0f2b2b3": 4.75,
-  "72bf8e34-7eef-4cd2-bc42-cc2df3c82b40": 5.9,
-  "7c3652c0-c9d7-4b11-9226-c717b33aba1d": 5.33,
-  "7d2ac3df-789c-43d5-9514-b167c539da2f": 4,
-  "7e4fd0aa-76be-4fbb-af9d-31e394291f7e": 5.37,
-  "8605ecd6-9ca4-420c-bb6f-e802f28d7414": 6.14,
-  "8c5e8120-442d-47ea-a6fd-560d4582d7a9": 4.5,
-  "8f43956d-463f-46b9-ab79-3c59893a598b": 5.4,
-  "9177aedf-c597-4360-9d59-157785eceee0": 5.4,
-  "91be93ac-cf5f-4a7b-b5e7-06fd509e4f20": 6.7,
-  "92735408-c67b-4c0a-835b-5340e849c793": 6.21,
-  "a3a48098-52f2-4fc6-9698-42fe54c3ae03": 5.5,
-  "a677ff3c-5d77-4def-b216-cd28bf317008": 5.13,
-  "af3bebda-ffc0-4f73-84f4-00087325b65c": 5,
-  "b6f03bf8-9dbb-47f8-9055-2bab80816e97": 5.67,
-  "be8a3068-fe4a-47e5-a5d2-4d5dea252b94": 3.8,
-  "c087f1d1-dce8-4fcc-bd4f-29284ba70108": 5.6,
-  "c184cefa-675c-4022-88eb-b3494c9ad7c4": 4.95,
-  "c2000000-0000-4000-8000-000000000001": 6,
-  "c2355432-6874-4b3b-8c56-23c0c7bb6932": 5.2,
-  "cdeafaa1-b8a5-4f80-9f82-207f91d2fc3e": 4.1,
-  "cfae55b4-0af4-4f7e-8889-05b227ae66a1": 5,
-  "d0cf68e8-21b3-4b5f-b980-1cdf8f6ad68d": 5.63,
-  "d20777dd-d928-49cc-bb80-e59ca5444d77": 3.7,
-  "d7536c70-8d1e-4c6a-8659-e5c76d90ea17": 5.1,
-  "d8078ee6-bcd3-4282-812f-d5f47c477622": 5.35,
-  "da6cdf58-83ef-449e-8a0f-a8d1a7246e0c": 4.9,
-  "dce283bc-bc36-46f4-ba4a-95deb0fd7f84": 6.13,
-  "e09ee326-747b-4b01-ae85-58c52d79ca27": 5.56,
-  "e3ae6350-7c0a-4c5e-a337-7b7673849afb": 7.38,
-  "88c9e867-716d-4584-91ff-dd25d3416eb5": 6.75,
-  "e9fe6da9-5351-4e8b-ace7-deab1becb914": 4.9,
-  "ed31c881-bcb5-4bcb-b1fe-ef317b929d95": 3.85,
-  "f1970b98-c0ed-4a0c-b062-b2a21e1c6217": 4,
-  "f6d16081-011d-4783-9270-22cbc1a20329": 3.8,
-  "f7745731-75e8-4f36-9f54-e5c7a2a799a5": 5.92,
-  "fa1c4362-523a-43fb-bc49-afb384dd1fa6": 5,
-  "ffa3ab32-a5f2-4efa-b6b3-1edcbece57b7": 5.16
-};
-
 document.addEventListener('click',event=>{if(!event.target.closest('#publicSaveThirdHalfPreference'))return;const box=document.getElementById('publicThirdHalfRegistration');if(!box)return;const done=new MutationObserver(()=>{const save=document.getElementById('publicSaveThirdHalfPreference');if(!save||!/^Mettre à jour/.test(save.textContent||''))return;done.disconnect();const flow=document.getElementById('registrationFlow');if(!flow||document.getElementById('registrationComplete'))return;const complete=document.createElement('section');complete.id='registrationComplete';complete.className='sp-registration-complete';complete.innerHTML='<b>✓ Merci, ton inscription est complète.</b><span>Ta réponse pour la 3e mi-temps est bien enregistrée.</span><button type="button">Modifier mes choix</button>';complete.querySelector('button').onclick=()=>{complete.remove();flow.hidden=false;};flow.before(complete);flow.hidden=true;});done.observe(box,{childList:true,subtree:true});setTimeout(()=>done.disconnect(),10000);});
 const E=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dayKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -271,51 +172,80 @@ function mount(ctx){
   catch(_){if(sequence!==ratingSequence)return;ratingState='unavailable';}
   updatePlayerStats();
  }
+ function seasonResults(d,season,pid){
+  const stats={matches:0,wins:0,goals:0,assists:0,tournamentsWon:0};
+  const tours=d.tournaments.filter(t=>t.format!=='league'&&season&&(t.season_id===season.id||(!t.season_id&&(!season.starts_on||t.tournament_date>=season.starts_on)&&(!season.ends_on||t.tournament_date<=season.ends_on))));
+  const byId=new Map(tours.map(t=>[t.id,t])),teamIds=new Set((d.teamPlayers||[]).filter(r=>r.player_id===pid).map(r=>r.team_id));
+  const assignments=new Map(),goals=new Map(),playedTeams=new Map(),scores=new Map();
+  for(const a of d.matchAssignments||[]){
+   if(a.player_id===pid)assignments.set(a.match_id,a.team_id);
+   else if(!assignments.has(a.match_id))assignments.set(a.match_id,null);
+  }
+  for(const g of d.goals||[]){
+   if(!goals.has(g.match_id))goals.set(g.match_id,[]);
+   goals.get(g.match_id).push(g);
+  }
+  for(const m of d.matches||[]){
+   const tour=byId.get(m.tournament_id);if(!tour)continue;
+   const events=goals.get(m.id)||[];
+   // A scheduled, untouched 0–0 in a closed tournament never earned a grade.
+   if(!started(m)&&!m.finished_at&&!events.length)continue;
+   const final=m.status==='finished'||!!m.finished_at||tour.status==='finished';
+   for(const g of events){
+    if(g.is_own_goal)continue;
+    if(g.scorer_player_id===pid)stats.goals++;
+    if(g.assister_player_id===pid)stats.assists++;
+   }
+   const sides=[m.home_team_id,m.away_team_id];
+   const substitute=Array.isArray(m.substitutions)&&m.substitutions.find(s=>s.in_id===pid||s.out_id===pid);
+   const team=assignments.get(m.id)||substitute?.team_id||(!assignments.has(m.id)&&sides.find(id=>teamIds.has(id)));
+   if(!team||!sides.includes(team))continue;
+   if(!playedTeams.has(tour.id))playedTeams.set(tour.id,new Set());
+   playedTeams.get(tour.id).add(team);stats.matches++;
+   if(!final)continue;
+   const diff=(Number(m.home_score)-Number(m.away_score))*(team===m.home_team_id?1:-1);
+   if(diff>0)stats.wins++;
+   const note=ctx.rateMatch?.(m,pid,team,events)?.rating;
+   if(!Number.isFinite(note))continue;
+   if(!scores.has(tour.id))scores.set(tour.id,{total:0,count:0});
+   const entry=scores.get(tour.id);entry.total+=note;entry.count++;
+  }
+  for(const tour of tours.filter(t=>t.status==='finished'&&playedTeams.has(t.id))){
+   const champion=ctx.standings?.(tour.id)?.[0];
+   if(champion&&playedTeams.get(tour.id).has(champion.id))stats.tournamentsWon++;
+  }
+  const rated=tours.filter(t=>scores.has(t.id)).sort((a,b)=>String(b.tournament_date||'').localeCompare(String(a.tournament_date||''))||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id)));
+  const latest=rated.length?scores.get(rated[0].id):null;
+  const count=rated.reduce((n,t)=>n+scores.get(t.id).count,0),total=rated.reduce((n,t)=>n+scores.get(t.id).total,0);
+  const average=count?total/count:null;
+  const change=latest&&latest.count<count?Math.round((average-(total-latest.total)/(count-latest.count))*100)/100:null;
+  return {stats,count,average,change,latest};
+ }
  function updatePlayerStats(pid=select?.value,panel=playerPanel,loadedRating=undefined,loadState=ratingState){
   const d=ctx.data();panel.hidden=!pid;if(!pid){panel.replaceChildren();return;}
-  const season=(d.seasons||[]).find(x=>x.id===d.tournament.season_id)||(d.seasons||[]).find(x=>x.is_active);
-  const tours=d.tournaments.filter(t=>t.format!=='league'&&season&&(t.season_id===season.id||(!t.season_id&&(!season.starts_on||t.tournament_date>=season.starts_on)&&(!season.ends_on||t.tournament_date<=season.ends_on))));
-  const seasonIds=new Set(tours.map(t=>t.id));
-  const stats={matches:0,wins:0,goals:0,assists:0,tournamentsWon:0},ratings=[],matchRatingHistory=[],playedTeams=new Map();
-  const seasonMatches=(d.matches||[]).filter(m=>seasonIds.has(m.tournament_id));
-  const matchIds=new Set(seasonMatches.map(m=>m.id));
-  for(const g of (d.goals||[]).filter(g=>matchIds.has(g.match_id)&&!g.is_own_goal)){if(g.scorer_player_id===pid)stats.goals++;if(g.assister_player_id===pid)stats.assists++;}
-
-  for(const m of seasonMatches){
-   const tour=d.tournaments.find(t=>t.id===m.tournament_id);
-   const archived=tour?.status==='finished'&&m.status==='scheduled'&&!m.started_at&&!m.finished_at;
-   if(!started(m)&&!archived)continue;
-   const assignments=(d.matchAssignments||[]).filter(a=>a.match_id===m.id),own=assignments.find(a=>a.player_id===pid);
-   const team=own?own.team_id:(!assignments.length||archived)?d.teamPlayers.find(tp=>tp.player_id===pid&&[m.home_team_id,m.away_team_id].includes(tp.team_id))?.team_id:null;
-   if(!team||![m.home_team_id,m.away_team_id].includes(team))continue;
-   const final=m.status==='finished'||archived;
-   if(final){const r=ctx.rateMatch?.(m,pid,team,d.goals||[]);if(r&&Number.isFinite(r.rating)){ratings.push(r.rating);matchRatingHistory.push({rating:r.rating,tournamentId:m.tournament_id})}}
-   if(!playedTeams.has(m.tournament_id))playedTeams.set(m.tournament_id,new Set());playedTeams.get(m.tournament_id).add(team);
-   stats.matches++;
-   if(final&&((team===m.home_team_id&&Number(m.home_score)>Number(m.away_score))||(team===m.away_team_id&&Number(m.away_score)>Number(m.home_score))))stats.wins++;
+  const seasons=d.seasons||[],season=seasons.find(x=>x.id===d.tournament.season_id)||seasons.find(x=>x.is_active);
+  const current=seasonResults(d,season,pid),stats=current.stats;
+  let grades=current,previous=false;
+  if(!current.count&&season){
+   const start=season.starts_on||d.tournaments.filter(t=>t.season_id===season.id).map(t=>t.tournament_date).filter(Boolean).sort()[0];
+   const prior=seasons.filter(s=>s.id!==season.id&&s.ends_on&&s.ends_on<=start).sort((a,b)=>b.ends_on.localeCompare(a.ends_on))[0];
+   if(prior){grades=seasonResults(d,prior,pid);previous=grades.count>0;}
   }
-  for(const tour of tours.filter(t=>t.status==='finished')){
-   const champion=ctx.standings?.(tour.id)?.[0];
-   if(champion&&playedTeams.get(tour.id)?.has(champion.id))stats.tournamentsWon++;
-  }
-  const format=(n,scale)=>Number(n).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})+' / '+scale;
   const academy=loadedRating!==undefined?loadedRating:(ratingPlayer===pid?ratingResult:null),group=academy?.rating_group_name||d.ratingGroupName||'Groupe de notation';
-  const delta=academy?.rating_delta==null?'':(Number(academy.rating_delta)>0?'+':'')+(Number(academy.rating_delta)*2).toLocaleString('fr-FR',{maximumFractionDigits:2})+' d’évolution cumulée';
-  const ratingCaption=academy?.rating_frozen?'Note figée pour cette équipe':delta||'Évaluation du groupe · sur 10';
-  const note=loadState=== 'loading'?'Chargement…':loadState=== 'unavailable'?'Note indisponible':academy?.avg_rating!=null?format(Number(academy.avg_rating)*2,10):'Non noté';
-  const player=d.players.find(p=>p.id===pid),useSeasonOne=d.tournament.workspace_id==='3a7b90b2-46a1-4125-9e6b-f580455b5cdb' || Object.hasOwn(seasonOneMatchAverages,pid),matchAverage=useSeasonOne?(seasonOneMatchAverages[pid]??null):ratings.length?ratings.reduce((sum,n)=>sum+n,0)/ratings.length:null;
-  const ratedTours=tours.filter(t=>matchRatingHistory.some(r=>r.tournamentId===t.id)).sort((a,b)=>String(b.tournament_date||'').localeCompare(String(a.tournament_date||''))||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id)));
-  const latestMatchTour=ratedTours[0],previousMatchRatings=matchRatingHistory.filter(r=>r.tournamentId!==latestMatchTour?.id);
-  const previousMatchAverage=previousMatchRatings.length?previousMatchRatings.reduce((sum,r)=>sum+r.rating,0)/previousMatchRatings.length:null;
-  const matchChange=!useSeasonOne&&matchAverage!==null&&previousMatchAverage!==null?(Math.round((matchAverage-previousMatchAverage)*100)/100||0):null;
+  const player=d.players.find(p=>p.id===pid),estimate=academy?.rating_is_estimate===true;
+  const academyGrade=estimate?academy.balancing_estimate:academy?.academy_rating;
+  const academyValue=loadState==='ready'&&academyGrade!=null?Number(academyGrade)*2:null;
+  const academyCaption=academyValue!=null?(estimate?'Estimation pour équilibrer les équipes':'Moyenne des évaluations du groupe'):loadState==='loading'?'Chargement…':loadState==='unavailable'?'Note indisponible':'Non noté';
+  const matchChange=grades.change;
+  const matchCaption=grades.count?'Moyenne de '+grades.count+' match'+(grades.count>1?'s notés':' noté')+' · '+(previous?'Saison précédente':'Saison en cours'):'Non noté';
   const scoreCard=(label,value,scale,caption,tone,challenge)=>{
    const valid=value!==null&&value!==undefined&&Number.isFinite(Number(value)),percentage=valid?Math.max(0,Math.min(100,Number(value)/scale*100)):0;
-   const change=Number(academy?.last_tournament_delta??academy?.rating_delta)*2;
    const matchEvolution=valid&&tone==='sp-match-rating'&&matchChange!==null?'<sup class="sp-rating-change '+(matchChange>0?'up':matchChange<0?'down':'stable')+'" aria-label="Évolution de la Note Match après le dernier tournoi : '+esc(matchChange.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}))+'" title="Moyenne avant et après les notes du dernier tournoi">'+(matchChange>0?'↑ +':matchChange<0?'↓ ':'→ ')+esc(matchChange.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}))+' <small>dernier tournoi</small></sup>':'';
-   const evolution=valid&&tone==='sp-academy'&&!academy?.rating_is_estimate&&academy?.rating_delta!=null&&Number.isFinite(change)?'<sup class="sp-rating-change '+(change>0?'up':change<0?'down':'stable')+'" aria-label="Progression : '+esc('Dernière progression : '+change.toLocaleString('fr-FR'))+'" title="'+esc(academy?.last_tournament_delta!=null?'Dernier tournoi':'Évolution cumulée')+'">'+(change>0?'↑ +':change<0?'↓ ':'→ ')+esc(change.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}))+(academy?.last_tournament_delta!=null?' <small>dernier tournoi</small>':'')+'</sup>':'';
-   return '<div class="sp-score-card '+tone+'"><span class="sp-score-label">'+esc(label)+'</span><div class="sp-score-value'+(valid?'':' sp-score-empty')+'">'+(valid?esc(Number(value).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:useSeasonOne&&tone==='sp-match-rating'?2:1}))+evolution+matchEvolution+' <small>/ '+scale+'</small>':esc(caption))+'</div><div class="sp-score-track" aria-hidden="true"><i style="width:'+percentage+'%"></i></div><p>'+esc(valid?caption:label==='Note Match'&&useSeasonOne?'Aucun match noté en saison 1.':label==='Note Match'?'Les notes apparaîtront après tes matchs.':'Ta note apparaîtra une fois disponible.')+'</p>'+(challenge?'<div class="sp-rating-challenge">'+esc(challenge)+'</div>':'')+'</div>';
+   const latest=tone==='sp-match-rating'?grades.latest:null;
+   const lastLine=latest?'<p>Dernier tournoi · '+esc((latest.total/latest.count).toLocaleString('fr-FR',{maximumFractionDigits:2}))+' / 10 sur '+latest.count+' match'+(latest.count>1?'s':'')+'</p>':'';
+   return '<div class="sp-score-card '+tone+'"><span class="sp-score-label">'+esc(label)+'</span><div class="sp-score-value'+(valid?'':' sp-score-empty')+'">'+(valid?esc(Number(value).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:tone==='sp-match-rating'?2:1}))+matchEvolution+' <small>/ '+scale+'</small>':esc(caption))+'</div><div class="sp-score-track" aria-hidden="true"><i style="width:'+percentage+'%"></i></div><p>'+esc(valid?caption:label==='Note Match'?'Les notes apparaîtront après tes matchs.':'Ta note apparaîtra une fois disponible.')+'</p>'+lastLine+(challenge?'<div class="sp-rating-challenge">'+esc(challenge)+'</div>':'')+'</div>';
   };
-  setHtml(panel,'<div class="sp-player-heading"><div><div class="sp-eyebrow">MON PROFIL JOUEUR</div><h3>'+esc(player?.name||'Mon profil')+'</h3></div><span class="sp-season-tag">'+esc(season?.name||'Aucune saison active')+'</span></div><div class="sp-rating-grid">'+scoreCard(academy?.rating_is_estimate?'Estimation invité':'Note '+group,academy?.rating_is_estimate?Number(academy.balancing_estimate)*2:loadState=== 'ready'&&academy?.avg_rating!=null?Number(academy.avg_rating)*2:null,10,academy?.rating_is_estimate?'Pour équilibrer les équipes · aucune note membre':note==='Chargement…'||note==='Note indisponible'||note==='Non noté'?note:ratingCaption,'sp-academy','Tu penses qu’ils ont raison ?')+scoreCard('Note Match',matchAverage,10,useSeasonOne?(matchAverage==null?'Non noté':'Moyenne des matchs notés · Saison 1'):ratings.length?'Moyenne de '+ratings.length+' match'+(ratings.length>1?'s':'')+' noté'+(ratings.length>1?'s':''):'Non noté','sp-match-rating','Prouve-le sur le terrain !')+'</div><div class="sp-season-heading">Mes résultats de la saison</div><div class="sp-player-numbers">'+[['Matchs',stats.matches],['Victoires',stats.wins],['Buts',stats.goals],['Passes',stats.assists],['Tournois remportés',stats.tournamentsWon]].map(([label,value])=>'<div><strong>'+value+'</strong><span>'+label+'</span></div>').join('')+'</div>');
+  setHtml(panel,'<div class="sp-player-heading"><div><div class="sp-eyebrow">MON PROFIL JOUEUR</div><h3>'+esc(player?.name||'Mon profil')+'</h3></div><span class="sp-season-tag">'+esc(season?.name||'Aucune saison active')+'</span></div><div class="sp-rating-grid">'+scoreCard(estimate?'Estimation invité':'Note '+group,academyValue,10,academyCaption,'sp-academy','Tu penses qu’ils ont raison ?')+scoreCard('Note Match',grades.average,10,matchCaption,'sp-match-rating','Prouve-le sur le terrain !')+'</div><div class="sp-season-heading">Mes résultats de la saison</div><div class="sp-player-numbers">'+[['Matchs',stats.matches],['Victoires',stats.wins],['Buts',stats.goals],['Passes',stats.assists],['Tournois remportés',stats.tournamentsWon]].map(([label,value])=>'<div><strong>'+value+'</strong><span>'+label+'</span></div>').join('')+'</div>');
  }
  function updateMissions(){
   const d=ctx.data(),t=d.tournament,b=t.registration_briefing||{},pid=select?.value;
