@@ -66,6 +66,12 @@
           return update.select('player_id').single();
         }),received?'danger':'primary');
     }
+    function switchToOnsite(entry){
+      const onsite=Number(tournament.onsite_entry_fee_cents??tournament.entry_fee_cents??0)+Number(entry.cooler_choice_cents||0);
+      return button('Virement non reçu · Passer en Payé SP',btn=>review(btn,
+        'Passer '+name(entry.player_id)+' en Payé SP ? '+money(onsite)+' seront à encaisser sur place.',
+        ()=>sb.rpc('admin_entry_transfer_to_onsite',{p_tournament_id:tournament.id,p_player_id:entry.player_id,p_expected_cooler_cents:entry.cooler_choice_cents??null})));
+    }
     function show({extras,entries}){
       const fragment=document.createDocumentFragment();
       const amounts=entries.data||[],separate=extras.data||[];
@@ -88,10 +94,10 @@
         }
         const entryFee=Number(tournament.entry_fee_cents||0);
         for(const entry of bundled){
-          const extra=Number(entry.cooler_choice_cents),total=entryFee+extra,validated=!!entry.manual_paid_at;
+          const extra=Number(entry.cooler_choice_cents),total=Number((entry.payment_preference==='onsite'?tournament.onsite_entry_fee_cents:null)??entryFee)+extra,validated=!!entry.manual_paid_at;
           const status=validated?'Validé':entry.payment_preference==='online'?'En attente de validation':'À encaisser sur place';
           const row=line(name(entry.player_id),money(extra)+' de glacière inclus dans le règlement de '+money(total)+' · '+status);
-          if(!validated&&entry.payment_preference==='online')row.append(entryAction(entry,total,'Valider le règlement de '+money(total)));
+          if(!validated&&entry.payment_preference==='online')row.append(entryAction(entry,total,'Valider le règlement de '+money(total)),switchToOnsite(entry));
           (validated?paid:awaiting).push(row);
         }
         if(extras.error)section.append(node('p','Contributions séparées indisponibles. '+extras.error.message));
@@ -107,10 +113,11 @@
         const section=node('section');section.append(node('h3','💳 Validation des paiements en ligne'),node('p','Les règlements sur place sont pointés par l’agent sur la feuille de suivi.','muted'));
         if(entries.error)section.append(node('p',entries.error.message));
         for(const entry of amounts){
-          const extra=Number(entry.cooler_choice_cents||0),total=Number(tournament.entry_fee_cents||0)+extra;
-          const mode=entry.payment_preference==='online'?'En ligne':entry.payment_preference==='onsite'?'Sur place':'Non renseigné';
+          const extra=Number(entry.cooler_choice_cents||0),total=Number((entry.payment_preference==='onsite'?tournament.onsite_entry_fee_cents:null)??tournament.entry_fee_cents??0)+extra;
+          const mode=entry.payment_preference==='online'?'En ligne':entry.payment_preference==='onsite'?(entry.manual_paid_at?'Payé SP · Encaissé':'Payé SP · À encaisser sur place'):'Non renseigné';
           const row=line(name(entry.player_id),mode+' · '+money(total)+(extra?' dont '+money(extra)+' de glacière':''));
           if(entry.payment_preference==='online')row.append(entryAction(entry,total,entry.manual_paid_at?'↩ Annuler payé':'✓ Valider payé'));
+          if(entry.payment_preference==='online'&&!entry.manual_paid_at)row.append(switchToOnsite(entry));
           section.append(row);
         }
         if(!entries.error&&!amounts.length)section.append(node('p','Aucun inscrit.'));

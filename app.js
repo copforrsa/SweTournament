@@ -6320,6 +6320,7 @@ async function loadPublicPage(token,bootState){
     setTimeout(updateTournamentCountdowns,0);
     const PUBLIC_GUEST_LIMIT=5;
     let publicThirdHalfState=null;
+    let publicSupplyRevision=0;
     let publicThirdHalfLoadedAt=0;
     let publicThirdHalfPaymentDraft=null;
     let publicSupplyDraft={playerId:null,item:'',saving:false,message:''};
@@ -6370,19 +6371,55 @@ async function loadPublicPage(token,bootState){
       const taskMap=new Map(tasks.map(x=>[x.key,x]));
       const paymentPlanStatus=!state.responsible_player_id?'À attribuer':state.payment_link_ready?'Lien '+esc(state.provider||'de paiement')+' prêt':state.responsible_registered===false?'Gestion hors plateforme':'Lien en préparation';
       const contributions=Array.isArray(state.contributions)?state.contributions:[],pool=Math.max(0,Number(state.money_pool_cents||0)),donors=contributions.filter(x=>x.contribution_mode==='money'||x.contribution_item),donorRow=x=>'<div class="third-half-donor-row">'+playerAvatarHtml({name:x.player_name,avatar_url:x.avatar_url})+'<span><strong>'+esc(x.player_name||'Joueur')+'</strong><small>'+(x.contribution_mode==='money'?'💶 '+euroCents(x.contribution_amount_cents||0):'🎒 '+esc(contributionLabels[x.contribution_item]||'Apport matériel'))+'</small></span></div>',donorPreview=donors.slice(0,4).map(donorRow).join(''),donorRemainder=donors.length>4?'<details class="third-half-more-donors"><summary>Voir les '+(donors.length-4)+' autres contributions</summary>'+donors.slice(4).map(donorRow).join('')+'</details>':'',contributionBoard='<section class="third-half-contribution-board" aria-label="Participations du groupe"><div class="third-half-contribution-summary"><div><span>CAGNOTTE ANNONCÉE</span><b>'+euroCents(pool)+'</b><small>'+Number(state.money_donor_count||0)+' participation financière'+(Number(state.money_donor_count||0)>1?'s':'')+'</small></div><div><span>APPORTS MATÉRIELS</span><b>'+donors.filter(x=>x.contribution_mode==='supplies').length+'</b><small>déjà prévus par le groupe</small></div></div><div class="third-half-donor-list"><b>Ce que le groupe apporte</b>'+(donors.length?donorPreview+donorRemainder:'<p class="muted">Personne n’a encore annoncé sa participation.</p>')+'</div></section>';
+      if(publicSupplyDraft.playerId!==pid)publicSupplyDraft={playerId:pid,item:'',saving:false,message:''};
+      const draft=publicSupplyDraft,canAdd=!!reg&&regTour.status!=='finished';
+      const mySupplies=contributions.filter(x=>x.player_id===pid&&x.contribution_mode==='supplies');
+      const planned=new Set(mySupplies.map(x=>x.contribution_item));
+      const personalSupplies=!reg?'':'<section class="third-half-my-supplies" aria-label="Mes apports prévus"><h4>Mes apports prévus</h4>'+
+        (mySupplies.length?'<ul>'+mySupplies.map(x=>{
+          const label=contributionLabels[x.contribution_item]||'Apport matériel';
+          const remove=canAdd&&x.player_supplied?'<button type="button" data-remove-supply="'+esc(x.contribution_item)+'" aria-label="Retirer cet apport · '+esc(label)+'" '+(draft.saving?'disabled':'')+'>Retirer</button>':'';
+          return '<li><span>'+esc(label)+(x.player_supplied===false?' <small>Prévu par l’organisateur</small>':'')+'</span>'+remove+'</li>';
+        }).join('')+'</ul>':'<p class="muted">Tu n’as encore prévu aucun apport matériel.</p>')+
+        '<p class="muted" role="status" data-supply-feedback>'+esc(draft.message)+'</p></section>';
+      async function changeSupply(item,remove){
+        if(!canAdd||!item||draft.saving||draft!==publicSupplyDraft)return;
+        const label=contributionLabels[item]||'cet apport';
+        if(remove&&!confirm('Retirer « '+label+' » de tes apports prévus ?'))return;
+        draft.saving=true;
+        renderPublicThirdHalfRegistration();
+        try{
+          const {data,error}=await sb.rpc(remove?'remove_public_third_half_supply':'add_public_third_half_supply',
+            {p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_item:item});
+          if(error)throw error;
+          if(!Array.isArray(data?.contributions))throw new Error('Actualise la liste pour vérifier ton apport.');
+          publicSupplyRevision++;
+          publicThirdHalfState={...publicThirdHalfState,...data};
+          publicThirdHalfLoadedAt=Date.now();
+          if(!remove)draft.item='';
+          draft.message=(remove?'Apport retiré · ':'Apport enregistré · ')+label;
+          if(remove&&publicThirdHalfPreference.playerId===pid&&!publicThirdHalfPreference.dirty&&publicThirdHalfPreference.data?.contribution_item===item){
+            publicThirdHalfPreference.data={...publicThirdHalfPreference.data,contribution_mode:null,contribution_item:null};
+          }
+        }catch(error){
+          draft.message=error?.message||'La modification a échoué. Réessaie.';
+        }finally{
+          draft.saving=false;
+          renderPublicThirdHalfRegistration();
+        }
+      }
+      function bindWithdrawals(){
+        box.querySelectorAll('[data-remove-supply]').forEach(btn=>{btn.onclick=()=>changeSupply(btn.dataset.removeSupply,true);});
+      }
       if(regTour.admin_payment_link_enabled && regTour.admin_payment_provider==='Revolut'){
         box.className='third-half-registration';
         const assigned=tasks.filter(x=>x.player_name);
         const logistics=assigned.length?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+assigned.map(x=>'<span style="padding:8px 12px;border-radius:10px;background:#e8f2ff;color:#173d65">'+esc(({ice:'❄️ Glaçons',cooler:'🧊 Glacière',beer:'🍺 Bières',beers:'🍺 Bières'})[x.key]||contributionLabels[x.key]||'Apport matériel')+' : <b>'+esc(x.player_name)+'</b></span>').join('')+'</div>':'';
-        if(publicSupplyDraft.playerId!==pid)publicSupplyDraft={playerId:pid,item:'',saving:false,message:''};
-        const draft=publicSupplyDraft;
-        const planned=new Set(contributions.filter(x=>x.player_id===pid&&x.contribution_mode==='supplies').map(x=>x.contribution_item));
-        const canAdd=!!reg&&regTour.status!=='finished';
         const supplyForm='<div class="third-half-supply-choice"><label for="publicExtraSupply"><b>Qu’apportes-tu à la 3e mi-temps ?</b></label>'+
           '<select id="publicExtraSupply" '+(!canAdd||draft.saving?'disabled':'')+'><option value="">Choisir un apport</option>'+
           Object.entries(supplyOptions).map(([key,label])=>'<option value="'+key+'" '+(planned.has(key)?'disabled':draft.item===key?'selected':'')+'>'+esc(label)+(planned.has(key)?' · déjà prévu':'')+'</option>').join('')+'</select>'+
-          (canAdd?'<button id="publicAddSupply" type="button" class="primary" '+(!draft.item||draft.saving?'disabled':'')+'>'+(draft.saving?'Ajout en cours…':'Ajouter mon apport')+'</button>':'')+
-          '<p role="status" class="muted">'+esc(canAdd?draft.message:regTour.status==='finished'?'Ce tournoi est terminé.':'Sélectionne ton nom et inscris-toi pour ajouter un apport.')+'</p></div>';
+          (canAdd?'<button id="publicAddSupply" type="button" class="primary" '+(!draft.item||draft.saving?'disabled':'')+'>'+(draft.saving?'Enregistrement…':'Ajouter mon apport')+'</button>':'')+
+          '<p class="muted">'+esc(canAdd?'':regTour.status==='finished'?'Ce tournoi est terminé.':'Sélectionne ton nom et inscris-toi pour ajouter un apport.')+'</p></div>';
         const pending=state.cooler_pending||[];
         const payLink=cents=>{
           const url=new URL(regTour.admin_payment_link);
@@ -6395,37 +6432,20 @@ async function loadPublicPage(token,bootState){
         const included=Number(reg?.cooler_choice_cents||0);
         const includedPending=included>0&&!reg.manual_paid_at&&!reg.online_paid?'<p>Dans ton inscription : '+euroCents(included)+' pour la glacière · '+(reg.payment_preference==='online'?'En attente de validation par l’admin':'À régler sur place')+'</p>':'';
         const pendingHtml=includedPending+(ownConfirmed?'<p><strong>✓ Ta participation validée pour la glacière : '+euroCents(ownConfirmed)+'</strong></p>':'')+(pending.length?'<p><strong>Contributions séparées en attente : '+euroCents(pending.reduce((sum,x)=>sum+Number(x.cents),0))+'</strong></p>':'')+ownPending.map(x=>'<p style="background:#e5e7eb;color:#374151;padding:10px;border-radius:8px">Ta contribution de '+euroCents(x.cents)+' · En attente de validation. <a target="_blank" rel="noopener noreferrer" href="'+esc(payLink(x.cents))+'">Ouvrir Revolut ↗</a></p>').join('')+(ownPending.length?'<button type="button" data-check-cooler-status>Actualiser le statut de ma contribution</button>':'');
-        const html='<div style="background:#153e65;color:white;padding:20px;border-radius:16px"><small style="color:#b9ddff;font-weight:800;letter-spacing:1px">SWÉ • LA 3E MITAN</small><h3 style="color:white;margin:8px 0">🧊 La glacière des Sheggueys</h3><p style="color:white;margin:0">Après l’effort, le réconfort ! Chacun participe selon ses envies.</p></div><div style="padding:14px"><p>Tu peux contribuer à la glacière séparément, même si tu règles le tournoi sur place. Si tu as déjà inclus la glacière dans ton paiement du tournoi, inutile de payer une seconde fois.</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+[3,5,10,0].map((n,i)=>'<button type="button" data-cooler-extra="'+n+'" aria-label="'+(n?'Contribuer '+n+' euros à la glacière':'Contribuer un montant libre')+'"  style="display:block;padding:14px 6px;text-align:center;border-radius:12px;text-decoration:none;border:1px solid '+['#b9d9f4','#efd6a4','#d8c8f4','#b9dfcd'][i]+';background:'+['#e3f2ff','#fff0d6','#eee5ff','#e7f6ee'][i]+';color:'+['#185a99','#985a0a','#6741a5','#16634b'][i]+'"><strong style="display:block;font-size:1.35rem">'+(n?'+'+n+' €':'Montant libre')+'</strong><small>Contribuer à la glacière</small></button>').join('')+'</div><p style="font-size:.85rem;margin:12px 0">💳 Paiement centralisé via Revolut ou sur place. Les montants annoncés ne constituent pas une confirmation d’encaissement.</p>'+pendingHtml+'<p data-extra-message role="status"></p>'+supplyForm+logistics+contributionBoard+'</div>';
+        const html='<div style="background:#153e65;color:white;padding:20px;border-radius:16px"><small style="color:#b9ddff;font-weight:800;letter-spacing:1px">SWÉ • LA 3E MITAN</small><h3 style="color:white;margin:8px 0">🧊 La glacière des Sheggueys</h3><p style="color:white;margin:0">Après l’effort, le réconfort ! Chacun participe selon ses envies.</p></div><div style="padding:14px"><p>Tu peux contribuer à la glacière séparément, même si tu règles le tournoi sur place. Si tu as déjà inclus la glacière dans ton paiement du tournoi, inutile de payer une seconde fois.</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+[3,5,10,0].map((n,i)=>'<button type="button" data-cooler-extra="'+n+'" aria-label="'+(n?'Contribuer '+n+' euros à la glacière':'Contribuer un montant libre')+'"  style="display:block;padding:14px 6px;text-align:center;border-radius:12px;text-decoration:none;border:1px solid '+['#b9d9f4','#efd6a4','#d8c8f4','#b9dfcd'][i]+';background:'+['#e3f2ff','#fff0d6','#eee5ff','#e7f6ee'][i]+';color:'+['#185a99','#985a0a','#6741a5','#16634b'][i]+'"><strong style="display:block;font-size:1.35rem">'+(n?'+'+n+' €':'Montant libre')+'</strong><small>Contribuer à la glacière</small></button>').join('')+'</div><p style="font-size:.85rem;margin:12px 0">💳 Paiement centralisé via Revolut ou sur place. Les montants annoncés ne constituent pas une confirmation d’encaissement.</p>'+pendingHtml+'<p data-extra-message role="status"></p>'+personalSupplies+supplyForm+logistics+contributionBoard+'</div>';
         setStableHtml(box,html);
         const check=box.querySelector('[data-check-cooler-status]');
         if(check)check.onclick=async()=>{check.disabled=true;try{await refreshPendingCoolerStatus(true);}finally{check.disabled=false;}};
+        bindWithdrawals();
         const selectSupply=box.querySelector('#publicExtraSupply'),addSupply=box.querySelector('#publicAddSupply');
         if(addSupply){
           selectSupply.onchange=()=>{
             draft.item=selectSupply.value;
             draft.message='';
-            box.querySelector('.third-half-supply-choice [role="status"]').textContent='';
+            box.querySelector('[data-supply-feedback]').textContent='';
             addSupply.disabled=!draft.item||draft.saving;
           };
-          addSupply.onclick=async()=>{
-            if(!draft.item||draft.saving||draft!==publicSupplyDraft)return;
-            const item=draft.item;
-            draft.saving=true;
-            renderPublicThirdHalfRegistration();
-            try{
-              const {data,error}=await sb.rpc('add_public_third_half_supply',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_item:item});
-              if(error)throw error;
-              if(!Array.isArray(data?.contributions))throw new Error('Impossible de confirmer ton apport. Réessaie.');
-              publicThirdHalfState={...publicThirdHalfState,...data};
-              draft.item='';
-              draft.message='Apport enregistré : '+supplyOptions[item]+'.';
-            }catch(error){
-              draft.message=error?.message||'Ton apport n’a pas pu être enregistré. Réessaie.';
-            }finally{
-              draft.saving=false;
-              renderPublicThirdHalfRegistration();
-            }
-          };
+          addSupply.onclick=()=>changeSupply(draft.item,false);
         }
         box.querySelectorAll('[data-cooler-extra]').forEach(button=>{
           button.onclick=async()=>{
@@ -6496,9 +6516,11 @@ async function loadPublicPage(token,bootState){
         }
       }
       box.className='third-half-registration';
-      const thirdHalfHtml='<div class="third-half-registration-head"><div class="third-half-head-main"><div class="third-half-head-icon" aria-hidden="true">🧊</div><div class="third-half-head-copy"><span>ORGANISATION • 3E MI-TEMPS</span><h3>La glacière du match</h3><p>Boissons, glaçons et missions : tout est organisé ici.</p></div></div><div class="third-half-owner"><small>Lien de participation</small><div><span class="third-half-owner-avatar" aria-hidden="true">'+esc(ownerInitial)+'</span><b>'+esc(ownerName)+'</b></div></div></div>'+publicThirdHalfPackagesHtml(state)+publicPlan+action;
+      const thirdHalfHtml='<div class="third-half-registration-head"><div class="third-half-head-main"><div class="third-half-head-icon" aria-hidden="true">🧊</div><div class="third-half-head-copy"><span>ORGANISATION • 3E MI-TEMPS</span><h3>La glacière du match</h3><p>Boissons, glaçons et missions : tout est organisé ici.</p></div></div><div class="third-half-owner"><small>Lien de participation</small><div><span class="third-half-owner-avatar" aria-hidden="true">'+esc(ownerInitial)+'</span><b>'+esc(ownerName)+'</b></div></div></div>'+publicThirdHalfPackagesHtml(state)+publicPlan+'<div data-personal-supplies>'+personalSupplies+'</div>'+action;
       const keepPaymentEditor=owner&&state.can_manage&&publicThirdHalfPaymentDraft?.dirty&&!!box.querySelector('#publicCoolerLink');
       if(!keepPaymentEditor)setStableHtml(box,thirdHalfHtml);
+      else setStableHtml(box.querySelector('[data-personal-supplies]'),personalSupplies);
+      bindWithdrawals();
       const mode=$('#publicCoolerContributionMode');
       const toggleContribution=()=>{const supplies=mode?.value==='supplies';$('#publicCoolerContributionMoney')?.classList.toggle('hidden',supplies);$('#publicCoolerContributionSupplies')?.classList.toggle('hidden',!supplies);};
       if(mode){mode.onchange=toggleContribution;toggleContribution();}
@@ -6588,15 +6610,18 @@ async function loadPublicPage(token,bootState){
     async function loadPublicThirdHalfRegistration(force=false){
       if(!publicThirdHalf||!regTour.third_half_active)return renderPublicThirdHalfRegistration();
       if(!force&&Date.now()-publicThirdHalfLoadedAt<20000)return renderPublicThirdHalfRegistration();
+      const revision=publicSupplyRevision;
       const [base,summary]=await Promise.all([window.sweLoadPublicCoolerPayment(token,regTour.id,{refresh:true}),sb.rpc('get_public_third_half_contributions_v1',{p_token:token,p_tournament_id:regTour.id})]);
+      if(revision!==publicSupplyRevision)return;
       if(!base.error||!summary.error){publicThirdHalfState={...(base.data||{}),...(!summary.error&&summary.data?summary.data:{})};publicThirdHalfLoadedAt=Date.now();}
       renderPublicThirdHalfRegistration();
     }
 
     async function refreshPendingCoolerStatus(force=false){
       if(!publicThirdHalfState?.cooler_pending?.length||(!force&&Date.now()-publicThirdHalfLoadedAt<20000))return;
+      const revision=publicSupplyRevision;
       const {data,error}=await sb.rpc('get_public_third_half_contributions_v1',{p_token:token,p_tournament_id:regTour.id});
-      if(error||!data||publicBootState!==bootState)return;
+      if(error||!data||publicBootState!==bootState||revision!==publicSupplyRevision)return;
       publicThirdHalfState={...publicThirdHalfState,...data};
       publicThirdHalfLoadedAt=Date.now();
       renderPublicThirdHalfRegistration();

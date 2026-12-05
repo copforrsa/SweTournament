@@ -37,3 +37,26 @@ test('both admin views share the queue, keep entry money separate and load only 
   click(cooler,/Valider le règlement de 11/);await tick();
   assert.equal(updates.length,1);assert.match(cooler.textContent,/Aucun paiement de glacière en attente/);assert.match(cooler.querySelector('summary').textContent,/\(2\)/);
 });
+
+test('an unreceived transfer can be moved to the desk without validating the entry',async t=>{
+  const dom=new JSDOM('<div class="view active"><div id="review"></div></div>',{runScripts:'outside-only'});
+  t.after(()=>dom.window.close());
+  const w=dom.window,host=w.document.querySelector('#review');
+  const entry={player_id:'p',payment_preference:'online',cooler_choice_cents:300,manual_paid_at:null};
+  let writes=0,accept=false;
+  w.S={session:{user:{id:'admin'}},workspace:{id:'ws'},players:[{id:'p',name:'Joueur'}]};
+  w.isAdmin=()=>true;w.confirm=()=>accept;w.toast=err=>assert.fail(err);
+  w.sb={rpc:async(name,args)=>{
+    if(name==='admin_cooler_extras')return {data:[]};
+    assert.equal(name,'admin_entry_transfer_to_onsite');assert.equal(args.p_expected_cooler_cents,300);
+    assert.equal(args.p_player_id,'p');assert.equal(args.p_tournament_id,'tour');
+    writes++;entry.payment_preference='onsite';return {error:null};
+  },from(){return {select(){return this},eq(){return this},then(fn){return Promise.resolve({data:[{...entry}]}).then(fn)}}}};
+  w.eval(code);w.sweMountTournamentPaymentReview(host,{id:'tour',entry_fee_cents:800,onsite_entry_fee_cents:900,third_half_active:true},true);
+  await tick();
+  const action=()=>[...host.querySelectorAll('button')].filter(b=>b.textContent.includes('Passer en Payé SP'));
+  assert.equal(action().length,2);action()[1].click();await tick();assert.equal(writes,0);
+  accept=true;action()[1].click();await tick();
+  assert.equal(writes,1);assert.equal(action().length,0);
+  assert.match(host.textContent,/Payé SP · À encaisser sur place · 12,00/);assert.equal(entry.manual_paid_at,null);
+});

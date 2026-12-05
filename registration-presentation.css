@@ -186,3 +186,12 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
 .third-half-supply-choice button{justify-content:center;text-align:center}
 .third-half-supply-choice p{margin:0}
 .third-half-supply-choice p:empty{display:none}
+
+.third-half-my-supplies{margin:16px 0;padding:14px;border:1px solid #cfdfd8;border-radius:12px;background:#fff;color:#193c31}
+.third-half-my-supplies h4,.third-half-my-supplies p{margin:0}
+.third-half-my-supplies ul{list-style:none;margin:6px 0 0;padding:0}
+.third-half-my-supplies li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #e1e9e5}
+.third-half-my-supplies li small{display:block}
+.third-half-my-supplies li button{flex:none;min-height:44px;padding:6px 12px;color:#8b2430;background:#fff;border:1px solid #dab8bb}
+.third-half-my-supplies h4+p,.third-half-my-supplies [role="status"]:not(:empty){margin-top:8px}
+.third-half-my-supplies [role="status"]:empty{display:none}
