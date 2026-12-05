@@ -162,8 +162,10 @@ function mount(ctx){
  if(select){
   const addMissingOption=()=>{
    if(select.querySelector('[data-missing-name]'))return;
-   const option=new Option('Mon nom n’apparaît pas','');
-   option.dataset.missingName='true';select.append(option);
+   const group=document.createElement('optgroup');group.label='Aide à l’inscription';
+   const option=new Option('🟠 Mon nom n’apparaît pas','');
+   option.style.cssText='color:#823b06;background-color:#fff1d6;font-weight:800';
+   option.dataset.missingName='true';group.append(option);select.append(group);
   };
   addMissingOption();
   new MutationObserver(addMissingOption).observe(select,{childList:true});
