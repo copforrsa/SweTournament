@@ -5509,6 +5509,37 @@ function publicHistoryReturnUrl(token){
   }
   return APP_URL+'?'+out.toString();
 }
+// Legacy tournaments can predate season_id. Prefer a bounded season when
+// its dates overlap an open-ended season, and keep each result in one group.
+function registrationHistoryGroups(tournaments,seasons,registration){
+  const datedSeasons=seasons.filter(s=>s.starts_on||s.ends_on).sort((a,b)=>
+    Number(!!(b.starts_on&&b.ends_on))-Number(!!(a.starts_on&&a.ends_on))||
+    String(b.starts_on||'').localeCompare(String(a.starts_on||'')));
+  const seasonOf=t=>t?.season_id||datedSeasons.find(s=>t?.tournament_date&&
+    (!s.starts_on||s.starts_on<=t.tournament_date)&&(!s.ends_on||t.tournament_date<=s.ends_on))?.id;
+  const active=seasonOf(registration)||seasons.find(s=>s.is_active)?.id||null;
+  const current={key:active,title:'Historique saison en cours',tournaments:[]};
+  const archives=new Map();
+  const ordered=tournaments.filter(t=>t.status==='finished'&&t.format!=='league').sort((a,b)=>
+    String(b.tournament_date||'').localeCompare(String(a.tournament_date||''))||
+    String(b.start_time||'').localeCompare(String(a.start_time||''))||String(b.id).localeCompare(String(a.id)));
+  for(const tournament of ordered){
+    const key=seasonOf(tournament)??(seasons.length===1&&!datedSeasons.length?active:null);
+    if(key===active){current.tournaments.push(tournament);continue;}
+    if(!archives.has(key))archives.set(key,{key,tournaments:[]});
+    archives.get(key).tournaments.push(tournament);
+  }
+  // The groups are already ordered by their most recent finished tournament.
+  const past=[...archives.values()];
+  let number=past.filter(group=>group.key).length;
+  for(const group of past){
+    const name=seasons.find(s=>s.id===group.key)?.name||'';
+    const explicit=/^saison\s+(\d{1,2})(?:\s|$|[–—-])/i.exec(name);
+    group.title=group.key?'Historique saison '+(explicit?.[1]||number):'Historique hors saison';
+    if(group.key)number--;
+  }
+  return [current,...past];
+}
 function publicHistoryUrl(token,historyId){
   const q=swePublicParams();
   const stored=sweStoredPublicRegistrationContext();
@@ -7073,6 +7104,7 @@ if(st.reason==='online_disabled' && captain && fee>0){
         const data=response.snapshot;
         if(!data){await refreshPendingCoolerStatus();updateTournamentCountdowns();return;}
         const nextSignature=publicSnapshotFingerprint(data);
+        if(regTour.format!=='league')renderRegistrationHistory(data.tournaments||tournaments,data.seasons||seasons);
         registrationRevision=response.revision;
         lastFullRegistrationReadAt=Date.now();
         // Le contrôle périodique ne doit pas refaire bouger toute la page si
@@ -7968,32 +8000,61 @@ if(st.reason==='online_disabled' && captain && fee>0){
     $('#publicTeams').innerHTML='<p class="muted">Aucune équipe.</p>';
     $('#publicResults').innerHTML='<p class="muted">Aucun résultat.</p>';
   }
+  function historyRow(t){
+    const row=document.createElement('div');row.className='player row';
+    const name=t.name||(t.format==='fast_conquest'?'Fast Conquête du '+String(t.tournament_date||'').split('-').reverse().join('.'):'Tournoi du '+(t.tournament_date||''));
+    row.innerHTML='<span style="flex:1"><b>'+esc(name)+'</b><div class="muted">'+esc(t.tournament_date||'')+' • Terminé</div></span>';
+    const link=document.createElement('a');link.textContent='Voir les résultats';link.className='primary';
+    link.href=publicHistoryUrl(token,t.id);row.append(link);return row;
+  }
+  function renderRegistrationHistory(allTours,allSeasons){
+    const history=$('#publicHistory'),button=$('#toggleLastTournamentPublic');
+    if(!history||!button)return;
+    const registration=allTours.find(t=>t.id===regTour.id)||regTour;
+    const groups=registrationHistoryGroups(allTours,allSeasons,registration);
+    const recent=groups[0].tournaments[0];
+    const signature=JSON.stringify([token,registration.id,groups.map(g=>[g.key,g.title,g.tournaments.map(t=>[t.id,t.name,t.tournament_date,t.format])])]);
+    if(history.sweHistorySignature===signature)return;
+    history.sweHistorySignature=signature;
+    button.disabled=!recent;
+    button.textContent='Voir les derniers résultats →';
+    button.removeAttribute('aria-expanded');
+    button.onclick=recent?()=>{location.href=publicHistoryUrl(token,recent.id);}:null;
+    button.closest('.card')?.classList.toggle('sp-last-unavailable',!recent);
+    const caption=$('#publicLastTournamentCaption');
+    if(caption)caption.textContent=recent?'Retrouve les résultats du dernier tournoi terminé de la saison.':'Les résultats seront disponibles après le premier tournoi de la saison.';
+    const expanded=new Set([...history.querySelectorAll('details[open]')].map(el=>el.dataset.season));
+    history.replaceChildren(...groups.map(group=>{
+      const details=document.createElement('details');details.className='sp-card sp-history';
+      details.dataset.season=group.key||'unassigned';details.open=expanded.has(details.dataset.season);
+      const summary=document.createElement('summary');summary.textContent=group.title;details.append(summary);
+      for(const tournament of group.tournaments)details.append(historyRow(tournament));
+      if(!group.tournaments.length){
+        const empty=document.createElement('p');empty.className='muted';empty.textContent='Aucun tournoi terminé dans cette saison.';details.append(empty);
+      }
+      return details;
+    }));
+  }
   const lastDetails=$('#publicLastTournamentDetails');
   const toggleLast=$('#toggleLastTournamentPublic');
-  if(toggleLast){toggleLast.disabled=!latest;toggleLast.setAttribute('aria-expanded','false');toggleLast.textContent=latest?'Développer les derniers résultats':'Aucun résultat';}
-  if(toggleLast&&lastDetails){
-    toggleLast.onclick=()=>{
-      if(regTour&&latest){location.href=publicHistoryUrl(token,latest.id);return;}
-      const opening=lastDetails.classList.contains('hidden');
-      lastDetails.classList.toggle('hidden',!opening);
-      toggleLast.textContent=opening?'Réduire les derniers résultats':'Développer les derniers résultats';
-      toggleLast.setAttribute('aria-expanded',String(opening));
-    };
-  }
-
-  if(regTour&&toggleLast&&latest){toggleLast.textContent='Voir les derniers résultats →';toggleLast.removeAttribute('aria-expanded');}
-
   const pubHist=$('#publicHistory');
-  pubHist.innerHTML='';
-  pubHist.closest('.card')?.classList.toggle('hidden',regTour?.format==='league');
-  finishedHistory.forEach(t=>{
-    const d=document.createElement('div');d.className='player row';
-    d.innerHTML='<span style="flex:1"><b>'+esc(t.name||((t.format==='fast_conquest'?'Fast Conquête du ':'Tournoi du ')+(t.format==='fast_conquest'?String(t.tournament_date||'').split('-').reverse().join('.'):t.tournament_date)))+'</b><div class="muted">'+t.tournament_date+' • Terminé</div></span>';
-    const b=document.createElement('a');b.textContent='Voir les résultats';b.className='primary';
-    b.href=publicHistoryUrl(token,t.id);
-    d.appendChild(b);pubHist.appendChild(d);
-  });
-  if(!finishedHistory.length)pubHist.innerHTML='<p class="muted">Aucun tournoi terminé dans cette saison.</p>';
+  if(regTour&&regTour.format!=='league'){
+    renderRegistrationHistory(tournaments,seasons);
+  }else{
+    if(toggleLast&&lastDetails){
+      toggleLast.disabled=!latest;toggleLast.setAttribute('aria-expanded','false');
+      toggleLast.textContent=latest?'Développer les derniers résultats':'Aucun résultat';
+      toggleLast.onclick=()=>{
+        const opening=lastDetails.classList.contains('hidden');
+        lastDetails.classList.toggle('hidden',!opening);
+        toggleLast.textContent=opening?'Réduire les derniers résultats':'Développer les derniers résultats';
+        toggleLast.setAttribute('aria-expanded',String(opening));
+      };
+    }
+    pubHist.closest('.card')?.classList.toggle('hidden',regTour?.format==='league');
+    pubHist.replaceChildren(...finishedHistory.map(historyRow));
+    if(!finishedHistory.length)pubHist.innerHTML='<p class="muted">Aucun tournoi terminé dans cette saison.</p>';
+  }
   if(regTour&&regTour.format!=='league'&&window.SWERegistrationPresentation){
     registrationPresentation=window.SWERegistrationPresentation.mount({token,paymentBadge:publicRegistrationPaidBadge,appUrl:APP_URL,setEntryMode:setPublicEntryMode,loadRating:async playerId=>{const {data,error}=await sb.rpc('get_public_registration_player_rating',{p_token:token,p_tournament_id:regTour.id,p_player_id:playerId});if(error)throw error;return data;},loadRules:async()=>{const {data,error}=await sb.rpc('get_public_tournament_king_rules',{p_token:token,p_tournament_id:regTour.id});if(error)throw error;return data;},standings:tournamentStandings,rateMatch:(...args)=>ratingForMatchPlayer(...args),data:()=>({tournament:regTour,tournaments,seasons,players,registrations,teams,teamPlayers,matches,goals,matchAssignments,ratingGroupName,coorganizers:registrationCoorganizers,isCoorganizer:registrationIsCoorganizer,isAdmin:registrationIsAdmin,personalInstruction:registrationPersonalInstruction,ratingWindows:registrationRatingWindows,pitches:S.sportsPitches,groupLevels:tournamentGroupLevels})});
     if(location.hash==='#publicPlayerSelect')requestAnimationFrame(()=>$('#publicPlayerSelect')?.scrollIntoView({block:'center'}));

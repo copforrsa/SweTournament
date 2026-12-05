@@ -18,6 +18,11 @@ snapshot.tournaments[0].registration_briefing={general:'Rendez-vous 15 minutes a
 snapshot.matches.push({id:id(21),tournament_id:past,home_team_id:b,away_team_id:a,home_score:12,away_score:2,status:'finished',match_order:2});
 function installMock(data,ids,ruleRows){
  if(window.__enableTopFive){data.features.player_ratings_enabled=true;data.features.top_player_enabled=true;for(const p of data.players.slice(4,6))data.match_player_assignments.push({match_id:ids.match,team_id:data.teams[0].id,player_id:p.id});data.tournaments.push({id:'season-tournament-two',name:'Deuxième journée',tournament_date:'2026-09-08',status:'finished',format:'classic',season_id:ids.season});data.teams.push({id:'season-team-home',tournament_id:'season-tournament-two',name:'Or'},{id:'season-team-away',tournament_id:'season-tournament-two',name:'Argent'});data.matches.push({id:'season-match-two',tournament_id:'season-tournament-two',home_team_id:'season-team-home',away_team_id:'season-team-away',home_score:3,away_score:0,status:'scheduled'});data.match_player_assignments.push({match_id:'season-match-two',team_id:'season-team-home',player_id:data.players[0].id},{match_id:'season-match-two',team_id:'season-team-away',player_id:data.players[1].id});data.goals.push({id:'season-goal-one',match_id:'season-match-two',team_id:'season-team-home',scorer_player_id:data.players[0].id},{id:'season-goal-two',match_id:'season-match-two',team_id:'season-team-home',scorer_player_id:data.players[0].id});}
+ if(window.__firstTournamentOfSeason){
+  const nextSeason={id:'next-season',name:'Saison 2',starts_on:'2026-09-13',is_active:true};
+  data.seasons.forEach(s=>s.is_active=false);data.seasons.push(nextSeason);
+  data.tournaments.find(t=>t.id===ids.current).season_id=nextSeason.id;
+ }
  window.__calls=[];window.__snapshot=data;window.__testScore=0;window.__testCanEdit??=true;
  const fakeId=n=>'10000000-0000-4000-8000-'+String(n).padStart(12,'0');
  const testPlayers=Array.from({length:10},(_,i)=>({id:fakeId(i+1),name:'Joueur test '+String(i+1).padStart(2,'0'),is_group_member:false}));
@@ -315,6 +320,20 @@ const server=http.createServer((req,res)=>{let target=path.resolve(root,'.'+new 
    await checkSeasonPremium(context,base,viewport.width);
    if(viewport.width===360)await checkMobileCoorgRights(context,base);
    if(viewport.width===360)await checkPlayerRatingMobile(context,base);
+   if(viewport.width===360){
+    const first=await context.newPage();
+    await first.addInitScript(()=>{window.__firstTournamentOfSeason=true});
+    await first.goto(base+'/?s=TESTCODE');
+    await first.locator('#registrationHistoryArea').waitFor({state:'visible'});
+    assert.ok(await first.locator('#toggleLastTournamentPublic').isDisabled());
+    await first.getByText('Historique saison en cours',{exact:true}).click();
+    assert.ok(await first.getByText('Aucun tournoi terminé dans cette saison.',{exact:true}).isVisible());
+    await first.getByText('Historique saison 1',{exact:true}).click();
+    const archived=first.locator('#publicHistory a');
+    assert.equal(await archived.count(),1);
+    assert.equal(new URL(await archived.getAttribute('href')).searchParams.get('history'),past);
+    await first.close();
+   }
    await page.goto(base+'/?s=TESTCODE');
    await page.locator('#chooseSoloMode').waitFor({state:'visible'});
    await page.locator('#chooseSoloMode').click();
@@ -325,7 +344,7 @@ const server=http.createServer((req,res)=>{let target=path.resolve(root,'.'+new 
    assert.equal(await page.locator('#publicTeams').isVisible(),false);
    await page.locator('#toggleLastTournamentPublic').click();
    await page.locator('#backPublic').waitFor({state:'visible'});await checkScoreLayout(page);
-   assert.match(page.url(),/history=/);assert.match(page.url(),/from_s=TESTCODE/);
+   assert.equal(new URL(page.url()).searchParams.get('history'),past);assert.match(page.url(),/from_s=TESTCODE/);
    await page.locator('#backPublic').click();await page.locator('#publicPlayerSelect').waitFor({state:'visible'});
    assert.equal(new URL(page.url()).searchParams.get('s'),'TESTCODE');
    assert.match(await page.locator('#registrationMeta').innerText(),/(Aujourd’hui|dimanche 13 septembre)/);assert.match(await page.locator('#registrationMeta').innerText(),/09:00/);assert.match(await page.locator('#registrationMeta').innerText(),/Arena/);

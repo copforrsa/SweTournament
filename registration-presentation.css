@@ -195,3 +195,7 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
 .third-half-my-supplies li button{flex:none;min-height:44px;padding:6px 12px;color:#8b2430;background:#fff;border:1px solid #dab8bb}
 .third-half-my-supplies h4+p,.third-half-my-supplies [role="status"]:not(:empty){margin-top:8px}
 .third-half-my-supplies [role="status"]:empty{display:none}
+
+#publicView.swe-premium .sp-history.sp-last-unavailable{background:#f1f3f4;border-color:#c7cdd1;color:#43505a}
+#publicView.swe-premium .sp-last-unavailable .sectiontitle,#publicView.swe-premium .sp-last-unavailable .muted{color:#475560}
+#publicView.swe-premium .sp-last-unavailable button:disabled{background:#e1e5e8;color:#4b5962;opacity:1;cursor:not-allowed}
