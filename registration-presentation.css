@@ -180,3 +180,9 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
 .sp-recent-notes li b[data-grade="below"]{color:#ad2029}
 .sp-recent-notes li b[data-grade="above"]{color:#13703c}
 .sp-recent-notes li small{font-size:.64rem;color:#44545d}
+
+.third-half-supply-choice{display:grid;gap:8px;margin:16px 0}
+.third-half-supply-choice select,.third-half-supply-choice button{width:100%;min-height:44px;font-size:1rem}
+.third-half-supply-choice button{justify-content:center;text-align:center}
+.third-half-supply-choice p{margin:0}
+.third-half-supply-choice p:empty{display:none}

@@ -1,7 +1,7 @@
 /* Keep the third-half contribution summary visible when registration is closed. */
 (()=>{
   'use strict';
-  const labels={cooler:'Une glacière',ice:'Des glaçons',beers_3:'3 bières',beers_6:'6 bières',beers_12:'12 bières',ti_punch:'Du ti-punch',fruits:'Des fruits',cups:'Des gobelets',soft_drinks:'Des boissons sans alcool',snacks:'Des amuse-gueules',other:'Un autre apport'};
+  const labels={cooler:'Une glacière',ice:'Des glaçons',beer:'Bières',beers:'Bières',beers_5:'5 bières',beers_3:'3 bières',beers_6:'6 bières',beers_12:'12 bières',ti_punch:'Du ti-punch',fruits:'Des fruits',cups:'Des gobelets',soft_drinks:'Des boissons sans alcool',snacks:'Des amuse-gueules',other:'Un autre apport'};
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money=value=>(Math.max(0,Number(value)||0)/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
   let lastKey='';
