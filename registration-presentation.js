@@ -249,7 +249,8 @@ function mount(ctx){
    const recentList=tone==='sp-match-rating'&&recent.length?'<div class="sp-recent-notes"><strong>'+ (recent.length===1?'Dernier match':recent.length+' derniers matchs')+' · notes sur 10</strong><ol aria-label="Notes du match le plus récent au plus ancien">'+recent.map(r=>{
     const date=r.date.slice(0,10).split('-').reverse().slice(0,2).join('/');
     const detail=[r.order?'M'+r.order:'',date].filter(Boolean).join(' · ');
-    return '<li title="'+esc(r.tournament)+'"><b>'+esc(r.note.toLocaleString('fr-FR'))+'</b><small>'+esc(detail)+'</small></li>';
+    const band=r.note<5?'below':r.note>5?'above':'equal';
+    return '<li title="'+esc(r.tournament)+'"><b data-grade="'+band+'">'+esc(r.note.toLocaleString('fr-FR'))+'</b><small>'+esc(detail)+'</small></li>';
    }).join('')+'</ol></div>':'';
    const lastLine=latest?'<p>Dernier tournoi · '+esc((latest.total/latest.count).toLocaleString('fr-FR',{maximumFractionDigits:2}))+' / 10 sur '+latest.count+' match'+(latest.count>1?'s':'')+'</p>':'';
    return '<div class="sp-score-card '+tone+'"><span class="sp-score-label">'+esc(label)+'</span><div class="sp-score-value'+(valid?'':' sp-score-empty')+'">'+(valid?esc(Number(value).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:tone==='sp-match-rating'?2:1}))+matchEvolution+' <small>/ '+scale+'</small>':esc(caption))+'</div><div class="sp-score-track" aria-hidden="true"><i style="width:'+percentage+'%"></i></div><p>'+esc(valid?caption:label==='Note Match'?'Les notes apparaîtront après tes matchs.':'Ta note apparaîtra une fois disponible.')+'</p>'+recentList+lastLine+(challenge?'<div class="sp-rating-challenge">'+esc(challenge)+'</div>':'')+'</div>';
