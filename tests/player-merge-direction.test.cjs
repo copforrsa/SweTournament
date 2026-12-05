@@ -19,7 +19,7 @@ test('review names the surviving record and submits the duplicate as the source'
     window.eval(readFileSync(join(__dirname, '..', 'player-merge.js'), 'utf8'));
     window.mountPlayerMerge(host, () => players, async (source, target) => {
       calls.push([source, target]);
-      return {matches:10, goals:1, assists:0};
+      return {matches:10, goals:1, assists:0, wrapped:1};
     }, id => removed.push(id));
     const details = host.querySelector('details');
     details.open = true;
@@ -44,6 +44,7 @@ test('review names the surviving record and submits the duplicate as the source'
     await submit.onclick({detail:1});
     assert.deepEqual(calls, [['copy', 'original']]);
     assert.deepEqual(removed, ['copy']);
+    assert.match(host.querySelector('[role="status"]').textContent, /1 bilan Wrapped transféré/);
     assert.deepEqual(Array.from(keep.options, o=>o.value), ['', 'original', 'other']);
   } finally { dom.window.close(); }
 });

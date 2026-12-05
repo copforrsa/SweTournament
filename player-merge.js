@@ -145,7 +145,8 @@ window.mountPlayerMerge = function mountPlayerMerge(host, getPlayers, merge, onC
     const count = (n, singular, plural) => n + ' ' + (n > 1 ? plural : singular);
     setStatus('Fusion terminée. Fiche conservée : ' + label(target) + '. Doublon supprimé : ' + label(source) +
       '. Historique transféré : ' + count(result.matches, 'ligne de match', 'lignes de match') + ', ' +
-      count(result.goals, 'but', 'buts') + ' et ' + count(result.assists, 'passe', 'passes') + '.', 'success');
+      count(result.goals, 'but', 'buts') + ' et ' + count(result.assists, 'passe', 'passes') + '.' +
+      (result.wrapped ? ' ' + count(result.wrapped, 'bilan Wrapped transféré.', 'bilans Wrapped transférés.') : ''), 'success');
     try { await onComplete(source.id); }
     catch (_) { status.append(' Actualise l’annuaire pour voir la liste à jour.'); }
   };
