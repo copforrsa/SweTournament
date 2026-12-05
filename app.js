@@ -783,7 +783,6 @@ async function authState(){
         $('#consentGate')?.classList.remove('hidden');
         return;
       }
-      await sb.rpc('ensure_my_global_player_profile',{p_display_name:null});
       await boot();
     }catch(error){toast('Connexion OK, mais chargement impossible : '+(error?.message||error))}
   }
@@ -1525,6 +1524,7 @@ async function boot(){
   if(!currentUserId)return toast('Session utilisateur introuvable.');
   const playerAccess=await sb.rpc('get_my_player_account_access_v1');
   S.playerAccountAccess=!playerAccess.error&&playerAccess.data===true;
+  if(S.playerAccountAccess)await sb.rpc('ensure_my_global_player_profile',{p_display_name:null});
   await loadOnboardingStatus();
   let membershipQuery=sb.from('workspace_members')
     .select('workspace_id,role,workspaces(name,public_token,public_enabled,rating_group_name)')
@@ -2361,7 +2361,115 @@ function renderHomeNextTournament(){
     '<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="primary" data-go="tournaments">Gérer le tournoi</button>'+
     '<button type="button" data-go="teams">Voir les équipes</button></div>';
 }
+function createAdminPhotoEditor(form){
+  const choose=form.querySelector('#adminPhotoChoose');
+  const fileInput=form.querySelector('#adminPhotoFile');
+  const actions=form.querySelector('#adminPhotoActions');
+  const preview=form.querySelector('#adminPhotoPreview');
+  const status=form.querySelector('#adminPhotoStatus');
+  const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+  let context='',draft=null,saving=false;
+
+  function currentContext(){
+    return isAdmin()&&S.session?.user ? S.session.user.id+'/'+S.workspace.id : '';
+  }
+  function showPhoto(src){
+    if(preview.dataset.src===src)return;
+    preview.replaceChildren();
+    preview.dataset.src=src;
+    if(src){
+      const img=document.createElement('img');
+      img.alt='';
+      img.src=src;
+      preview.append(img);
+    }
+  }
+  function discard(){
+    if(draft)URL.revokeObjectURL(draft.preview);
+    draft=null;
+    fileInput.value='';
+    actions.hidden=true;
+  }
+  function render(){
+    const next=currentContext();
+    if(context!==next){
+      discard();
+      context=next;
+      saving=false;
+      status.textContent='';
+    }
+    form.hidden=!context;
+    if(!context){showPhoto('');return}
+    const linked=S.players.find(p=>p.id===S.myLinkedPlayerId);
+    showPhoto(draft?.preview || S.onboardingStatus?.avatar_url || S.playerDashboard?.profile?.avatar_url || linked?.avatar_url || '');
+    choose.disabled=saving;
+    for(const button of actions.querySelectorAll('button'))button.disabled=saving;
+  }
+  choose.onclick=()=>fileInput.click();
+  fileInput.onchange=()=>{
+    const file=fileInput.files[0];
+    if(!file || saving || !context || context!==currentContext())return;
+    discard();
+    if(!extensions[file.type] || !file.size || file.size>5*1024*1024){
+      status.textContent='Choisis une image JPG, PNG ou WebP de 5 Mo maximum.';
+    }else{
+      draft={file,preview:URL.createObjectURL(file),name:crypto.randomUUID()+'.'+extensions[file.type],uploaded:false};
+      actions.hidden=false;
+      status.textContent='Aperçu de ta nouvelle photo.';
+    }
+    render();
+  };
+  form.querySelector('#adminPhotoCancel').onclick=()=>{
+    discard();
+    status.textContent='';
+    render();
+    choose.focus();
+  };
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(saving || !draft || !context || context!==currentContext())return;
+    const selection=draft, userId=S.session.user.id,workspaceId=S.workspace.id;
+    saving=true;
+    status.textContent='Enregistrement en cours…';
+    render();
+    try{
+      if(!selection.uploaded){
+        const path=userId+'/'+selection.name;
+        const upload=await sb.storage.from('player-avatars').upload(path,selection.file,{contentType:selection.file.type,upsert:true});
+        if(upload.error)throw upload.error;
+        selection.uploaded=true;
+      }
+      if(draft!==selection || context!==currentContext())return;
+      const result=await sb.rpc('save_my_admin_profile_photo',{p_workspace_id:workspaceId,p_filename:selection.name});
+      if(result.error)throw result.error;
+      if(draft!==selection || context!==currentContext())return;
+      S.onboardingStatus={...S.onboardingStatus,avatar_url:result.data};
+      if(S.playerDashboard?.profile)S.playerDashboard.profile.avatar_url=result.data;
+      const linked=S.players.find(p=>p.id===S.myLinkedPlayerId);
+      if(linked)linked.avatar_url=result.data;
+      discard();
+      status.textContent='Ta photo de profil a été enregistrée.';
+      document.dispatchEvent(new CustomEvent('swe:player-profile-updated'));
+    }catch(error){
+      if(draft===selection && context===currentContext())status.textContent='Enregistrement impossible. '+(error.message || 'Réessaie dans un instant.');
+    }finally{
+      if(context===userId+'/'+workspaceId && currentContext()===context){
+        saving=false;
+        render();
+        if(!draft)choose.focus();
+      }
+    }
+  };
+  return render;
+}
+
+let renderAdminProfilePhoto;
 function renderHome(){
+  const photoForm=document.getElementById('adminProfilePhoto');
+  if(photoForm){
+    renderAdminProfilePhoto ??= createAdminPhotoEditor(photoForm);
+    renderAdminProfilePhoto();
+  }
   if(isAdmin()){
     renderHomeNextTournament();
     const center=document.getElementById('homeActionCenter');

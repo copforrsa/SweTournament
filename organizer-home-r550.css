@@ -33,3 +33,9 @@
  #view-home .swe-home-action-center{padding:14px}
  #view-home .swe-home-shortcuts-card [data-go]{min-height:58px}
 }
+
+.admin-profile-photo{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.admin-profile-photo[hidden],.admin-profile-photo [hidden],.admin-photo-preview:empty,#adminPhotoStatus:empty{display:none}
+.admin-photo-preview img{display:block;width:48px;height:48px;border-radius:50%;object-fit:cover}
+.admin-profile-photo .row{gap:6px;flex-wrap:wrap}
+#adminPhotoStatus{font-size:.875rem}

@@ -4,15 +4,22 @@
 let busy=false,checked='',state=null;
 const E=id=>document.getElementById(id);
 const css='swe-identity-v52';
+function managingAsAdmin(){
+ return S.workspace?.role==='admin' && (!S.playerAccountAccess || !E('view-myplayer')?.classList.contains('active'));
+}
 async function inspect(){
  let session;try{session=S?.session}catch(_){return}
  if(!session?.user||busy||document.getElementById('publicView')&&!document.getElementById('publicView').classList.contains('hidden'))return;
+ if(!S.spacesReady)return;
+ if(managingAsAdmin()){if(E('sweIdentity52')){E('sweIdentity52').remove();checked=''}return}
  if(checked===session.user.id)return;
  busy=true;
  try{
   let {data,error}=await sb.rpc('my_player_identity_form_v52');
   if(error){console.warn('Player identity check:',error.message);return}
+  if(S.session?.user?.id!==session.user.id||managingAsAdmin())return;
   if(!data?.exists){const created=await sb.rpc('ensure_my_global_player_profile',{p_display_name:null});if(created.error){console.warn('Player profile:',created.error.message);return}const current=await sb.rpc('my_player_identity_form_v52');if(current.error)return;data=current.data;}
+  if(S.session?.user?.id!==session.user.id||managingAsAdmin())return;
   checked=session.user.id;
   if(data.complete){E('sweIdentity52')?.remove();return}
   state=data;open();
