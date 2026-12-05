@@ -170,3 +170,8 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
  #publicView #registrationGuestChoice button[data-guest-choice="yes"]{--guest-color:#14694e}
  #publicView #registrationGuestChoice button[data-guest-choice="no"]{--guest-color:#205483}
 }
+
+.sp-recent-notes{margin-top:12px;font-size:.76rem}
+.sp-recent-notes ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(55px,1fr));gap:4px;margin:6px 0 0;padding:0;list-style:none}
+.sp-recent-notes li{padding:5px 2px;border-radius:7px;background:#e0f0e8;color:#163f31;text-align:center}
+.sp-recent-notes li b,.sp-recent-notes li small{display:block}.sp-recent-notes li b{font-size:.95rem}.sp-recent-notes li small{font-size:.64rem}

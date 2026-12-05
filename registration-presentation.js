@@ -203,8 +203,9 @@ function mount(ctx){
    if(diff>0)stats.wins++;
    const note=ctx.rateMatch?.(m,pid,team,events)?.rating;
    if(!Number.isFinite(note))continue;
-   if(!scores.has(tour.id))scores.set(tour.id,{total:0,count:0});
+   if(!scores.has(tour.id))scores.set(tour.id,{total:0,count:0,matches:[]});
    const entry=scores.get(tour.id);entry.total+=note;entry.count++;
+   entry.matches.push({id:m.id,order:Number(m.match_order)||0,date:tour.tournament_date||'',tournament:tour.name||'',note});
   }
   for(const tour of tours.filter(t=>t.status==='finished'&&playedTeams.has(t.id))){
    const champion=ctx.standings?.(tour.id)?.[0];
@@ -215,17 +216,24 @@ function mount(ctx){
   const count=rated.reduce((n,t)=>n+scores.get(t.id).count,0),total=rated.reduce((n,t)=>n+scores.get(t.id).total,0);
   const average=count?total/count:null;
   const change=latest&&latest.count<count?Math.round((average-(total-latest.total)/(count-latest.count))*100)/100:null;
-  return {stats,count,average,change,latest};
+  const recent=rated.flatMap(t=>scores.get(t.id).matches.sort((a,b)=>b.order-a.order||String(b.id).localeCompare(String(a.id)))).slice(0,5);
+  return {stats,count,average,change,latest,recent};
  }
  function updatePlayerStats(pid=select?.value,panel=playerPanel,loadedRating=undefined,loadState=ratingState){
   const d=ctx.data();panel.hidden=!pid;if(!pid){panel.replaceChildren();return;}
   const seasons=d.seasons||[],season=seasons.find(x=>x.id===d.tournament.season_id)||seasons.find(x=>x.is_active);
   const current=seasonResults(d,season,pid),stats=current.stats;
   let grades=current,previous=false;
-  if(!current.count&&season){
+  let recent=current.recent;
+  if(recent.length<5&&season){
    const start=season.starts_on||d.tournaments.filter(t=>t.season_id===season.id).map(t=>t.tournament_date).filter(Boolean).sort()[0];
-   const prior=seasons.filter(s=>s.id!==season.id&&s.ends_on&&s.ends_on<=start).sort((a,b)=>b.ends_on.localeCompare(a.ends_on))[0];
-   if(prior){grades=seasonResults(d,prior,pid);previous=grades.count>0;}
+   const past=seasons.filter(s=>s.id!==season.id&&s.ends_on&&s.ends_on<=start).sort((a,b)=>b.ends_on.localeCompare(a.ends_on));
+   for(const prior of past){
+    const results=seasonResults(d,prior,pid);
+    if(!grades.count&&results.count){grades=results;previous=true;}
+    recent=recent.concat(results.recent).slice(0,5);
+    if(recent.length===5)break;
+   }
   }
   const academy=loadedRating!==undefined?loadedRating:(ratingPlayer===pid?ratingResult:null),group=academy?.rating_group_name||d.ratingGroupName||'Groupe de notation';
   const player=d.players.find(p=>p.id===pid),estimate=academy?.rating_is_estimate===true;
@@ -238,8 +246,13 @@ function mount(ctx){
    const valid=value!==null&&value!==undefined&&Number.isFinite(Number(value)),percentage=valid?Math.max(0,Math.min(100,Number(value)/scale*100)):0;
    const matchEvolution=valid&&tone==='sp-match-rating'&&matchChange!==null?'<sup class="sp-rating-change '+(matchChange>0?'up':matchChange<0?'down':'stable')+'" aria-label="Évolution de la Note Match après le dernier tournoi : '+esc(matchChange.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}))+'" title="Moyenne avant et après les notes du dernier tournoi">'+(matchChange>0?'↑ +':matchChange<0?'↓ ':'→ ')+esc(matchChange.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}))+' <small>dernier tournoi</small></sup>':'';
    const latest=tone==='sp-match-rating'?grades.latest:null;
+   const recentList=tone==='sp-match-rating'&&recent.length?'<div class="sp-recent-notes"><strong>'+ (recent.length===1?'Dernier match':recent.length+' derniers matchs')+' · notes sur 10</strong><ol aria-label="Notes du match le plus récent au plus ancien">'+recent.map(r=>{
+    const date=r.date.slice(0,10).split('-').reverse().slice(0,2).join('/');
+    const detail=[r.order?'M'+r.order:'',date].filter(Boolean).join(' · ');
+    return '<li title="'+esc(r.tournament)+'"><b>'+esc(r.note.toLocaleString('fr-FR'))+'</b><small>'+esc(detail)+'</small></li>';
+   }).join('')+'</ol></div>':'';
    const lastLine=latest?'<p>Dernier tournoi · '+esc((latest.total/latest.count).toLocaleString('fr-FR',{maximumFractionDigits:2}))+' / 10 sur '+latest.count+' match'+(latest.count>1?'s':'')+'</p>':'';
-   return '<div class="sp-score-card '+tone+'"><span class="sp-score-label">'+esc(label)+'</span><div class="sp-score-value'+(valid?'':' sp-score-empty')+'">'+(valid?esc(Number(value).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:tone==='sp-match-rating'?2:1}))+matchEvolution+' <small>/ '+scale+'</small>':esc(caption))+'</div><div class="sp-score-track" aria-hidden="true"><i style="width:'+percentage+'%"></i></div><p>'+esc(valid?caption:label==='Note Match'?'Les notes apparaîtront après tes matchs.':'Ta note apparaîtra une fois disponible.')+'</p>'+lastLine+(challenge?'<div class="sp-rating-challenge">'+esc(challenge)+'</div>':'')+'</div>';
+   return '<div class="sp-score-card '+tone+'"><span class="sp-score-label">'+esc(label)+'</span><div class="sp-score-value'+(valid?'':' sp-score-empty')+'">'+(valid?esc(Number(value).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:tone==='sp-match-rating'?2:1}))+matchEvolution+' <small>/ '+scale+'</small>':esc(caption))+'</div><div class="sp-score-track" aria-hidden="true"><i style="width:'+percentage+'%"></i></div><p>'+esc(valid?caption:label==='Note Match'?'Les notes apparaîtront après tes matchs.':'Ta note apparaîtra une fois disponible.')+'</p>'+recentList+lastLine+(challenge?'<div class="sp-rating-challenge">'+esc(challenge)+'</div>':'')+'</div>';
   };
   setHtml(panel,'<div class="sp-player-heading"><div><div class="sp-eyebrow">MON PROFIL JOUEUR</div><h3>'+esc(player?.name||'Mon profil')+'</h3></div><span class="sp-season-tag">'+esc(season?.name||'Aucune saison active')+'</span></div><div class="sp-rating-grid">'+scoreCard(estimate?'Estimation invité':'Note '+group,academyValue,10,academyCaption,'sp-academy','Tu penses qu’ils ont raison ?')+scoreCard('Note Match',grades.average,10,matchCaption,'sp-match-rating','Prouve-le sur le terrain !')+'</div><div class="sp-season-heading">Mes résultats de la saison</div><div class="sp-player-numbers">'+[['Matchs',stats.matches],['Victoires',stats.wins],['Buts',stats.goals],['Passes',stats.assists],['Tournois remportés',stats.tournamentsWon]].map(([label,value])=>'<div><strong>'+value+'</strong><span>'+label+'</span></div>').join('')+'</div>');
  }

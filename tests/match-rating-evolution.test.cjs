@@ -9,7 +9,7 @@ function render(oldScores,newScores,adjust=()=>{}){
  const data={tournament:{id:'current',format:'fast_conquest',status:'draft',registration_open:true,season_id:'s'},tournaments:tours,seasons:[{id:'s',is_active:true}],matches,teams:[],registrations:[],teamPlayers:[],players:[{id:'p',name:'Joueur'}],pitches:[],goals:[],matchAssignments:matches.map(m=>({match_id:m.id,player_id:'p',team_id:'home'}))};
  adjust(data);
  w.SWERegistrationPresentation.mount({data:()=>data,appUrl:'https://app.swetournament.fr/',token:'x',setEntryMode:()=>{},rateMatch:m=>({rating:m.rating})});
- const card=w.document.querySelector('.sp-match-rating'),text=card.textContent,badge=card.querySelector('.sp-rating-change');const result={text,badge:badge?.textContent,classes:badge?.className};w.close();return result;
+ const card=w.document.querySelector('.sp-match-rating'),text=card.textContent,badge=card.querySelector('.sp-rating-change');const result={text,recent:[...card.querySelectorAll('.sp-recent-notes li b')].map(el=>el.textContent),badge:badge?.textContent,classes:badge?.className};w.close();return result;
 }
 test('latest tournament updates weighted seasonal mean independently of match order',()=>{const r=render([4,4],[10]);assert.match(r.text,/6,0/);assert.match(r.badge,/↑ \+2,00/);assert.match(r.classes,/up/)});
 test('lower latest scores show red decrease',()=>{const r=render([8],[4]);assert.match(r.badge,/↓ −?\-?2,00/);assert.match(r.classes,/down/)});
@@ -54,4 +54,17 @@ test('registration and tournament sheets share one scorer even after payment wid
  }
  assert.doesNotMatch(fs.readFileSync(path.join(root,'assets/generated/swe-runtime-r550-part2.js'),'utf8'),/queue\('\/match-rating-rules-v4323/);
  assert.match(app,/rateMatch:\(\.\.\.args\)=>ratingForMatchPlayer\(\.\.\.args\)/);
+});
+
+test('five latest personal grades use tournament dates and match order across seasons',()=>{
+ const r=render([1,2,3],[4,5,6],d=>{
+  for(const m of d.matches)m.match_order=Number(m.id.at(-1))+1;
+  nextSeason(d);
+  d.matches.unshift({id:'today',tournament_id:'current',match_order:1,status:'finished',home_team_id:'home',away_team_id:'away',rating:8});
+  d.matchAssignments.push({match_id:'today',player_id:'p',team_id:'home'});
+ });
+ assert.deepEqual(r.recent,['8','6','5','4','3']);
+ assert.match(r.text,/Moyenne de 1 match noté/);
+ assert.deepEqual(render([],[7]).recent,['7']);
+ assert.deepEqual(render([],[]).recent,[]);
 });
