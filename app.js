@@ -31,7 +31,7 @@ window.addEventListener('error', (e) => {
   console.error('[SWÉ] Erreur JavaScript ou ressource', e.error || e.message || e);
 });
 
-const S={session:null,adminProfile:null,isSuperAdmin:false,superWorkspaces:[],workspace:null,members:[],coorgs:[],coorgCount:0,workspaceFeatures:{max_coorganizers:3,max_coorganizers_cap:100,rankings_enabled:true,league_enabled:true,tournaments_enabled:true,third_half_enabled:false,player_ratings_enabled:false,max_players_cap:35,payments_enabled:true,top_player_enabled:false,match_ratings_enabled:false,team_review_enabled:false},commercialAccess:{subscription_plan:'free',special_access_enabled:false,upgrade_requested_at:null},billingStatus:null,coorgPurchaseConfirming:false,myPermissions:{can_invite_coorganizers:false,can_enter_scores:false,can_add_members:false,can_delete_members:false,can_create_tournaments:false,can_view_players:true,can_generate_teams:false,temporary_admin_until:null},myRatings:[],lastCreatedInvite:null,invites:[],players:[],playerAliases:{},playerParticipations:{},contacts:[],skillReviews:[],skillAggregates:[],teamCodes:[],seasons:[],leagues:[],leaguePlayers:[],activeLeague:null,tournaments:[],activeTour:null,tPlayers:[],teams:[],teamPlayers:[],matchAssignments:[],matches:[],goals:[],teamBalanceScores:[],rankMode:'season',channel:null,goalTeamSelections:{},sportsComplexes:[],sportsPitches:[],publicMode:false,publicToken:null,tournamentCreateOpen:false,seasonAdminOpen:false,editingTournamentId:null,teamCompetitionId:null,lastView:null,coorgQuotaRequest:null,superCoorgQuotaRequests:[],myLinkedPlayerId:null,playerDashboard:null,playerDirectory:[],organizerSettings:null,playerRequests:[],identityLinkRequests:[],platformSettings:{consent_gate_enabled:false},thirdHalfFunds:[],thirdHalfPackages:[],thirdHalfAssignments:[],teamReviewState:null,onboardingStatus:null,memberships:[],organizerAccess:null,playerAccountAccess:false,superPlayerAccountAccess:[]};
+const S={session:null,adminProfile:null,isSuperAdmin:false,superWorkspaces:[],workspace:null,members:[],coorgs:[],coorgCount:0,workspaceFeatures:{max_coorganizers:3,max_coorganizers_cap:100,rankings_enabled:true,league_enabled:true,tournaments_enabled:true,third_half_enabled:false,player_ratings_enabled:false,max_players_cap:35,payments_enabled:true,top_player_enabled:false,match_ratings_enabled:false,team_review_enabled:false},commercialAccess:{subscription_plan:'free',special_access_enabled:false,upgrade_requested_at:null},billingStatus:null,coorgPurchaseConfirming:false,myPermissions:{can_invite_coorganizers:false,can_enter_scores:false,can_add_members:false,can_delete_members:false,can_create_tournaments:false,can_view_players:true,can_generate_teams:false,temporary_admin_until:null},myRatings:[],lastCreatedInvite:null,invites:[],players:[],playerAliases:{},playerParticipations:null,contacts:[],skillReviews:[],skillAggregates:[],teamCodes:[],seasons:[],leagues:[],leaguePlayers:[],activeLeague:null,tournaments:[],activeTour:null,tPlayers:[],teams:[],teamPlayers:[],matchAssignments:[],matches:[],goals:[],teamBalanceScores:[],rankMode:'season',channel:null,goalTeamSelections:{},sportsComplexes:[],sportsPitches:[],publicMode:false,publicToken:null,tournamentCreateOpen:false,seasonAdminOpen:false,editingTournamentId:null,teamCompetitionId:null,lastView:null,coorgQuotaRequest:null,superCoorgQuotaRequests:[],myLinkedPlayerId:null,playerDashboard:null,playerDirectory:[],organizerSettings:null,playerRequests:[],identityLinkRequests:[],platformSettings:{consent_gate_enabled:false},thirdHalfFunds:[],thirdHalfPackages:[],thirdHalfAssignments:[],teamReviewState:null,onboardingStatus:null,memberships:[],organizerAccess:null,playerAccountAccess:false,superPlayerAccountAccess:[]};
 
 function workspaceTournamentPlayerCap(){
   const raw=Number(S.workspaceFeatures?.max_players_cap);
@@ -1722,10 +1722,11 @@ async function loadAll(){
     }
   }
   // Merge historical player identities for all-time tournament participation counts.
-  S.playerParticipations={};
+  S.playerParticipations=null;
   if(isAdmin()||isCoorg()){
     const participationRes=await sb.rpc('get_workspace_player_participation_counts_v1',{p_workspace_id:w});
     if(!participationRes.error&&Array.isArray(participationRes.data)){
+      S.playerParticipations={};
       for(const row of participationRes.data){
         const id=canonicalPlayerId(row.player_id);
         S.playerParticipations[id]=(S.playerParticipations[id]||0)+Number(row.participations||0);
@@ -4044,6 +4045,15 @@ async function syncTournamentSubstitutes(tournamentId){
 }
 function chienBoulLabel(score){return '🐶⚽ Note équipe évaluée par Chien Boul Academy : '+(Number(score||0)*2).toFixed(1)+'/10';}
 
+function guestTeamTournamentLabel(playerId,tournament){
+  if(!tournament||!S.playerParticipations)return '';
+  const played=S.playerParticipations[canonicalPlayerId(playerId)]||0;
+  if(tournament.status==='finished'){
+    return played?played+(played===1?' tournoi joué':' tournois joués'):'';
+  }
+  return played?(played+1)+'e tournoi':'1er tournoi';
+}
+
 function renderTeams(){
   // L'onglet Équipes suit toujours le tournoi actuellement ouvert. Cela évite
   // qu'une PWA restée ouverte affiche les données d'une ancienne compétition.
@@ -4260,8 +4270,9 @@ function renderTeams(){
     if(canFullEdit){
       const sel=document.createElement('select');
       sel.innerHTML='<option value="">Ajouter un joueur inscrit...</option>'+S.players.filter(x=>prs.has(x.id)&&!S.teamPlayers.some(tp=>tp.player_id===x.id)).map(x=>{
-        const first=(x.temporary_league_member&&x.league_origin_id===t.league_id)||x.is_group_member===false;
-        return '<option value="'+x.id+'">'+esc(playerDisplayName(x))+(first?' • 1ère fois':'')+'</option>';
+        const guest=x.is_group_member===false||(x.temporary_league_member&&x.league_origin_id===t.league_id);
+        const participation=guest?guestTeamTournamentLabel(x.id,t):'';
+        return '<option value="'+x.id+'">'+esc(playerDisplayName(x))+(participation?' • '+participation:'')+'</option>';
       }).join('');
       sel.onchange=async()=>{
         if(!sel.value)return;
@@ -4277,8 +4288,9 @@ function renderTeams(){
     teamPlayerIds(team.id).forEach(id=>{
       const pl=p(id);if(!pl)return;
       const r=document.createElement('div');
+      r.dataset.teamPlayerId=pl.id;
       r.className='row small '+(pl.is_group_member===false?'guest-row':'');
-      r.innerHTML=playerAvatarHtml(pl)+'<span style="flex:1">'+esc(playerDisplayName(pl))+(pl.is_group_member===false?' <span class="guest-badge">Guest</span>':'')+'</span>';
+      r.innerHTML=playerAvatarHtml(pl)+'<span data-team-player-label style="flex:1">'+esc(playerDisplayName(pl))+(pl.is_group_member===false?' <span class="guest-badge">Guest</span>':'')+'</span>';
       if(canFullEdit){
         const b=document.createElement('button');b.textContent='×';
         b.onclick=async()=>{const {error}=await sb.from('team_players').delete().eq('team_id',team.id).eq('player_id',id);if(error)return toast(error.message);try{await syncTournamentSubstitutes(t.id)}catch(e){return toast(e.message)}await loadTournament();renderTeams();};
@@ -4295,6 +4307,7 @@ function renderTeams(){
     sub.innerHTML='<div class="swe-substitutes-head"><b>🟠 Remplaçants communs</b><span>Peuvent entrer dans n’importe quelle équipe</span></div><div class="swe-substitutes-list">'+commonSubs.map(pl=>'<span>↪ '+esc(playerDisplayName(pl))+(pl.is_group_member===false?' <em>Guest</em>':'')+'</span>').join('')+'</div>';
     box.appendChild(sub);
   }
+  document.dispatchEvent(new Event('swe:team-rosters-rendered'));
 }
 
 function exportTeamsToPdf(){

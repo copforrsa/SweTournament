@@ -7,8 +7,18 @@ function teamStyleLabel(team,score){
   const n=Number(score||0), choices=n>=4.25?['Dream team','Très complète','Tournée vers l’attaque']:n>=3.7?['Équilibrée','Tournée vers l’attaque','Équipe qui peut surprendre']:n>=3.15?['Équilibrée','Défensive','Équipe qui peut surprendre']:['Défensive','À surveiller','Équipe qui peut surprendre'];
   return choices[hash32(team?.name)%choices.length];
 }
-function playerAcademyComment(pl){
-  if(pl?.is_group_member===false){const a=['Guest à jauger — joueur à surveiller.','Profil encore mystérieux : méfiance sur le terrain.','Guest à évaluer : possible bonne surprise.'];return '🐶 Chien Boul Academy : '+a[hash32(pl?.name)%a.length];}
+function playerAcademyComment(pl,tournament){
+  if(pl?.is_group_member===false){
+    const participation=guestTeamTournamentLabel(pl.id,tournament);
+    const grade=window.SWE_PLAYER_PROGRESS_4462?.academyGrade?.(pl.id)??playerSkillReviewSummary(pl).avg;
+    let assessment='';
+    if(grade!=null){
+      assessment=grade>=4?'Très bon niveau':grade>=3.5?'Bon niveau':'Évalué par le groupe';
+    }else if(participation==='1er tournoi'){
+      assessment='À découvrir sur le terrain';
+    }
+    return '🐶 Chien Boul Academy : '+([participation,assessment].filter(Boolean).join(' · ')||'Invité')+'.';
+  }
   let r=null;try{const a=typeof playerSkillAggregate==='function'?playerSkillAggregate(pl.id):null;r=a&&Number(a.voter_count)>0?Number(a.avg_rating):null}catch(_){r=null}
   const choices=r==null?['Encore à jauger sur le terrain.','Profil à confirmer en match.','Peut surprendre selon le contexte.']:r>=4.2?['Très fiable dans son registre.','Peut faire basculer un match.','Référence à surveiller.']:r>=3.5?['Profil équilibré, à suivre.','Apporte de la stabilité.','Peut faire la différence.']:['Évolution à suivre.','Peut surprendre dans un bon jour.','Profil encore irrégulier.'];
   return '🐶 Chien Boul Academy : '+choices[hash32((pl?.name||'')+String(r))%choices.length];
@@ -24,18 +34,26 @@ function enhanceTeams(){
     const mention=card.querySelector('.team-mention');
     if(guests>2){if(badge)badge.textContent='🐶⚽ Note équipe évaluée par Chien Boul Academy : ??';if(mention)mention.textContent='Trop de Guests pour une note fiable';}
     else if(mention)mention.textContent=teamStyleLabel(team,score?.team_score);
-    const members=(S.teamPlayers||[]).filter(tp=>String(tp.team_id)===String(team.id)).map(tp=>(S.players||[]).find(p=>String(p.id)===String(tp.player_id))).filter(Boolean);
-    members.forEach(pl=>{
-      const candidates=[...card.querySelectorAll('.player, .team-player, li, .row')];
-      const row=candidates.find(el=>el.textContent?.includes(pl.name)&&!el.querySelector('.chien-player-comment'));
-      if(row){const c=document.createElement('div');c.className='chien-player-comment';c.style.cssText='font-size:11px;color:#64748b;margin-top:3px;line-height:1.35';c.textContent=playerAcademyComment(pl);const holder=row.querySelector('span:first-child,div:first-child')||row;holder.appendChild(c);}
+    card.querySelectorAll('[data-team-player-id]').forEach(row=>{
+      const player=p(row.dataset.teamPlayerId);
+      const label=row.querySelector('[data-team-player-label]');
+      if(!player||!label)return;
+      let comment=label.querySelector('.chien-player-comment');
+      if(!comment){
+        comment=document.createElement('div');
+        comment.className='chien-player-comment';
+        comment.style.cssText='font-size:11px;color:#64748b;margin-top:3px;line-height:1.35';
+        label.appendChild(comment);
+      }
+      const text=playerAcademyComment(player,currentTour());
+      if(comment.textContent!==text)comment.textContent=text;
     });
   });
 }
 function printTeamsNoPopup(){
   const t=typeof currentTour==='function'?currentTour():null;if(!t||typeof S==='undefined')return typeof toast==='function'&&toast('Choisis d’abord un tournoi.');
   if(!(S.teams||[]).length)return toast('Aucune équipe à exporter.');
-  const sections=(S.teams||[]).map(team=>{const bg=typeof sweTeamColor==='function'?sweTeamColor(team):(team.color||'#64748b');const fg=typeof sweTeamTextColor==='function'?sweTeamTextColor(bg):'#fff';const guests=teamGuestCount(team);const score=(S.teamBalanceScores||[]).find(x=>String(x.team_id)===String(team.id));const note=guests>2?'??':(score?(Number(score.team_score||0)*2).toFixed(1)+'/10':'—');const label=guests>2?'Trop de Guests pour une note fiable':teamStyleLabel(team,score?.team_score);const members=(S.teamPlayers||[]).filter(tp=>String(tp.team_id)===String(team.id)).map(tp=>(S.players||[]).find(p=>String(p.id)===String(tp.player_id))).filter(Boolean);return '<section class="team"><header style="background:'+esc32(bg)+';color:'+esc32(fg)+'"><strong>'+esc32(team.name)+'</strong><span>'+esc32(typeof sweTeamColorLabel==='function'?sweTeamColorLabel(team):'')+'</span></header><div class="academy">🐶⚽ Note équipe évaluée par Chien Boul Academy : '+note+' • '+esc32(label)+'</div><ol>'+members.map(pl=>'<li><b>'+esc32(pl.name)+'</b>'+(pl.is_group_member===false?' <small>Guest</small>':'')+'<div class="comment">'+esc32(playerAcademyComment(pl))+'</div></li>').join('')+'</ol></section>'}).join('');
+  const sections=(S.teams||[]).map(team=>{const bg=typeof sweTeamColor==='function'?sweTeamColor(team):(team.color||'#64748b');const fg=typeof sweTeamTextColor==='function'?sweTeamTextColor(bg):'#fff';const guests=teamGuestCount(team);const score=(S.teamBalanceScores||[]).find(x=>String(x.team_id)===String(team.id));const note=guests>2?'??':(score?(Number(score.team_score||0)*2).toFixed(1)+'/10':'—');const label=guests>2?'Trop de Guests pour une note fiable':teamStyleLabel(team,score?.team_score);const members=(S.teamPlayers||[]).filter(tp=>String(tp.team_id)===String(team.id)).map(tp=>(S.players||[]).find(p=>String(p.id)===String(tp.player_id))).filter(Boolean);return '<section class="team"><header style="background:'+esc32(bg)+';color:'+esc32(fg)+'"><strong>'+esc32(team.name)+'</strong><span>'+esc32(typeof sweTeamColorLabel==='function'?sweTeamColorLabel(team):'')+'</span></header><div class="academy">🐶⚽ Note équipe évaluée par Chien Boul Academy : '+note+' • '+esc32(label)+'</div><ol>'+members.map(pl=>'<li><b>'+esc32(pl.name)+'</b>'+(pl.is_group_member===false?' <small>Guest</small>':'')+'<div class="comment">'+esc32(playerAcademyComment(pl,t))+'</div></li>').join('')+'</ol></section>'}).join('');
   let subs=[];try{subs=typeof tournamentCommonSubstitutes==='function'?tournamentCommonSubstitutes():[]}catch(_){}
   const html='<!doctype html><html><head><meta charset="utf-8"><title>Équipes SWÉ</title><style>@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17251f}h1{font-size:24px;margin:0 0 5px}.meta{color:#68756f;margin-bottom:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.team{border:1px solid #dbe3df;border-radius:12px;overflow:hidden;break-inside:avoid}.team header{padding:11px 13px;display:flex;justify-content:space-between;gap:10px}.academy{padding:8px 12px;background:#fff8df;font-size:12px;font-weight:700}.team ol{margin:9px 0 12px;padding-left:34px}.team li{padding:4px 0}.comment{font-size:10px;color:#66756e;margin-top:2px}.subs{margin-top:13px;border:2px dashed #f59e0b;border-radius:12px;padding:10px}.subs span{display:inline-block;margin:3px;padding:5px 8px;border:1px solid #f6c65b;border-radius:999px}</style></head><body><h1>⚽ SWÉ TOURNAMENT — Équipes</h1><div class="meta">'+esc32(t.name||'')+' • '+esc32(t.tournament_date||'')+'</div><div class="grid">'+sections+'</div>'+(subs.length?'<div class="subs"><b>🟠 Remplaçants communs</b><div>'+subs.map(p=>'<span>'+esc32(p.name)+'</span>').join('')+'</div></div>':'')+'</body></html>';
   const old=document.getElementById('swePrintFrame');old?.remove();const iframe=document.createElement('iframe');iframe.id='swePrintFrame';iframe.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';document.body.appendChild(iframe);const d=iframe.contentDocument;d.open();d.write(html);d.close();setTimeout(()=>{try{iframe.contentWindow.focus();iframe.contentWindow.print()}catch(e){toast('Impossible d’ouvrir l’impression PDF.')}setTimeout(()=>iframe.remove(),3000)},300);
@@ -58,6 +76,8 @@ function ensurePlayerProfileDetails(){
 }
 function fixOpenButtons(){document.querySelectorAll('#sweTournamentLinksCard a.button').forEach(a=>{a.style.cssText='display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px;background:#fff;color:#17251f;font-weight:800;min-height:42px'});}
 function forceVersion(){window.SWEApplyBuild?.();}
+document.addEventListener('swe:team-rosters-rendered',enhanceTeams);
+document.addEventListener('swe:academy-grades-ready',enhanceTeams);
 let busy=false;function tick(){if(busy)return;busy=true;requestAnimationFrame(()=>{busy=false;forceVersion();enhanceTeams();bindPdf();ensureLateAdminAdd();ensurePlayerProfileDetails();fixOpenButtons()})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick,{once:true});else tick();document.addEventListener('swe:rendered',tick);
 })();

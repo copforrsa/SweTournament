@@ -5,6 +5,12 @@ if(window.SWE_PLAYER_PROGRESS_4462)return;
 const E=id=>document.getElementById(id),num=v=>Number(v).toLocaleString('fr-FR',{maximumFractionDigits:2});
 const state=()=>typeof S==='undefined'?null:S,client=()=>typeof sb==='undefined'?null:sb;
 let info=null,key='',loadedAt=0,busy=false,filter='all';
+function academyGrade(playerId){
+ const s=state();
+ if(!info||!s?.workspace?.id||key!==s.workspace.id+':'+(s.session?.user?.id||''))return null;
+ const grade=(info.players||[]).find(row=>String(row.player_id)===String(playerId))?.rating?.academy_rating;
+ return grade==null?null:Number(grade);
+}
 function textRating(r){
  if(r?.academy_rating==null)return 'Pas encore noté';
  return num(Number(r.academy_rating)*2)+'/10 · Évaluation du groupe';
@@ -45,7 +51,7 @@ async function load(force=false){
  if(next!==key){key=next;info=null;filter='all';loadedAt=0;E('swePlayerRelations4462')?.remove()}
  if(!force&&info&&Date.now()-loadedAt<60000){apply();return}
  busy=true;apply();
- try{const r=await c.rpc('get_workspace_player_progress_v4462',{p_workspace_id:s.workspace.id});if(r.error)throw r.error;if(next!==state()?.workspace?.id+':'+(state()?.session?.user?.id||''))return;info=r.data;loadedAt=Date.now();}
+ try{const r=await c.rpc('get_workspace_player_progress_v4462',{p_workspace_id:s.workspace.id});if(r.error)throw r.error;if(next!==state()?.workspace?.id+':'+(state()?.session?.user?.id||''))return;info=r.data;loadedAt=Date.now();document.dispatchEvent(new Event('swe:academy-grades-ready'));}
  catch(e){const p=E('swePlayerRelations4462')?.querySelector('p');if(p)p.textContent='Historique indisponible. Rouvre Joueurs / Notes pour réessayer.';}
  finally{busy=false;if(info)apply()}
 }
@@ -54,5 +60,5 @@ const original=window.renderPlayers;
 if(typeof original==='function')window.renderPlayers=function(...args){const result=original.apply(this,args);apply();return result};
 document.addEventListener('swe:rendered',()=>load());
 document.addEventListener('click',e=>{if(e.target.closest?.('[data-view="players"]'))load(true)});
-window.SWE_PLAYER_PROGRESS_4462={apply,load,textRating};load();
+window.SWE_PLAYER_PROGRESS_4462={apply,load,textRating,academyGrade};load();
 })();

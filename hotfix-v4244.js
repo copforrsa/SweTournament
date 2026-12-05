@@ -45,7 +45,7 @@ async function boot(){
  queue('/navigation-ranking-r9.js?v=4405','navigation-ranking-r12');
  queue('/ranking-premium-visuals-v4405.js?v=4405','ranking-premium-visuals-v4405');
  queue('/substitute-fair-play-rules-v4406.js?v=4406','substitute-fair-play-rules-v4406');
- queue('/player-rating-progress-v4462.js?v=academy-grade','player-rating-progress-v4462');
+ queue('/player-rating-progress-v4462.js?v=guest-academy-history','player-rating-progress-v4462');
  queue('/players-directory-nav-v4477.js?v=5090-player-readability','players-directory-nav-v4477');
  await Promise.all(pending);
  applyBuild();setTimeout(applyBuild,250);setTimeout(applyBuild,1200);
