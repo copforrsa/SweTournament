@@ -75,8 +75,8 @@
       const randomSlots=Math.min(rejected.length,Math.max(0,group.teamSize-group.confirmed.length));
       return '<div class="player" style="margin-top:8px"><b>'+esc(group.name)+'</b> '+badge(complete?'✅ Équipe confirmée':'👥 Équipe en préparation · '+group.confirmed.length+'/'+group.teamSize,complete?'background:#ecfdf5;border-color:#86efac;color:#166534':'background:#eff6ff;border-color:#93c5fd;color:#1d4ed8')+
         '<div class="muted" style="margin-top:5px">Composition</div><div style="margin-top:6px">'+
-        group.confirmed.map(name=>badge('✅ '+esc(name)+' · confirmé','background:#ecfdf5;border-color:#86efac;color:#166534')).join('')+
-        pending.map(item=>badge('⏳ '+esc(item.name)+' · en attente')).join('')+
+        group.confirmed.map(item=>badge('✅ '+esc(item.name)+' · confirmé'+item.payment,'background:#ecfdf5;border-color:#86efac;color:#166534')).join('')+
+        pending.map(item=>badge('⏳ '+esc(item.name)+' · en attente'+item.payment)).join('')+
         rejected.map((item,index)=>badge('❌ '+esc(item.name)+' · a refusé','background:#fef2f2;border-color:#fecaca;color:#991b1b')+(index<randomSlots?badge('🎲 Joueur aléatoire attribué au tirage','background:#f5f3ff;border-color:#c4b5fd;color:#5b21b6'):'' )).join('')+
         '</div></div>';
     }).join('');
@@ -94,13 +94,15 @@
     (snapshot.teamPlayers||[]).forEach(row=>{const list=rosterByTeam.get(String(row.team_id))||[];list.push(String(row.player_id));rosterByTeam.set(String(row.team_id),list);});
     const invitationsByTeam=new Map();
     (snapshot.teamInvitations||[]).filter(row=>String(row.tournament_id)===String(tournamentId)).forEach(row=>{const list=invitationsByTeam.get(String(row.team_id))||[];list.push(row);invitationsByTeam.set(String(row.team_id),list);});
+    const registrations=new Map((snapshot.registrations||[]).filter(r=>r.tournament_id===tournamentId&&r.present).map(r=>[String(r.player_id),r]));
+    const payment=(id,team)=>snapshot.paymentBadge?.(registrations.get(String(id)),team)||'';
     groups=(snapshot.teams||[]).filter(team=>String(team.tournament_id)===String(tournamentId)).map(team=>{
       const direct=rosterByTeam.get(String(team.id))||[];
       const invitations=invitationsByTeam.get(String(team.id))||[];
       const confirmedIds=new Set(direct);
       if(!direct.length)invitations.filter(item=>item.status==='accepted').forEach(item=>confirmedIds.add(String(item.player_id)));
       const creatorName=players.get(String(team.created_by_player_id))?.name||'';
-      return {id:String(team.id),name:team.name||'Équipe',creatorName,teamSize,confirmed:[...confirmedIds].map(id=>players.get(id)?.name||'Joueur'),invitations:invitations.filter(item=>item.status!=='accepted').map(item=>({id:String(item.id||item.player_id),name:players.get(String(item.player_id))?.name||'Joueur',status:item.status||'pending'}))};
+      return {id:String(team.id),name:team.name||'Équipe',creatorName,teamSize,confirmed:[...confirmedIds].map(id=>({name:players.get(id)?.name||'Joueur',payment:payment(id,team)})),invitations:invitations.filter(item=>item.status!=='accepted').map(item=>({id:String(item.id||item.player_id),name:players.get(String(item.player_id))?.name||'Joueur',status:item.status||'pending',payment:payment(item.player_id,team)}))};
     });
     renderPanel();
   }

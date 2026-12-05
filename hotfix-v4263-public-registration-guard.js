@@ -28,11 +28,10 @@ async function verifyTournament(t){
   if(!t||!client||!state?.workspace?.public_token)return {ok:false,reason:'contexte indisponible'};
   const token=String(state.workspace.public_token);
   try{
-    const snap=await client.rpc('get_public_workspace_snapshot_v2',{p_token:token});
-    if(snap.error||!snap.data)return {ok:false,reason:snap.error?.message||'snapshot public indisponible'};
-    const rows=Array.isArray(snap.data.tournaments)?snap.data.tournaments:[];
-    const visible=rows.some(x=>String(x.id)===String(t.id));
-    if(!visible)return {ok:false,reason:'tournoi absent du snapshot public'};
+    const check=await client.rpc('public_tournament_registration_state',{p_token:token,p_tournament_id:t.id});
+    if(check.error)return {ok:false,reason:check.error.message};
+    const row=Array.isArray(check.data)?check.data[0]:check.data;
+    if(String(row?.tournament_id)!==String(t.id))return {ok:false,reason:'tournoi inaccessible via le lien public'};
     if(t.short_code){
       const r=await client.rpc('resolve_public_tournament_short_link',{p_code:String(t.short_code).toUpperCase()});
       if(r.error||String(r.data?.tournament_id||'')!==String(t.id)||String(r.data?.public_token||'')!==token){

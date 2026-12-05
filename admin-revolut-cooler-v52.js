@@ -3,7 +3,7 @@ const E=id=>document.getElementById(id);
 const fmt=n=>(Number(n||0)/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 async function load(force=false){
  let s;try{s=S}catch(_){return}const root=E('view-cooler');
- if(!root||s?.workspace?.role!=='admin'||!s?.workspace?.id||s.publicMode)return;
+ if(!root?.classList.contains('active')||s?.workspace?.role!=='admin'||!s?.workspace?.id||s.publicMode)return;
  if(loading||(!force&&when>Date.now()-20000&&workspace===s.workspace.id))return;
  loading=true;
  try{
@@ -37,5 +37,5 @@ async function load(force=false){
   select.onchange=refresh;await refresh();
  }catch(e){console.warn('Revolut cooler admin',e)}finally{loading=false}
 }
-document.addEventListener('swe:rendered',()=>load());window.addEventListener('pageshow',()=>load(true));setInterval(()=>{if(document.visibilityState==='visible')load()},30000);
+document.addEventListener('swe:page-view',()=>load());document.addEventListener('swe:rendered',()=>load());window.addEventListener('pageshow',()=>load(true));setInterval(()=>{if(document.visibilityState==='visible')load()},30000);
 })();

@@ -29,7 +29,7 @@ test('confirmed teammates remain visible and new registrations join an open draf
       {id:'another',name:'Rouges',tournament_id:'noel'}],
     teamPlayers:[{player_id:'captain',team_id:'team'},{player_id:'flo',team_id:'team'},{player_id:'other',team_id:'another'}],
     teamInvitations:[{tournament_id:'noel',player_id:'invited',team_id:'team',status:'pending'}],
-    token:'demo',sb:{rpc},supabase:{createClient:()=>({rpc})},esc:String,addGuestLevelField:()=>{},requestAnimationFrame:()=>{}
+    token:'demo',sb:{rpc},supabase:{createClient:()=>({rpc})},esc:String,publicRegistrationPaidBadge:()=>'',addGuestLevelField:()=>{},requestAnimationFrame:()=>{}
   });
   w.bootState = {refresh:async()=>w.redraw()};
   w.eval(consent);

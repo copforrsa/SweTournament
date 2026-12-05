@@ -7,12 +7,13 @@ function setup(){
  const box={className:'hidden',style:{},innerHTML:'',isConnected:true},select={value:'alice'},buttons=new Map();
  const context=vm.createContext({
   $:selector=>selector==='#publicPaymentBox'?box:selector==='#publicPlayerSelect'?select:buttons.get(selector)||buttons.set(selector,{}).get(selector),
-  publicPaymentCache:{playerId:null,status:null,html:null},publicPaymentSeq:0,publicPaymentLoadingFor:null,
+  bootState:{}, publicPaymentCache:{playerId:null,status:null,html:null},publicPaymentSeq:0,publicPaymentLoadingFor:null,
   registrations:[{tournament_id:'tour',player_id:'alice',present:true},{tournament_id:'tour',player_id:'bob',present:true}],
   regTour:{id:'tour',status:'draft',entry_fee_cents:900},token:'public-token',
   sb:{rpc:async name=>({data:name.endsWith('choice_status')?{}:{available:true,entry_fee_cents:900,total_cents:950,payment_status:'unpaid'}})},
   Number,Date,URL,location:{href:'https://example.invalid/'},toast:()=>{}
  });
+ box.querySelector=context.$;
  vm.runInContext(code,context);
  return {box,select,context,render:()=>context.renderPublicPaymentBox()};
 }
@@ -60,4 +61,19 @@ test('legacy modules leave app-owned payment markup untouched',async()=>{
 
 test('missing onsite price does not suppress checkout or invent a price',async()=>{
  const p=setup();await p.render();assert.match(p.box.innerHTML,/id="publicPayEntry"/);assert.match(p.box.innerHTML,/Tarif à confirmer/);
+});
+
+test('the team payment panel uses its captain even when another solo player is selected',async()=>{
+ const p=setup(),calls=[];
+ p.context.bootState.teamPayer='bob';
+ const soloLookup=p.context.$;
+ p.context.$=selector=>selector==='#publicCaptainPaymentBox'?p.box:soloLookup(selector);
+ p.context.sb.rpc=async(name,args)=>{
+   calls.push([name,args.p_player_id]);
+   return {data:name.endsWith('choice_status')?{available:true,manual_paid_at:'2026-12-05'}:{available:true,entry_fee_cents:800}};
+ };
+ await p.render();
+ assert.deepEqual(calls.map(call=>call[1]),['bob','bob']);
+ assert.match(p.box.innerHTML,/payée sur place/);
+ assert.equal(p.select.value,'alice');
 });

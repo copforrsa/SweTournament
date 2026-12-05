@@ -2,7 +2,7 @@
 const E=id=>document.getElementById(id);let waiting=false,stamp=0;
 async function render(){
  let s;try{s=S}catch(_){return}
- const view=E('view-myplayer');if(!view||!s?.session||waiting||Date.now()-stamp<15000)return;
+ const view=E('view-myplayer');if(!view?.classList.contains('active')||!s?.session||waiting||Date.now()-stamp<15000)return;
  waiting=true;
  try{
  const {data,error}=await sb.rpc('my_player_identity_form_v52');

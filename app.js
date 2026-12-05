@@ -6059,7 +6059,7 @@ async function loadPublicPage(token,bootState){
     regTour=openTours.find(modeMatches)||null;
   }
   function publishPublicCompositionContext(){
-    window.__swePublicCompositionContext={token,tournament:regTour,tournaments,teams,teamPlayers,teamInvitations,players,registrations};
+    window.__swePublicCompositionContext={token,tournament:regTour,tournaments,teams,teamPlayers,teamInvitations,players,registrations,paymentBadge:publicRegistrationPaidBadge};
     document.dispatchEvent(new Event('swe:public-composition-ready'));
   }
   publishPublicCompositionContext();
@@ -6183,10 +6183,10 @@ async function loadPublicPage(token,bootState){
                 const guest=guestText(regMap.get(tp.player_id));
                 const reg=regMap.get(tp.player_id);
                 const when=publicRegistrationDateTime(reg?.registered_at||reg?.created_at);
-                return '<div style="margin-top:7px">✅ '+esc(pl?.name||'Joueur')+(guest?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(when?'<div class="muted" style="margin:2px 0 0 22px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</div>';
+                return '<div style="margin-top:7px">✅ '+esc(pl?.name||'Joueur')+publicRegistrationPaidBadge(reg,team)+(guest?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(when?'<div class="muted" style="margin:2px 0 0 22px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</div>';
               }).join('')+pendingRows.map(inv=>{
                 const pl=pmap.get(inv.player_id);
-                return '<div style="margin-top:4px">⏳ '+esc(pl?.name||'Joueur')+' <span class="muted">• en attente d’accord</span></div>';
+                return '<div style="margin-top:4px">⏳ '+esc(pl?.name||'Joueur')+publicRegistrationPaidBadge(regMap.get(inv.player_id),team)+' <span class="muted">• en attente d’accord</span></div>';
               }).join('')
             : '<div class="muted" style="margin-top:5px">Aucun joueur</div>';
           return '<div class="player" style="margin-top:8px"><div class="row">'+
@@ -6224,13 +6224,14 @@ async function loadPublicPage(token,bootState){
   }
 
   function publicRegistrationPaidBadge(row,team){
-    const teamOnsite=team?.is_preformed && !row.payment_preference && !row.manual_paid_at;
-    if(teamOnsite || row.payment_preference==='onsite'){
+    if(!row || row.registration_status==='cancelled')return '';
+    if(row.online_paid)return ' <span class="guest-badge" style="background:#dcfce7;color:#166534">✓ Payé en ligne</span>';
+    if(row.payment_preference==='onsite'){
       const status=row.manual_paid_at?'Paiement sur place encaissé':'Mode choisi : paiement sur place. Encaissement en attente.';
-      return ' <span class="guest-badge" style="background:#fde047;color:#422006" title="'+status+'" aria-label="'+status+'">Paye SP</span>';
+      return ' <span class="guest-badge" style="background:#fde047;color:#422006" title="'+status+'" aria-label="'+status+'">Payé SP</span>';
     }
     if(!row.manual_paid_at){
-      if(row.payment_preference!=='online')return '';
+      if(row.payment_preference!=='online')return team?.is_preformed && Number(regTour.entry_fee_cents)>0?' <span class="guest-badge">Paiement à choisir</span>':'';
       return ' <span class="guest-badge" style="background:#e5e7eb;color:#4b5563" title="Paiement en ligne en attente de validation par l’admin" aria-label="Paiement en ligne en attente de validation par l’admin">Payé</span>';
     }
     return ' <span class="guest-badge" style="background:#dcfce7;color:#166534">✓ Payé</span>';
@@ -6671,6 +6672,20 @@ const contributionLabels={cooler:'Une glacière',ice:'Des glaçons',beers_3:'3 b
     let publicPaymentSeq=0;
     let publicPaymentCache={playerId:null,status:null,html:null,bg:null,border:null,hidden:false};
     let publicPaymentLoadingFor=null;
+    bootState.openCaptainPayment=async pid=>{
+      if(bootState.teamPayer!==pid){++publicPaymentSeq;publicPaymentLoadingFor=null;publicPaymentCache={playerId:null,status:null,html:null,hidden:false};}
+      bootState.teamPayer=pid;
+      await renderPublicPaymentBox();
+    };
+    bootState.resetCaptainPayment=()=>{
+      if(!bootState.teamPayer)return;
+      bootState.teamPayer=null;
+      ++publicPaymentSeq;
+      publicPaymentLoadingFor=null;
+      publicPaymentCache={playerId:null,status:null,html:null,hidden:false};
+      const box=$('#publicCaptainPaymentBox');if(box){box.replaceChildren();box.className='hidden';}
+      if($('#publicPlayerSelect')?.value)renderPublicPaymentBox();
+    };
     let publicStripeConfirmLastAt=0;
     let publicStripeConfirmRunning=false;
     async function confirmPublicStripePayment(pid,sessionId=null,force=false){
@@ -6705,12 +6720,13 @@ const contributionLabels={cooler:'Une glacière',ice:'Des glaçons',beers_3:'3 b
       if(box.innerHTML)box.innerHTML='';
     }
     async function renderPublicPaymentBox(options={}){
-      const box=$('#publicPaymentBox');
+      const captain=bootState.teamPayer;
+      const box=$(captain?'#publicCaptainPaymentBox':'#publicPaymentBox');
       if(!box)return;
-      const pid=$('#publicPlayerSelect')?.value;
+      const pid=captain||$('#publicPlayerSelect')?.value;
       if(!pid||regTour.status==='finished'){++publicPaymentSeq;publicPaymentLoadingFor=null;publicPaymentCache={playerId:null,status:null,html:null,bg:null,border:null};box.className='hidden';box.innerHTML='';return;}
       const reg=registrations.find(r=>r.tournament_id===regTour.id&&String(r.player_id)===String(pid)&&r.present);
-      if(!reg){
+      if(!reg && !captain){
         ++publicPaymentSeq;publicPaymentLoadingFor=null;
         publicPaymentCache={playerId:null,status:null,html:null,bg:null,border:null};box.className='hidden';box.innerHTML='';return;
       }
@@ -6729,8 +6745,8 @@ const contributionLabels={cooler:'Une glacière',ice:'Des glaçons',beers_3:'3 b
           sb.rpc('public_tournament_payment_status',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid}),
           sb.rpc('public_tournament_payment_choice_status',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid})
         ]);
-        if(seq!==publicPaymentSeq||$('#publicPlayerSelect')?.value!==pid||!box.isConnected)return;
-        if(error||choiceError){
+        if(seq!==publicPaymentSeq||(bootState.teamPayer||$('#publicPlayerSelect')?.value)!==pid||!box.isConnected)return;
+        if(error||choiceError||choiceData?.available===false && choiceData.reason==='not_registered'){
           if(samePlayer&&publicPaymentCache.hidden)return;
           publicPaymentCache={playerId:null,status:null,html:null,bg:null,border:null,hidden:false};
           applyPublicPaymentView(box,'<b>💳 Paiement de la participation</b><div class="muted" style="margin-top:5px">Statut indisponible pour le moment.</div>','#f8fbff','1px solid #cbdcf5');return;
@@ -6743,13 +6759,13 @@ const contributionLabels={cooler:'Une glacière',ice:'Des glaçons',beers_3:'3 b
         const formula=extra?'Ta place + '+publicMoney(extra)+' de participation à la glacière':'Tournoi uniquement';
         const recap='<p><b>'+formula+' · '+publicMoney(fee+extra)+'</b></p>'+(method?'<p>Mode choisi : <strong>'+method+'</strong></p>':'');
         const direct=regTour.admin_payment_link_enabled && regTour.admin_payment_provider==='Revolut';
-        if(direct && (choiceData?.manual_paid_at || st.payment_status==='paid')){
+        if(direct && (choiceData?.manual_paid_at || st.payment_status==='paid' || reg?.online_paid)){
           const html='<strong>✅ Paiement confirmé</strong>'+recap;
           publicPaymentCache={playerId:pid,status:st,html,bg:'#eef8f2',border:'1px solid #b7dfc4'};
           applyPublicPaymentView(box,html,publicPaymentCache.bg,publicPaymentCache.border);
           return;
         }
-        if(st.reason==='waitlist'){
+        if(st.reason==='waitlist'||reg?.registration_status==='waitlist'||(captain && reg?.is_substitute)){
           const html='<b>🟠 Paiement en attente de confirmation</b><div class="muted" style="margin-top:5px;line-height:1.6">Tu es actuellement remplaçant. Le paiement sera proposé automatiquement lorsqu’une place confirmée se libérera.</div>';
           publicPaymentCache={playerId:pid,status:st,html,bg:'#fff8e8',border:'1px solid #f2d18a'};applyPublicPaymentView(box,html,publicPaymentCache.bg,publicPaymentCache.border);
           return;
@@ -6760,13 +6776,22 @@ const contributionLabels={cooler:'Une glacière',ice:'Des glaçons',beers_3:'3 b
  const html=(saved?'<div><strong>✅ Inscription enregistrée</strong>'+recap+'<p><b>'+(preference==='online'?'⏳ Paiement en attente de validation':'Paiement à régler sur place')+'</b></p>'+(preference==='online'?'<p>Si tu as déjà payé, attends la validation de l’organisateur.</p>':'')+'</div><details><summary>Revoir mes options de paiement</summary>':'')+'<div style="padding:6px"><h3 style="margin:0 0 8px">💳 Règle ta participation</h3><p style="margin:0 0 14px">Tournoi : <b>'+publicMoney(fee)+'</b></p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+[0,300,500,1000].map((n,i)=>(i===1?'<h4 style="grid-column:1/-1;margin:8px 0 0">🧊 Glacière de la 3e mi-temps (facultatif)</h4>':'')+'<button type="button" data-swe-extra="'+n+'" aria-pressed="'+(n===extra)+'" style="'+(i===0?'grid-column:1/-1;':'')+'min-height:84px;border:2px solid '+(n===extra?'#16734e':'#cbd5e1')+';border-radius:12px;background:'+['#e7f6ee','#e3f2ff','#fff0d6','#eee5ff'][i]+';color:'+['#16634b','#185a99','#985a0a','#6741a5'][i]+';padding:10px;text-align:center"><strong style="display:block;font-size:1.3rem">'+publicMoney(fee+n)+'</strong><span style="font-size:.8rem">'+(n?'Ta place + '+publicMoney(n)+' de participation à la glacière':'⚽ Tournoi uniquement')+'</span></button>').join('')+'</div><div style="margin:16px 0;display:flex;justify-content:space-between;align-items:center"><b>Total à régler</b><strong id="sweRevolutTotal" style="font-size:1.5rem">'+publicMoney(fee+extra)+'</strong></div><button type="button" id="sweRevolutPay" data-amount="'+(fee+extra)+'" aria-pressed="'+(preference==='online')+'" style="display:block;width:100%;background:#126b4c;color:white;border-radius:12px;padding:14px;text-align:center;text-decoration:none;font-weight:800">Payer en ligne</button><button type="button" id="sweRevolutOnsite" aria-pressed="'+(preference==='onsite')+'" style="display:flex;justify-content:center;align-items:center;text-align:center;width:100%;margin-top:10px;padding:12px;border:1px solid #94a3b8;border-radius:12px;background:white;color:#142b25;font-weight:700">🏟️ Payer sur place</button><p id="sweRevolutFeedback" class="muted" style="margin-top:10px">'+(choiceData?.payment_preference==='online'?'Paiement en attente de validation par l’organisateur.':'Ton inscription sera enregistrée avant l’ouverture du paiement.')+'</p></div>'+(saved?'</details>':'');
  publicPaymentCache={playerId:pid,status:st,html,bg:'#f8fbff',border:'1px solid #cbdcf5'};
  applyPublicPaymentView(box,html,publicPaymentCache.bg,publicPaymentCache.border);
- box.querySelectorAll('[data-swe-extra]').forEach(btn=>btn.onclick=()=>{const n=Number(btn.dataset.sweExtra),total=fee+n;box.querySelectorAll('[data-swe-extra]').forEach(x=>{const selected=x===btn;x.setAttribute('aria-pressed',String(selected));x.style.borderColor=selected?'#16734e':'#cbd5e1';x.style.boxShadow=selected?'0 0 0 2px #16734e':'none';});$('#sweRevolutTotal').textContent=publicMoney(total);const link=$('#sweRevolutPay');link.dataset.amount=String(total);});
- $('#sweRevolutPay').onclick=e=>payRegisteredPlayerOnline(e.currentTarget,$('#sweRevolutFeedback'),pid,fee);
- $('#sweRevolutOnsite').onclick=async()=>{const {error}=await sb.rpc('public_set_tournament_payment_preference',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:'onsite',p_cooler_cents:Number($('#sweRevolutPay').dataset.amount)-fee});$('#sweRevolutFeedback').textContent=error?'Impossible d’enregistrer le choix : '+error.message:'Paiement sur place choisi. La réception sera confirmée par l’organisateur.';if(!error)await renderPublicPaymentBox({skipStripeReconcile:true});};
+ box.querySelectorAll('[data-swe-extra]').forEach(btn=>btn.onclick=()=>{const n=Number(btn.dataset.sweExtra),total=fee+n;box.querySelectorAll('[data-swe-extra]').forEach(x=>{const selected=x===btn;x.setAttribute('aria-pressed',String(selected));x.style.borderColor=selected?'#16734e':'#cbd5e1';x.style.boxShadow=selected?'0 0 0 2px #16734e':'none';});box.querySelector('#sweRevolutTotal').textContent=publicMoney(total);const link=box.querySelector('#sweRevolutPay');link.dataset.amount=String(total);});
+ box.querySelector('#sweRevolutPay').onclick=e=>payRegisteredPlayerOnline(e.currentTarget,box.querySelector('#sweRevolutFeedback'),pid,fee);
+ box.querySelector('#sweRevolutOnsite').onclick=async()=>{const {error}=await sb.rpc('public_set_tournament_payment_preference',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:'onsite',p_cooler_cents:Number(box.querySelector('#sweRevolutPay').dataset.amount)-fee});box.querySelector('#sweRevolutFeedback').textContent=error?'Impossible d’enregistrer le choix : '+error.message:'Paiement sur place choisi. La réception sera confirmée par l’organisateur.';if(!error){await refreshPublicRegistration();await renderPublicPaymentBox({skipStripeReconcile:true});}};
 
  return;
 }
-if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(st.reason==='free'||Number(st.entry_fee_cents||0)<=0){hidePublicPaymentView(box,pid,st);return;}
+if(st.reason==='online_disabled' && captain && fee>0){
+          const settled=!!choiceData?.manual_paid_at||reg?.online_paid;
+          const onsite=preference==='onsite';
+          const html=settled?'<strong>✅ Paiement confirmé</strong>':onsite?'<strong>Payé SP</strong><p>Ta place est à régler sur place.</p>':'<b>Ta place · '+publicMoney(fee)+'</b><p>Le règlement se fait sur place.</p><button type="button" data-captain-onsite>Payer sur place</button>';
+          publicPaymentCache={playerId:pid,status:st,html};applyPublicPaymentView(box,html);
+          const button=box.querySelector('[data-captain-onsite]');
+          if(button)button.onclick=async()=>{button.disabled=true;const {error}=await sb.rpc('public_set_tournament_payment_preference',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:'onsite',p_cooler_cents:extra});if(error){button.disabled=false;toast(error.message);return;}await refreshPublicRegistration();await renderPublicPaymentBox({skipStripeReconcile:true});};
+          return;
+        }
+        if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(st.reason==='free'||Number(st.entry_fee_cents||0)<=0){hidePublicPaymentView(box,pid,st);return;}
         if(st.payment_status==='paid'){
           const html='<b>✅ Participation payée en ligne</b><div class="muted" style="margin-top:5px">Paiement confirmé par Stripe'+(st.paid_at?' • '+new Date(st.paid_at).toLocaleString('fr-FR',{timeZone:'America/Martinique',dateStyle:'short',timeStyle:'short'}):'')+'.</div>';
           publicPaymentCache={playerId:pid,status:st,html,bg:'#eef8f2',border:'1px solid #b7dfc4'};applyPublicPaymentView(box,html,publicPaymentCache.bg,publicPaymentCache.border);
@@ -6781,7 +6806,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
         if(choice.payment_preference==='onsite'){
           const html='<b>🏟️ Paiement sur place choisi</b><div style="margin-top:7px">Tarif public sur place : <b style="font-size:1.05rem">'+publicOnsitePriceLabel()+'</b></div><div class="muted" style="margin-top:5px">Ton inscription est enregistrée. Le complexe confirmera ton paiement lorsqu’il le recevra.</div><button id="publicSwitchOnline" style="width:100%;margin-top:10px">💳 Finalement payer en ligne</button>';
           publicPaymentCache={playerId:pid,status:st,html,bg:'#fff8e8',border:'1px solid #f2d18a'};applyPublicPaymentView(box,html,publicPaymentCache.bg,publicPaymentCache.border);
-          $('#publicSwitchOnline').onclick=async()=>{await sb.rpc('public_set_tournament_payment_preference',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:'online'});publicPaymentCache={playerId:null,status:null,html:null,bg:null,border:null};await renderPublicPaymentBox({skipStripeReconcile:true});};
+          box.querySelector('#publicSwitchOnline').onclick=async()=>{await sb.rpc('public_set_tournament_payment_preference',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:'online'});publicPaymentCache={playerId:null,status:null,html:null,bg:null,border:null};await renderPublicPaymentBox({skipStripeReconcile:true});};
           return;
         }
         if(!st.available){
@@ -6810,8 +6835,8 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
           '<div class="muted" style="margin-top:8px;font-size:.76rem;text-align:center">✨ Paiement en ligne pour gagner du temps, ou paiement sur place au tarif public du complexe.</div>';
         publicPaymentCache={playerId:pid,status:st,html,bg:'#f8fbff',border:'1px solid #cbdcf5'};
         applyPublicPaymentView(box,html,publicPaymentCache.bg,publicPaymentCache.border);
-        $('#publicPayEntry').onclick=async()=>{
-          const b=$('#publicPayEntry');if(!b)return;b.disabled=true;b.textContent='Ouverture du paiement…';
+        box.querySelector('#publicPayEntry').onclick=async()=>{
+          const b=box.querySelector('#publicPayEntry');if(!b)return;b.disabled=true;b.textContent='Ouverture du paiement…';
           await sb.rpc('public_set_tournament_payment_preference',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:'online'});
           const u=new URL(location.href);u.searchParams.delete('stripe');u.searchParams.delete('session_id');u.searchParams.delete('pay_player');
           const sep=u.search?'&':'?';
@@ -6822,7 +6847,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
           if(checkout?.url)location.href=checkout.url;
           else{b.disabled=false;b.textContent='💳 Payer en ligne';toast('Lien de paiement indisponible.');}
         };
-        const onsiteBtn=$('#publicPayOnsite');
+        const onsiteBtn=box.querySelector('#publicPayOnsite');
         if(onsiteBtn)onsiteBtn.onclick=async()=>{
           onsiteBtn.disabled=true;onsiteBtn.textContent='Enregistrement…';
           const {error}=await sb.rpc('public_set_tournament_payment_preference',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:'onsite'});
@@ -7030,17 +7055,24 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
       const amount = Number(button.dataset.amount || fee);
       feedback.textContent = 'Enregistrement de ton inscription…';
       try {
-        const {data, error} = await sb.rpc('public_finalize_swe_registration', {
-          p_token: token, p_tournament_id: regTour.id, p_player_id: pid,
-          p_preference: 'online', p_cooler_cents: amount - fee, p_item: null
-        });
-        if (error) throw error;
-        if (data?.is_substitute || data?.status === 'waitlist') {
-          feedback.textContent = 'Inscription enregistrée sur la liste des remplaçants.';
-          await refreshPublicRegistration();
-          return;
+        if(bootState.teamPayer===pid){
+          const {error}=await sb.rpc('public_set_tournament_payment_preference',{
+            p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:'online',p_cooler_cents:amount-fee
+          });
+          if(error)throw error;
+        }else{
+          const {data, error} = await sb.rpc('public_finalize_swe_registration', {
+            p_token: token, p_tournament_id: regTour.id, p_player_id: pid,
+            p_preference: 'online', p_cooler_cents: amount - fee, p_item: null
+          });
+          if (error) throw error;
+          if (data?.is_substitute || data?.status === 'waitlist') {
+            feedback.textContent = 'Inscription enregistrée sur la liste des remplaçants.';
+            await refreshPublicRegistration();
+            return;
+          }
         }
-        feedback.textContent = 'Inscription enregistrée. Paiement en attente de validation par l’organisateur.';
+        feedback.textContent='Paiement en attente de validation par l’organisateur.';
         location.assign(regTour.admin_payment_link + '?currency=EUR&amount=' + amount);
       } catch (error) {
         feedback.textContent = error.message || 'Impossible de finaliser ton inscription. Réessaie.';
@@ -7197,7 +7229,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
     if(!entryChoiceCard||!soloCard||!teamCard)return;
     const premium=$('#publicView').classList.contains('swe-premium');
     if(premium&&!mode)mode='solo';
-    if(mode!=='team')window.__swePublicTeamEditing=false;
+    if(mode!=='team'){window.__swePublicTeamEditing=false;bootState.resetCaptainPayment?.();}
     entryChoiceCard.classList.toggle('hidden',!!mode&&!premium);
     $('#chooseSoloMode')?.setAttribute('aria-pressed',String(mode==='solo'));
     $('#chooseTeamMode')?.setAttribute('aria-pressed',String(mode==='team'));
@@ -7221,6 +7253,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
     $('#chooseSoloMode').onclick=()=>setPublicEntryMode('solo');
     $('#chooseTeamMode').onclick=()=>{
       // Nouvelle ouverture volontaire : repartir d'un formulaire propre.
+      bootState.resetCaptainPayment?.();
       window.__swePublicTeamEditing=false;
       renderPublicTeamBuilder();
       setPublicEntryMode('team');
@@ -7255,7 +7288,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
     const creators=players.filter(pl=>pl.active&&pl.is_group_member!==false).sort((a,b)=>a.name.localeCompare(b.name));
     teamBuilder.innerHTML=
       '<div class="player" style="background:linear-gradient(145deg,#eef5ff,#f8fbff);border:1px solid #d7e7fb"><div style="font-size:1.05rem;font-weight:800">🔐 Étape 1 — Code équipe</div><div class="muted" style="margin-top:5px;line-height:1.6"><b>Tu viens avec ton équipe ?</b> Demande à <b>Forssa</b> de te communiquer ton <b>code équipe</b> pour pouvoir inscrire ton équipe au tournoi !</div><div class="space"></div><input id="publicTeamCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code équipe personnel (6 chiffres)"><div class="space"></div><button id="publicValidateTeamCode" type="button" class="primary" style="width:100%">Valider le code</button><div id="publicTeamCodeStatus" class="muted" style="margin-top:8px"></div></div>'+
-      '<div id="publicTeamFormAfterCode" class="hidden">'+
+      '<div id="publicTeamFormAfterCode" class="hidden"><button type="button" id="publicPayCaptain" class="primary" hidden>Payer ma place</button><div id="publicCaptainPaymentBox" class="hidden" aria-live="polite"></div>'+
       '<div class="player" style="margin-top:12px;background:#fbfcfd"><div style="font-size:1.05rem;font-weight:800">🙋🏽‍♂️ Étape 2 — Identifie-toi</div><div class="muted" style="margin-top:5px">Choisis ton nom parmi les membres actifs du groupe.</div><div class="space"></div><select id="publicTeamCreator"><option value="">Choisis ton nom</option>'+creators.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+'</select></div>'+
       '<div class="player" style="margin-top:12px;background:#fbfcfd"><div style="font-size:1.05rem;font-weight:800">🛡️ Étape 3 — Identité de l’équipe</div><div class="muted" style="margin-top:5px">Choisis un nom court et indique obligatoirement la couleur des maillots.</div><div class="space"></div><input id="publicTeamName" maxlength="30" placeholder="Ex. Les Lions, Team Nord, FC Poto..."><div class="space"></div><div id="publicTeamColorChoices" class="row" style="gap:8px;flex-wrap:wrap"><button type="button" data-team-color="#111827" style="background:#111827;color:white">Noir</button><button type="button" data-team-color="#2563eb" style="background:#2563eb;color:white">Bleu</button><button type="button" data-team-color="#f8fafc" style="background:#f8fafc;color:#111827;border:1px solid #cbd5e1">Blanc</button><button type="button" data-team-color="#dc2626" style="background:#dc2626;color:white">Rouge</button><button type="button" data-team-color="#16a34a" style="background:#16a34a;color:white">Vert</button><button type="button" data-team-color="#eab308" style="background:#eab308;color:#111827">Jaune</button><button type="button" data-team-color="#f97316" style="background:#f97316;color:white">Orange</button><button type="button" data-team-color="#7c3aed" style="background:#7c3aed;color:white">Violet</button><button type="button" data-team-color="#ec4899" style="background:#ec4899;color:white">Rose</button><button type="button" data-team-color="#78350f" style="background:#78350f;color:white">Marron</button><button type="button" data-team-color="#64748b" style="background:#64748b;color:white">Gris</button></div><div id="publicTeamColorStatus" class="muted" style="margin-top:6px">Aucune couleur sélectionnée.</div></div>'+
       '<div class="player" style="margin-top:12px"><div style="font-size:1.05rem;font-weight:800">👥 Étape 4 — Compose ton groupe</div><div class="muted" style="margin-top:5px">Ton équipe peut être créée avec <b>1 à 5 joueurs</b>. Lors de la génération, le noyau formé par le créateur, les membres ayant accepté et ses Guests est conservé. Tu n’es donc pas obligé de la compléter tout de suite : lors de la génération finale, les places encore libres seront remplies avec les joueurs inscrits en <b>Équipe aléatoire</b>. Tu peux sélectionner tous les membres actifs du groupe, même non inscrits au tournoi ; ils devront confirmer leur participation à ton équipe. Les invités hors groupe sont ajoutés directement.</div><button id="publicTeamRefreshMates" type="button" style="margin-top:10px">Actualiser les inscrits</button><div id="publicTeamMateBox" style="margin-top:12px"><p class="muted">Sélectionne d’abord ton nom.</p></div><div id="publicTeamSlotsStatus" class="muted" style="margin-top:8px"><b>0/4 coéquipiers ajoutés</b> • 4 places restantes</div><div style="height:1px;background:#e8ecef;margin:14px 0"></div><b>👥 Composition de ton équipe</b><div class="muted" style="margin:4px 0 8px;line-height:1.6">Tu peux compléter les 4 places autour de toi comme tu veux : <b>1 membre + 3 invités</b>, <b>2 membres + 2 invités</b>, <b>3 membres + 1 invité</b> ou <b>4 membres</b>. Le total reste limité à 4 coéquipiers en plus de toi.</div><div class="player" style="background:#fff8e8;border:1px solid #f2d18a;margin:8px 0"><b>ℹ️ Accord des membres</b><div class="muted" style="margin-top:4px;line-height:1.55">Un membre du groupe ajouté ici reçoit une <b>proposition d’équipe</b>. Lorsqu’il sélectionnera son nom sur le lien d’inscription, il pourra <b>accepter</b> ou <b>refuser</b>. S’il refuse, il reste inscrit mais repasse en <b>Équipe aléatoire</b>.</div></div><b>➕ Invités hors groupe</b><div id="publicTeamGuests"><input data-team-guest placeholder="Nom de l’invité 1"></div><div class="row" style="margin-top:8px"><button id="publicAddTeamGuest" type="button" class="primary">+ Ajouter un autre invité</button></div></div>'+
@@ -7268,6 +7301,13 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
     const codeStatus=$('#publicTeamCodeStatus');
     const formAfterCode=$('#publicTeamFormAfterCode');
     let validatedTeamCode='';
+    const captainPayment=$('#publicPayCaptain');
+    const showCaptainPayment=async()=>{
+      if(!validatedTeamCode || !creatorSel.disabled || !creatorSel.value)return;
+      await bootState.openCaptainPayment(creatorSel.value);
+      $('#publicCaptainPaymentBox')?.scrollIntoView({block:'center',behavior:'smooth'});
+    };
+    captainPayment.onclick=showCaptainPayment;
     $('#publicValidateTeamCode').onclick=async()=>{
       const code=codeInput.value.trim();
       if(!/^\d{6}$/.test(code)){codeStatus.textContent='Entre un code secret valide à 6 chiffres.';return}
@@ -7283,6 +7323,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
         const ownerName=players.find(x=>x.id===ownerId)?.name||'membre';
         const existingTeam=teams.find(t=>t.tournament_id===regTour.id&&String(t.created_by_player_id||'')===ownerId&&t.is_preformed===true);
         const createBtn=$('#publicCreateTeam');
+        captainPayment.hidden=!existingTeam || !(Number(regTour.entry_fee_cents)>0);
         if(existingTeam){
           codeStatus.innerHTML='🟢 Code validé pour <b>'+esc(ownerName)+'</b>. Tu retrouves ton équipe <b>'+esc(existingTeam.name)+'</b> ci-dessous.';
           const nameInput=$('#publicTeamName');if(nameInput){nameInput.value=existingTeam.name||'';nameInput.disabled=true}
@@ -7310,6 +7351,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
     codeInput.addEventListener('input',()=>{
       if(validatedTeamCode&&codeInput.value.trim()!==validatedTeamCode){
         validatedTeamCode='';
+        captainPayment.hidden=true;bootState.resetCaptainPayment?.();
         window.__swePublicTeamEditing=false;
         creatorSel.disabled=false;creatorSel.value='';
         formAfterCode.classList.add('hidden');
@@ -7335,8 +7377,8 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
       const occupiedCount=directRows.length+pendingRows.length;
       const currentTeamHtml=existingTeam
         ? '<div class="player" style="background:#eef8f2;border:1px solid #b7dfc4;margin-bottom:12px"><b>👥 Ton équipe actuelle — '+esc(existingTeam.name)+'</b><div class="muted" style="margin-top:5px">Les joueurs confirmés et les Guests sont conservés. Les joueurs en attente doivent encore accepter.</div>'+
-          directRows.map(tp=>{const pl=players.find(p=>p.id===tp.player_id);return pl?'<div style="margin-top:6px">✅ '+esc(pl.name)+(pl.is_group_member===false?' <span class="guest-badge">Guest</span>':'')+'</div>':''}).join('')+
-          pendingRows.map(i=>{const pl=players.find(p=>p.id===i.player_id);return pl?'<div style="margin-top:6px">⏳ '+esc(pl.name)+' <span class="muted">• en attente de confirmation</span></div>':''}).join('')+
+          directRows.map(tp=>{const pl=players.find(p=>p.id===tp.player_id);return pl?'<div style="margin-top:6px">✅ '+esc(pl.name)+publicRegistrationPaidBadge(registered.get(tp.player_id),existingTeam)+(pl.is_group_member===false?' <span class="guest-badge">Guest</span>':'')+'</div>':''}).join('')+
+          pendingRows.map(i=>{const pl=players.find(p=>p.id===i.player_id);return pl?'<div style="margin-top:6px">⏳ '+esc(pl.name)+publicRegistrationPaidBadge(registered.get(i.player_id),existingTeam)+' <span class="muted">• en attente de confirmation</span></div>':''}).join('')+
           '<div class="muted" style="margin-top:9px"><b>'+occupiedCount+'/5 places réservées</b> • '+Math.max(0,5-occupiedCount)+' place'+(Math.max(0,5-occupiedCount)>1?'s':'')+' à compléter</div></div>'
         : '';
       const available=players.filter(pl=>registered.has(pl.id)||(pl.active&&pl.is_group_member!==false)).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
@@ -7411,7 +7453,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
       const submit=$('#publicCreateTeam');
       if(validatedTeamCode && submit){
         const full=info.baseOccupied>=5;
-        submit.disabled=full || info.total>5;
+        submit.disabled=full || info.total>5 || registrations.filter(r=>r.tournament_id===regTour.id&&r.present).length>=Number(regTour.max_players||35);
         const hasTeam=teams.some(t=>t.tournament_id===regTour.id && t.created_by_player_id===creatorSel.value && t.is_preformed);
         submit.textContent=full?'✅ Équipe complète':hasTeam?'➕ Compléter mon équipe':'🔥 Valider mon équipe';
       }
@@ -7457,17 +7499,18 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
     });
 
     $('#publicCreateTeam').onclick=async()=>{
+      const status=$('#publicTeamStatus');
       if(regTour.format!=='league'&&tournamentDeadlineMs(regTour)!==null&&Date.now()>=tournamentDeadlineMs(regTour))return status.textContent='⛔ Les inscriptions sont terminées.';
       const creator=creatorSel.value;
       const code=validatedTeamCode;
       const name=$('#publicTeamName').value.trim();
       const color=selectedTeamColor;
-      const status=$('#publicTeamStatus');
       if(!code)return status.textContent='Valide d’abord ton code secret équipe.';
       if(!creator)return status.textContent='Choisis ton nom.';
       if(!name)return status.textContent='Donne un nom à ton équipe.';
       if(!color)return status.textContent='Choisis la couleur des maillots de ton équipe.';
       const mates=[...mateBox.querySelectorAll('[data-team-mate]:checked')].map(x=>x.dataset.teamMate);
+      const confirmed=[...mateBox.querySelectorAll('[data-team-consent]:checked')].map(input=>input.dataset.teamConsent).filter(id=>mates.includes(id));
       const guestFields=[...guestsBox.querySelectorAll('[data-team-guest]')].filter(input=>input.value.trim());
       const guests=guestFields.map(input=>input.value.trim());
       const levels=guestFields.map(input=>Number(input.nextElementSibling?.querySelector('select')?.value));
@@ -7475,7 +7518,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
       const usage=teamMateUsage();
       if(usage.total>5)return status.textContent='Ton équipe ne peut pas dépasser 5 places, joueurs en attente compris.';
       const btn=$('#publicCreateTeam');btn.disabled=true;
-      const {data,error}=await sb.rpc('register_team_with_guest_levels',{p_confirmed_player_ids:[],p_levels:levels,
+      const {data,error}=await sb.rpc('register_team_with_guest_levels',{p_confirmed_player_ids:confirmed,p_levels:levels,
         p_token:token,p_tournament_id:regTour.id,p_player_id:creator,p_code:code,p_team_name:name,p_team_color:color,p_player_ids:mates,p_guest_names:guests
       });
       btn.disabled=false;
@@ -7485,18 +7528,14 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
         if(/déjà inscrit|already registered/i.test(msg))return status.textContent='Un joueur sélectionné est déjà inscrit. Il peut être ajouté uniquement s’il n’appartient pas déjà à une autre équipe.';
         return status.textContent=msg;
       }
-      status.textContent='🟢 Équipe enregistrée ! Les nouveaux membres sélectionnés ont une proposition à accepter ou refuser. Les joueurs déjà confirmés et les Guests restent dans ton noyau. Les places encore libres seront complétées en Équipe aléatoire lors de la génération finale.';
-      window.__swePublicTeamEditing=false;
-      $('#publicTeamCode').value='';$('#publicTeamName').value='';validatedTeamCode='';selectedTeamColor='';creatorSel.disabled=false;creatorSel.value='';$('#publicTeamFormAfterCode')?.classList.add('hidden');
-      try{
-        if(bootState.refresh){await bootState.refresh();}else{
-          const snap=await sb.rpc('get_public_workspace_snapshot_v2',{p_token:token});
-          if(snap.error||!snap.data)return;
-          players=snap.data.players||players;registrations=snap.data.tournament_players||registrations;
-          teams=snap.data.teams||teams;teamPlayers=snap.data.team_players||teamPlayers;teamInvitations=snap.data.team_player_invitations||teamInvitations;
-          renderPublicTeamBuilder();
-        }
-      }catch(e){}
+      status.textContent='Équipe enregistrée. Les membres invités sans accord peuvent maintenant répondre.';
+      guestsBox.querySelectorAll('[data-team-guest]').forEach(input=>{input.value='';const level=input.nextElementSibling?.querySelector('select');if(level)level.value='';});
+      mateBox.querySelectorAll('[data-team-mate]:checked').forEach(input=>input.checked=false);
+      $('#publicTeamName').disabled=true;
+      document.querySelectorAll('#publicTeamColorChoices [data-team-color]').forEach(button=>button.disabled=true);
+      captainPayment.hidden=!(Number(regTour.entry_fee_cents)>0);
+      await bootState.refresh();
+      if(!captainPayment.hidden)await showCaptainPayment();
     };
   }
   if(!window.__swePublicTeamEditing)renderPublicTeamBuilder();
@@ -7890,7 +7929,7 @@ if(st.reason==='online_disabled'){hidePublicPaymentView(box,pid,st);return;}if(s
   });
   if(!finishedHistory.length)pubHist.innerHTML='<p class="muted">Aucun tournoi terminé dans cette saison.</p>';
   if(regTour&&regTour.format!=='league'&&window.SWERegistrationPresentation){
-    registrationPresentation=window.SWERegistrationPresentation.mount({token,appUrl:APP_URL,setEntryMode:setPublicEntryMode,loadRating:async playerId=>{const {data,error}=await sb.rpc('get_public_registration_player_rating',{p_token:token,p_tournament_id:regTour.id,p_player_id:playerId});if(error)throw error;return data;},loadRules:async()=>{const {data,error}=await sb.rpc('get_public_tournament_king_rules',{p_token:token,p_tournament_id:regTour.id});if(error)throw error;return data;},standings:tournamentStandings,rateMatch:(...args)=>ratingForMatchPlayer(...args),data:()=>({tournament:regTour,tournaments,seasons,players,registrations,teams,teamPlayers,matches,goals,matchAssignments,ratingGroupName,coorganizers:registrationCoorganizers,isCoorganizer:registrationIsCoorganizer,isAdmin:registrationIsAdmin,personalInstruction:registrationPersonalInstruction,ratingWindows:registrationRatingWindows,pitches:S.sportsPitches,groupLevels:tournamentGroupLevels})});
+    registrationPresentation=window.SWERegistrationPresentation.mount({token,paymentBadge:publicRegistrationPaidBadge,appUrl:APP_URL,setEntryMode:setPublicEntryMode,loadRating:async playerId=>{const {data,error}=await sb.rpc('get_public_registration_player_rating',{p_token:token,p_tournament_id:regTour.id,p_player_id:playerId});if(error)throw error;return data;},loadRules:async()=>{const {data,error}=await sb.rpc('get_public_tournament_king_rules',{p_token:token,p_tournament_id:regTour.id});if(error)throw error;return data;},standings:tournamentStandings,rateMatch:(...args)=>ratingForMatchPlayer(...args),data:()=>({tournament:regTour,tournaments,seasons,players,registrations,teams,teamPlayers,matches,goals,matchAssignments,ratingGroupName,coorganizers:registrationCoorganizers,isCoorganizer:registrationIsCoorganizer,isAdmin:registrationIsAdmin,personalInstruction:registrationPersonalInstruction,ratingWindows:registrationRatingWindows,pitches:S.sportsPitches,groupLevels:tournamentGroupLevels})});
     if(location.hash==='#publicPlayerSelect')requestAnimationFrame(()=>$('#publicPlayerSelect')?.scrollIntoView({block:'center'}));
     refreshSeasonRankings();
     updateTournamentCountdowns();
