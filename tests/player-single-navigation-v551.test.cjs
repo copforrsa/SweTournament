@@ -37,8 +37,8 @@ test('mobile bottom navigation is one row, with five core tabs',()=>{
 });
 test('PWA loads the new single navigation instead of stale r55 code',()=>{
  assert.match(index,/player-home\.css\?v=552-merged-swes/);
- assert.match(index,/swe-runtime-r550-part1\.js\?v=manager-reads-1/);
- assert.match(sw,/SW_BUILD='manager-reads-1'/);
+ assert.match(index,/swe-runtime-r550-part1\.js\?v=cooler-commitment-1/);
+ assert.match(sw,/SW_BUILD='cooler-commitment-1'/);
  assert.ok(bundle.includes("if(duplicate&&!duplicate.closest('#swePlayerHeader'))duplicate.remove()"));
  assert.ok(bundle.includes("const navPanels=['home','mine','stats','group','profile','organizer']"));
  assert.equal([...index.matchAll(/<script\b[^>]*\bsrc=/g)].length,10);

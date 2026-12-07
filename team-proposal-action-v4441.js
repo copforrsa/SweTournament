@@ -35,8 +35,8 @@
     const pid=$('#publicPlayerSelect')?.value||'';
     const {token,tournament}=window.__swePublicCompositionContext;
     const tournamentId=tournament.id;
-    const {error}=await sb.rpc('public_respond_team_invitation',{p_token:token,p_tournament_id:tournamentId,p_player_id:pid,p_accept:accept});
-    if(error){if(button)button.disabled=false;return;}
+    const {error}=await (accept?registerWithCooler:sb.rpc.bind(sb))('public_respond_team_invitation',{p_token:token,p_tournament_id:tournamentId,p_player_id:pid,p_accept:accept});
+    if(error){if(button)button.disabled=false;toast(error.message);return;}
     await publicBootState?.refresh?.();
     load();
   }

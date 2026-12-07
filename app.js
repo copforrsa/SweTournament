@@ -1681,6 +1681,7 @@ async function readWorkspace(w,user){
     toast('Chargement de l’espace impossible. Actualise la page.');
     return;
   }
+  S.withdrawalCoolers=overview.withdrawal_coolers||{};
   S.adminProfile=overview.settings?.admin_profile||null;
   r=await sb.from('workspace_members').select('user_id,role,active').eq('workspace_id',w);
   if(!sameWorkspace(w,user))return;
@@ -2728,7 +2729,7 @@ document.addEventListener('click',async e=>{
     if(error)return toast(error.message);await loadAll();await loadMyPlayerDashboard();toast('Compte lié à « '+(data?.player_name||player?.name||'membre')+' » • ID '+(data?.public_player_id||'SWÉ')+' ✅');return;
   }
   if(e.target?.id==='myPlayerRefresh'){await loadMyPlayerDashboard();toast('Profil actualisé ✅');return;}
-  const accept=e.target?.closest?.('[data-player-invite-accept]');if(accept){accept.disabled=true;const {data,error}=await sb.rpc('respond_global_player_tournament_invite',{p_invite_id:accept.dataset.playerInviteAccept,p_accept:true});accept.disabled=false;if(error)return toast(error.message);await loadMyPlayerDashboard();toast(data?.status==='waitlist'?'Invitation acceptée • tu es actuellement remplaçant.':'Invitation acceptée ✅');return;}
+  const accept=e.target?.closest?.('[data-player-invite-accept]');if(accept){accept.disabled=true;const {data,error}=await registerWithCooler('respond_global_player_tournament_invite',{p_invite_id:accept.dataset.playerInviteAccept,p_accept:true});accept.disabled=false;if(error)return toast(error.message);await loadMyPlayerDashboard();toast(data?.status==='waitlist'?'Invitation acceptée • tu es actuellement remplaçant.':'Invitation acceptée ✅');return;}
   const decline=e.target?.closest?.('[data-player-invite-decline]');if(decline){decline.disabled=true;const {error}=await sb.rpc('respond_global_player_tournament_invite',{p_invite_id:decline.dataset.playerInviteDecline,p_accept:false});decline.disabled=false;if(error)return toast(error.message);await loadMyPlayerDashboard();toast('Invitation refusée.');return;}
   const leave=e.target?.closest?.('[data-player-leave-public-swe]');
   if(leave){
@@ -2743,8 +2744,8 @@ document.addEventListener('click',async e=>{
     toast('Désinscription confirmée. Ta place est libérée.');
     return;
   }
-  const direct=e.target?.closest?.('[data-player-direct-join]');if(direct){const tid=direct.dataset.playerDirectJoin;const pledgeEl=document.querySelector('[data-pledge-for="'+tid+'"]');const pledge=Math.min(500,Math.round(Math.max(0,Number(pledgeEl?.value||0))*100));direct.disabled=true;const {data,error}=await sb.rpc('join_discoverable_tournament',{p_tournament_id:tid,p_third_half_pledge_cents:pledge});direct.disabled=false;if(error)return toast(error.message);if(data?.payment_required){const {data:pay,error:pe}=await sb.functions.invoke('stripe-create-entry-checkout',{body:{public_token:data.public_token,tournament_id:tid,player_id:data.player_id,payer_email:S.session?.user?.email||null,success_url:APP_URL+'?playerPayment=success',cancel_url:APP_URL+'?playerPayment=cancel'}});if(pe||pay?.error)return toast(pay?.error||pe?.message||'Impossible d’ouvrir le paiement.');if(pay?.url){location.href=pay.url;return;}}await loadMyPlayerDashboard();document.dispatchEvent(new Event('swe:discovery-updated'));toast(data?.status==='waitlist'?'Inscription enregistrée • tu es remplaçant.':'Inscription confirmée ✅');return;}
-  const requestJoin=e.target?.closest?.('[data-player-request-join]');if(requestJoin){const tid=requestJoin.dataset.playerRequestJoin;const pledgeEl=document.querySelector('[data-pledge-for="'+tid+'"]');const msgEl=document.querySelector('[data-request-message-for="'+tid+'"]');const pledge=Math.min(500,Math.round(Math.max(0,Number(pledgeEl?.value||0))*100));requestJoin.disabled=true;const {error}=await sb.rpc('request_discoverable_tournament',{p_tournament_id:tid,p_message:msgEl?.value.trim()||null,p_third_half_pledge_cents:pledge});requestJoin.disabled=false;if(error)return toast(error.message);await loadMyPlayerDashboard();document.dispatchEvent(new Event('swe:discovery-updated'));toast('Demande envoyée à l’organisateur ✅');return;}
+  const direct=e.target?.closest?.('[data-player-direct-join]');if(direct){const tid=direct.dataset.playerDirectJoin;const pledgeEl=document.querySelector('[data-pledge-for="'+tid+'"]');const pledge=Math.min(500,Math.round(Math.max(0,Number(pledgeEl?.value||0))*100));direct.disabled=true;const {data,error}=await registerWithCooler('join_discoverable_tournament',{p_tournament_id:tid,p_third_half_pledge_cents:pledge});direct.disabled=false;if(error)return toast(error.message);if(data?.payment_required){const {data:pay,error:pe}=await sb.functions.invoke('stripe-create-entry-checkout',{body:{public_token:data.public_token,tournament_id:tid,player_id:data.player_id,payer_email:S.session?.user?.email||null,success_url:APP_URL+'?playerPayment=success',cancel_url:APP_URL+'?playerPayment=cancel'}});if(pe||pay?.error)return toast(pay?.error||pe?.message||'Impossible d’ouvrir le paiement.');if(pay?.url){location.href=pay.url;return;}}await loadMyPlayerDashboard();document.dispatchEvent(new Event('swe:discovery-updated'));toast(data?.status==='waitlist'?'Inscription enregistrée • tu es remplaçant.':'Inscription confirmée ✅');return;}
+  const requestJoin=e.target?.closest?.('[data-player-request-join]');if(requestJoin){const tid=requestJoin.dataset.playerRequestJoin;const pledgeEl=document.querySelector('[data-pledge-for="'+tid+'"]');const msgEl=document.querySelector('[data-request-message-for="'+tid+'"]');const pledge=Math.min(500,Math.round(Math.max(0,Number(pledgeEl?.value||0))*100));requestJoin.disabled=true;const {error}=await registerWithCooler('request_discoverable_tournament',{p_tournament_id:tid,p_message:msgEl?.value.trim()||null,p_third_half_pledge_cents:pledge});requestJoin.disabled=false;if(error)return toast(error.message);await loadMyPlayerDashboard();document.dispatchEvent(new Event('swe:discovery-updated'));toast('Demande envoyée à l’organisateur ✅');return;}
   const payBtn=e.target?.closest?.('[data-player-pay]');if(payBtn){payBtn.disabled=true;const {data,error}=await sb.functions.invoke('stripe-create-entry-checkout',{body:{public_token:payBtn.dataset.publicToken,tournament_id:payBtn.dataset.tournamentId,player_id:payBtn.dataset.playerId,payer_email:S.session?.user?.email||null,success_url:APP_URL+'?playerPayment=success',cancel_url:APP_URL+'?playerPayment=cancel'}});payBtn.disabled=false;if(error||data?.error)return toast(data?.error||error?.message||'Impossible d’ouvrir le paiement.');if(data?.url)location.href=data.url;return;}
   const open=e.target?.closest?.('[data-open-player-opportunity]');if(open){location.href=open.dataset.openPlayerOpportunity;return;}
   if(e.target?.id==='playerDirectoryBtn'){
@@ -2832,6 +2833,84 @@ function playerSkillReviewSummary(player){
     topRole
   };
 }
+// Normal registrations keep their single RPC. Only a blocked attempt gets a
+// challenge, bound to that player, and an explicit retry with the original args.
+function askWithdrawalCooler(name){
+  return new Promise(resolve=>{
+    const dialog=document.createElement('dialog');
+    dialog.id='sweWithdrawalCooler';
+    dialog.setAttribute('aria-labelledby','coolerTitle');
+    dialog.style.cssText='width:min(92vw,430px);max-height:90dvh;box-sizing:border-box;overflow:auto;padding:22px;border:none;border-radius:20px;background:white;color:#102744;box-shadow:0 15px 60px #001a3844';
+    dialog.innerHTML=`<style>#sweWithdrawalCooler::backdrop{background:#071d37a8}#sweWithdrawalCooler button{white-space:normal;min-height:44px}#sweWithdrawalCooler button:disabled{opacity:.48}</style>
+      <h2 id="coolerTitle" style="font-size:1.24rem;margin:0 0 12px">🧊 Glacière du prochain Swé</h2>
+      <p style="line-height:1.5;margin:0 0 16px"><strong></strong>Après un désistement de dernière minute, tu dois t’engager à apporter la glacière pour pouvoir t’inscrire à ce Swé.</p>
+      <label style="display:flex;align-items:flex-start;gap:12px;cursor:pointer;padding:15px;background:#eff8ff;border-radius:14px;font-weight:700;line-height:1.5;color:#102744">
+        <input type="checkbox" style="flex:none;width:21px;height:21px;margin:2px 0 0;accent-color:#145aca">
+        <span>Je confirme que j’apporterai une glacière avec des glaçons et au moins 12 bières.</span>
+      </label>
+      <p style="font-size:.9rem;line-height:1.4;color:#475569">Cet engagement est indépendant du paiement de ta place.</p>
+      <div style="display:grid;gap:8px"><button type="button" class="primary" disabled>Je confirme et je poursuis</button>
+      <button type="button" class="light">Annuler</button></div>`;
+    dialog.querySelector('strong').textContent=name?name+', ':'';
+    const checkbox=dialog.querySelector('input'),[yes,no]=dialog.querySelectorAll('button');
+    checkbox.onchange=()=>{yes.disabled=!checkbox.checked;};
+    yes.onclick=()=>{if(checkbox.checked)dialog.close('confirmed');};
+    no.onclick=()=>dialog.close();
+    dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==='confirmed'&&checkbox.checked);};
+    document.body.append(dialog);dialog.showModal();
+  });
+}
+async function registerWithCooler(operation,args){
+  const response=await sb.rpc(operation,args);
+  if(response.error?.code!=='SW412')return response;
+  let challenge;
+  try{challenge=JSON.parse(response.error.details);}catch{return response;}
+  if(!challenge?.commitment_id||!challenge.player_id)return response;
+  if(args.p_player_id&&challenge.player_id!==args.p_player_id)return response;
+  const name=window.__swePublicCompositionContext?.players?.find(p=>p.id===challenge.player_id)?.name;
+  if(!await askWithdrawalCooler(name))return {error:{message:'Inscription annulée. La glacière reste à confirmer.'}};
+  return sb.rpc('confirm_cooler_and_register_v1',{p_operation:operation,p_args:args,
+    p_player_id:challenge.player_id,p_commitment_id:challenge.commitment_id,p_confirmed:true});
+}
+
+function withdrawalCoolerControl(player){
+  const w=S.workspace.id;
+  const row=document.createElement('div');
+  row.className='row';row.style.cssText='margin:10px 0;gap:8px;flex-wrap:wrap';
+  const info=document.createElement('span'),action=document.createElement('button'),remove=document.createElement('button');
+  info.style.cssText='flex:1 1 190px;font-size:.9rem;line-height:1.45';
+  action.type=remove.type='button';action.className=remove.className='light smallbtn';
+  action.dataset.coolerFor=player.id;
+  remove.textContent='Retirer la demande';
+  function paint(){
+    const entry=S.withdrawalCoolers?.[player.id],confirmed=entry?.confirmed_at;
+    info.textContent=confirmed?'✅ Glacière confirmée pour '+entry.tournament+(entry.date?' · '+entry.date.split('-').reverse().join('/'):'')
+      :entry?'🧊 Glacière à confirmer à la prochaine inscription':'Désistement de dernière minute';
+    info.style.color=confirmed?'#087252':entry?'#994900':'#475569';
+    action.textContent=confirmed?'Exiger à nouveau la glacière':'🧊 Exiger la glacière';
+    action.hidden=!!entry&&!confirmed;remove.hidden=!entry;
+    remove.textContent=confirmed?'Effacer le suivi':'Retirer la demande';
+  }
+  async function change(required){
+    const question=required?'À sa prochaine inscription, '+player.name+' devra confirmer qu’il apporte une glacière avec des glaçons et au moins 12 bières. Activer cette demande ?'
+      :'Retirer le suivi de la glacière pour '+player.name+' ?';
+    if(!confirm(question))return;
+    action.disabled=remove.disabled=true;
+    try{
+      const {data,error}=await sb.rpc('admin_set_withdrawal_cooler_v1',{p_workspace_id:w,p_player_id:player.id,p_required:required});
+      if(error)throw error;
+      if(w!==S.workspace?.id)return;
+      S.withdrawalCoolers=data||{};
+      paint();
+      toast(required?'Glacière demandée à la prochaine inscription.':'Suivi de la glacière retiré.');
+    }catch(e){toast(e.message||'Enregistrement impossible. Réessaie.');}
+    finally{action.disabled=remove.disabled=false;}
+  }
+  action.onclick=()=>change(true);remove.onclick=()=>change(false);
+  row.append(info,action,remove);paint();return row;
+}
+
+
 function renderPlayers(){
   const mergeHost=document.getElementById('workspacePlayerMerge');
   if(mergeHost){
@@ -2903,6 +2982,7 @@ function renderPlayers(){
       top.append(info);
     }else top.append(info);
     d.appendChild(top);
+    if(isAdmin()&&!S.publicMode)d.appendChild(withdrawalCoolerControl(x));
 
     if(isAdmin()&&S.workspaceFeatures.player_ratings_enabled){
       const summary=playerSkillReviewSummary(x);
@@ -7058,7 +7138,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
         '<div class="row" style="margin-top:10px"><button id="acceptTeamInvitation" class="primary">✅ Accepter l’équipe</button><button id="declineTeamInvitation">🎲 Refuser / équipe aléatoire</button></div>';
       $('#acceptTeamInvitation').onclick=async()=>{
         const b=$('#acceptTeamInvitation');b.disabled=true;
-        const {error}=await sb.rpc('public_respond_team_invitation',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_accept:true});
+        const {error}=await registerWithCooler('public_respond_team_invitation',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_accept:true});
         b.disabled=false;if(error)return toast(error.message);
 
         toast('Équipe acceptée ✅');await refreshPublicRegistration();
@@ -7240,7 +7320,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
           });
           if(error)throw error;
         }else{
-          const {data, error} = await sb.rpc('public_finalize_swe_registration', {
+          const {data, error} = await registerWithCooler('public_finalize_swe_registration', {
             p_token: token, p_tournament_id: regTour.id, p_player_id: pid,
             p_preference: 'online', p_cooler_cents: amount - fee, p_item: null
           });
@@ -7298,11 +7378,11 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
         d.innerHTML='<style>#sweFinalizeRegistration::backdrop{background:#102b38aa;backdrop-filter:blur(3px)}#sweFinalizeRegistration *{box-sizing:border-box;font-family:inherit}#sweFinalizeRegistration button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:48px;border-radius:12px;font-size:14px;font-weight:650;letter-spacing:0;padding:12px;box-shadow:none}#sweFinalizeRegistration select{display:block;width:100%;margin-top:7px;min-height:48px;border:1px solid #cbd9d5;border-radius:10px;background:#fff;color:#202936;font-size:16px;font-weight:700;text-align:center;text-align-last:center;padding:10px 12px}#sweFinalizeRegistration label{display:block;text-align:center;font-weight:750;font-size:16px;color:#24559a}#sweFinalizeRegistration header{text-align:center}#sweFinalizeRegistration button:focus-visible,#sweFinalizeRegistration select:focus-visible{outline:3px solid #e8b94e;outline-offset:2px}</style><header style="background:#123d34;color:white;padding:22px 24px"><small style="font-size:11px;letter-spacing:1.5px;font-weight:650;color:#a6e2c8">SWÉ TOURNAMENT · SAISON 2</small><h2 style="font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.5px;color:white;margin:8px 0;width:100%;display:block;text-align:center;align-self:stretch">Finalise ton inscription</h2><p style="font-size:13px;color:#d4e9e1;margin:0">Choisis ta participation et ton mode de paiement.</p></header><div style="padding:22px 24px"><label>01 · Participation financière<select id="sweFinalExtra"><option value="0">Tournoi seul — 8 €</option><option value="300">Ta place + 3 € de participation à la glacière — 11 €</option><option value="500">Ta place + 5 € de participation à la glacière — 13 €</option><option value="1000">Ta place + 10 € de participation à la glacière — 18 €</option></select></label><label style="margin-top:18px">02 · Un apport pour la 3e mitan ? <span style="font-weight:600;color:#64748b">(facultatif)</span><select id="sweFinalItem"><option value="">Non / pas cette fois</option><option value="beers_3">3 bières</option><option value="beers_6">6 bières</option><option value="beers_12">12 bières</option><option value="soft_drinks">Boissons sans alcool</option><option value="ice">Glaçons</option><option value="snacks">À grignoter</option><option value="other">Autre apport</option></select></label><div style="display:flex;align-items:center;justify-content:space-between;background:#edf6f1;border-radius:12px;padding:14px;margin:18px 0"><span style="font-weight:600">Total à régler</span><strong id="sweFinalTotal" style="font-size:25px;letter-spacing:-.7px;color:#126447">8,00 €</strong></div><div style="display:grid;gap:10px"><button type="button" data-mode="online" style="background:#126b4c;color:white;border:1px solid #126b4c">Payer en ligne</button><div style="display:flex;justify-content:center;align-items:center;gap:8px;margin:0 0 4px"><span style="display:inline-flex;align-items:center;justify-content:center;background:#17428a;color:white;font-weight:800;border-radius:5px;width:44px;height:26px">CB</span><span style="display:inline-flex;align-items:center;justify-content:center;background:#101010;color:white;font-weight:700;border-radius:5px;width:70px;height:26px">Revolut</span><img src="https://upload.wikimedia.org/wikipedia/commons/b/b0/Apple_Pay_logo.svg" alt="Apple Pay" style="width:54px;height:26px;object-fit:contain"></div><button type="button" data-mode="onsite" style="background:#e8f1ff;color:#184d89;border:1px solid #bdd4f5">🏟️ Payer sur place</button><button type="button" data-cancel style="background:#fff;color:#9b3440;border:1px solid #e8c9cd">Annuler</button></div><p role="status" style="margin:8px 0 0;color:#a12e38"></p></div>';
         d.querySelector('#sweFinalExtra').onchange=e=>{d.querySelector('#sweFinalTotal').textContent=publicMoney(Number(regTour.entry_fee_cents||800)+Number(e.target.value));};
         document.body.append(d);d.showModal();d.querySelector('[data-cancel]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});
-        d.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=async()=>{const mode=btn.dataset.mode,extra=Number(d.querySelector('#sweFinalExtra').value),item=d.querySelector('#sweFinalItem').value||null;d.querySelectorAll('button').forEach(x=>x.disabled=true);const {data,error}=await sb.rpc('public_finalize_swe_registration',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:mode,p_cooler_cents:extra,p_item:item});if(error){d.querySelector('[role="status"]').textContent=error.message;d.querySelectorAll('button').forEach(x=>x.disabled=false);return;}d.close();$('#publicRegStatus').textContent=data?.is_substitute?'🟠 Inscription enregistrée — remplaçant.':'🟢 Inscription confirmée !';await refreshPublicRegistration();if(mode==='online'&&!data?.is_substitute)location.href=regTour.admin_payment_link+'?currency=EUR&amount='+(Number(regTour.entry_fee_cents||800)+extra);});
+        d.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=async()=>{const mode=btn.dataset.mode,extra=Number(d.querySelector('#sweFinalExtra').value),item=d.querySelector('#sweFinalItem').value||null;d.querySelectorAll('button').forEach(x=>x.disabled=true);const {data,error}=await registerWithCooler('public_finalize_swe_registration',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:mode,p_cooler_cents:extra,p_item:item});if(error){d.querySelector('[role="status"]').textContent=error.message;d.querySelectorAll('button').forEach(x=>x.disabled=false);return;}d.close();$('#publicRegStatus').textContent=data?.is_substitute?'🟠 Inscription enregistrée — remplaçant.':'🟢 Inscription confirmée !';await refreshPublicRegistration();if(mode==='online'&&!data?.is_substitute)location.href=regTour.admin_payment_link+'?currency=EUR&amount='+(Number(regTour.entry_fee_cents||800)+extra);});
         return;
       }
       const b=$('#publicJoin');b.disabled=true;
-      const {data,error}=await sb.rpc('public_tournament_registration',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_action:'join'});
+      const {data,error}=await registerWithCooler('public_tournament_registration',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_action:'join'});
       b.disabled=false;if(error)return $('#publicRegStatus').textContent=error.message;
       const selectedName=($('#publicPlayerSelect').selectedOptions?.[0]?.textContent||'Joueur').replace(/\s+—.*$/,'').trim();
       $('#publicRegStatus').textContent=data?.is_substitute?'🟠 Inscription confirmée : tu es actuellement remplaçant.':'🟢 Inscription confirmée !';
@@ -7724,7 +7804,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       savingTeam=true;
       let error;
       try{
-        ({error}=await sb.rpc('register_team_with_guest_levels',{p_confirmed_player_ids:confirmed,p_levels:levels,
+        ({error}=await registerWithCooler('register_team_with_guest_levels',{p_confirmed_player_ids:confirmed,p_levels:levels,
           p_token:token,p_tournament_id:regTour.id,p_player_id:creator,p_code:code,p_team_name:name,p_team_color:color,p_player_ids:mates,p_guest_names:guests
         }));
       }catch(cause){
@@ -7846,7 +7926,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
 
     const renderRegistered=()=>{$('#leagueSessionPublicRegistered').innerHTML=sessionRegs.filter(r=>r.present).map(r=>{const pl=pmap.get(r.player_id);return '<div class="player row"><span style="flex:1">'+esc(pl?.name||'Joueur')+'</span><span class="guest-badge">'+(r.registration_status==='waitlist'||r.is_substitute?'Remplaçant':'Confirmé')+'</span></div>';}).join('')||'<p class="muted">Aucun inscrit pour le moment.</p>';};
     renderRegistered();
-    $('#leagueSessionPublicJoin').onclick=async()=>{const pid=$('#leagueSessionPublicPlayer').value;if(!pid)return $('#leagueSessionPublicStatus').textContent='Choisis ton nom.';const b=$('#leagueSessionPublicJoin');b.disabled=true;const {data,error}=await sb.rpc('public_tournament_registration',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_action:'join'});b.disabled=false;if(error)return $('#leagueSessionPublicStatus').textContent=error.message;$('#leagueSessionPublicStatus').textContent=data?.status==='waitlist'?'🟠 Tu es inscrit comme remplaçant.':'🟢 Inscription au Swé confirmée !';setTimeout(()=>location.reload(),450);};
+    $('#leagueSessionPublicJoin').onclick=async()=>{const pid=$('#leagueSessionPublicPlayer').value;if(!pid)return $('#leagueSessionPublicStatus').textContent='Choisis ton nom.';const b=$('#leagueSessionPublicJoin');b.disabled=true;const {data,error}=await registerWithCooler('public_tournament_registration',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_action:'join'});b.disabled=false;if(error)return $('#leagueSessionPublicStatus').textContent=error.message;$('#leagueSessionPublicStatus').textContent=data?.status==='waitlist'?'🟠 Tu es inscrit comme remplaçant.':'🟢 Inscription au Swé confirmée !';setTimeout(()=>location.reload(),450);};
     $('#leagueSessionPublicLeave').onclick=async()=>{const pid=$('#leagueSessionPublicPlayer').value;if(!pid)return $('#leagueSessionPublicStatus').textContent='Choisis ton nom.';const b=$('#leagueSessionPublicLeave');b.disabled=true;const {error}=await sb.rpc('public_tournament_registration',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_action:'absent'});b.disabled=false;if(error)return $('#leagueSessionPublicStatus').textContent=error.message;$('#leagueSessionPublicStatus').textContent='Inscription retirée.';setTimeout(()=>location.reload(),450);};
     return;
   }

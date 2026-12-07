@@ -36,6 +36,7 @@ test('confirmed teammates remain visible and new registrations join an open draf
   });
   w.bootState = {refresh:async()=>w.redraw()};
   w.eval(consent);
+  w.eval(app.slice(app.indexOf('async function registerWithCooler('),app.indexOf('function withdrawalCoolerControl(')));
   w.eval(app.slice(start,end)+'\nwindow.redraw=()=>refreshTeamRoster();');
   $('#publicTeamCode').value='000000';
   await $('#publicValidateTeamCode').onclick();

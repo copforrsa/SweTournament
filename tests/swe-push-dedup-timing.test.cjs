@@ -41,6 +41,6 @@ test('dispatchers are serialized and browser caches refresh',()=>{
  assert.match(workflow,/cancel-in-progress: false/);
  const bundle=read('assets/generated/swe-runtime-r550-part3.js');
  assert.ok(bundle.includes('/* SOURCE organizer-notifications-v54.js */\n'+read('organizer-notifications-v54.js')));
- assert.match(read('index.html'),/swe-runtime-r550-part3\.js\?v=manager-reads-1/);
- assert.match(read('sw.js'),/SW_BUILD='manager-reads-1'/);
+ assert.match(read('index.html'),/swe-runtime-r550-part3\.js\?v=cooler-commitment-1/);
+ assert.match(read('sw.js'),/SW_BUILD='cooler-commitment-1'/);
 });

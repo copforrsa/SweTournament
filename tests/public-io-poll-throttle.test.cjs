@@ -74,7 +74,7 @@ test('live polling updates active matches without repeatedly fetching finished t
 });
 
 test('HTML and service worker invalidate old script caches',()=>{
- assert.match(read('index.html'),/app\.js\?v=manager-reads-1/);
+ assert.match(read('index.html'),/app\.js\?v=cooler-commitment-1/);
  assert.match(read('live.html'),/live\.js\?v=[\w-]+/);
- assert.match(read('sw.js'),/SW_BUILD='manager-reads-1'/);
+ assert.match(read('sw.js'),/SW_BUILD='cooler-commitment-1'/);
 });
