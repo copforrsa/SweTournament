@@ -1630,11 +1630,17 @@ async function loadInvites(){
     }
     const d=document.createElement('div');d.className='player';
     d.innerHTML='<b>Invitation à rejoindre '+esc(i.workspaces?.name||'SWÉ TOURNAMENT 5/5')+'</b><div class="muted" style="margin-top:4px">Connecté avec '+esc(userEmail)+'. Clique ci-dessous pour devenir co-organisateur.</div>';
-    const b=document.createElement('button');b.textContent='✅ Accepter l’invitation';b.className='primary';b.style.marginTop='8px';
+    const b=document.createElement('button');b.textContent=inviteIdFromUrl===i.id?'✅ Accepter et accéder au groupe':'✅ Accepter l’invitation';b.className='primary';b.style.marginTop='8px';
     b.onclick=async()=>{
       const {error}=await sb.rpc('accept_workspace_invite',{p_invite_id:i.id});
       if(error)return toast(error.message);
       if(i.workspace_id)localStorage.setItem('swe_workspace_id',i.workspace_id);
+      if(inviteIdFromUrl===i.id){
+        const url=new URL(APP_URL);
+        url.searchParams.set('space','management');
+        url.searchParams.set('workspace',i.workspace_id);
+        location.replace(url.href);return;
+      }
       history.replaceState({},'',APP_URL);
       toast('Invitation acceptée ✅');
       await boot();setView('home');
@@ -1642,6 +1648,7 @@ async function loadInvites(){
     d.appendChild(b);box.appendChild(d)
   });
   window.SWECoorganizerInvites?.refresh();
+  if(inviteIdFromUrl)document.dispatchEvent(new Event('swe:invites-loaded'));
 }
 async function loadAll(){
   if(!S.workspace)return;const w=S.workspace.id;let r;

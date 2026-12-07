@@ -3,3 +3,7 @@
 # The legacy gateway JWT check is incompatible with newer signing keys.
 [functions.stripe-create-invite-coorganizer-checkout]
 verify_jwt = false
+
+# Pre-login endpoint. The handler checks the invitation and its recipient.
+[functions.prepare-coorganizer-access]
+verify_jwt = false

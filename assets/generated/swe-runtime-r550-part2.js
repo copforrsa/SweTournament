@@ -192,7 +192,7 @@ async function boot(){
  queue('/brand-refresh-v4347.js?v=4377','brand-refresh-v4347');
  queue('/version-notice-v4346.js?v=5000','version-notice-v4346');
  queue('/admin-access-gate-v4258.js?v=4377','admin-access-gate');
- queue('/hotfix-v4250-invite-auth.js?v=4377','invite-auth');
+ queue('/hotfix-v4250-invite-auth.js?v=invite-check','invite-auth');
  queue('/legacy-hotfix-v4244.js?v=cached-organizer-access','legacy4244');queue('/hotfix-v4246.js?v=4377','v4246');queue('/hotfix-v4248.js?v=4377','v4248');queue('/hotfix-v4250.js?v=4377','v4250');queue('/hotfix-v4254-auth-stability.js?v=4377','v4254-auth-stability');
  queue('/hotfix-v4263-public-registration-guard.js?v=scoped-link-check','v4263-public-registration-guard');queue('/hotfix-v4266-public-payment-maps.js?v=shared-venue','v4266-public-payment-maps');queue('/hotfix-v4268-flex-format-payment.js?v=4377-invitation1','v4268-flex-format-payment');
  queue('/hotfix-v4270-coorg-fun.js?v=shared-public-sheet','v4270-coorg-fun');queue('/hotfix-v4271-whatsapp-avatar.js?v=4377','v4271-whatsapp-avatar');queue('/hotfix-v4272-profile-registration.js?v=4377','v4272-profile-registration');
