@@ -76,7 +76,8 @@ window.SWEEnablePushNotifications=enablePush;
 
 async function check(force=false){
 const s=state();if(!s?.session?.user?.id||s.publicMode||busy)return;
-if(!force&&Date.now()-lastPoll<20000)return;busy=true;lastPoll=Date.now();
+if(document.hidden||!navigator.onLine)return;
+if(!force&&Date.now()-lastPoll<(E('view-notifications')?.classList.contains('active')?20000:60000))return;busy=true;lastPoll=Date.now();
 try{
  const uid=s.session.user.id,key='swe_org_notification_seen_v54:'+uid,stored=localStorage.getItem(key),after=Number(stored)||0;
  const {data,error}=await sb.rpc('my_swe_organizer_notifications_v54',{p_after_id:0});if(error)throw error;

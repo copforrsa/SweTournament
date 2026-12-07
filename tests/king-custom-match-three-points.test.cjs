@@ -71,6 +71,6 @@ test('live, archive and public standings give Carrefour 4 only if the match was 
 });
 
 test('browser picks up new scoring code',()=>{
- assert.match(fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),/app\.js\?v=5604-king-custom-3pts/);
- assert.match(fs.readFileSync(path.resolve(__dirname,'../sw.js'),'utf8'),/SW_BUILD='56\.3-king-custom-3pts'/);
+ assert.match(fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),/app\.js\?v=manager-reads-1/);
+ assert.match(fs.readFileSync(path.resolve(__dirname,'../sw.js'),'utf8'),/SW_BUILD='manager-reads-1'/);
 });

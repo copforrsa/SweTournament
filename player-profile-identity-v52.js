@@ -1,12 +1,16 @@
 (()=>{'use strict';
-const E=id=>document.getElementById(id);let waiting=false,stamp=0;
+const E=id=>document.getElementById(id);let waiting=false,stamp=0,owner='';
 async function render(){
  let s;try{s=S}catch(_){return}
- const view=E('view-myplayer');if(!view?.classList.contains('active')||!s?.session||waiting||Date.now()-stamp<15000)return;
+ const view=E('view-myplayer');if(!view?.classList.contains('active')||!s?.session||waiting||document.hidden||!navigator.onLine)return;
+ const user=s.session.user.id;
+ if(owner===user&&E('swePlayerPreferencesTab52')&&E('sweProfileCatalog52')&&E('sweProfileNotifications52'))return;
+ if(owner===user&&Date.now()-stamp<60000)return;
+ owner=user;stamp=Date.now();
  waiting=true;
  try{
  const {data,error}=await sb.rpc('my_player_identity_form_v52');
- if(error||!data?.exists)return;
+ if(error||!data?.exists||s.session?.user?.id!==user)return;
  // Preserve live controls and unsaved changes when background refresh runs.
  if(E('swePlayerPreferencesTab52')&&E('sweProfileCatalog52')&&E('sweProfileNotifications52')){stamp=Date.now();return;}
  E('swePlayerPreferencesTab52')?.remove();
@@ -48,5 +52,5 @@ async function render(){
  E('sweProfilePrefsSave52').onclick=async()=>{const btn=E('sweProfilePrefsSave52');btn.disabled=true;const show=E('sweProfilePrefsFeedback52');const visible=E('sweProfileCatalog52').checked;const {error}=await sb.rpc('update_my_global_player_profile',{p_display_name:data.nickname||profile.display_name||'',p_is_public:visible,p_discoverable:visible,p_notify_upcoming_swes:E('sweProfileNotifications52').checked,p_home_area:profile.home_area||null});show.textContent=error?'Erreur : '+error.message:'✓ Préférences enregistrées';btn.disabled=false};
  }finally{waiting=false}
 }
-document.addEventListener('swe:rendered',render);document.addEventListener('swe:page-view',render);window.addEventListener('pageshow',()=>{stamp=0;render()});setInterval(()=>{if(document.visibilityState==='visible')render()},16000);
+document.addEventListener('swe:rendered',render);document.addEventListener('swe:page-view',render);window.addEventListener('pageshow',()=>{stamp=0;render()});document.addEventListener('visibilitychange',render);
 })();

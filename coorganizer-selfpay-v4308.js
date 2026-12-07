@@ -61,17 +61,20 @@ async function createSelfPaidInvite(e){
  finally{busy=false;send.disabled=false;send.textContent='📨 Inviter — paiement à sa charge';}
 }
 
-async function renderSelfPaidInvites(){
+let inviteRead=null;
+async function renderSelfPaidInvites(force=false){
  if(paintBusy||busy){paintQueued=true;return}const c=client(),st=state();if(!c||!st?.session?.user)return;paintBusy=true;paintQueued=false;
  const userId=st.session.user.id;
  try{
-   let timeout;const {data,error}=await Promise.race([c.rpc('get_my_self_paid_coorganizer_invites'),new Promise(resolve=>{timeout=setTimeout(()=>resolve({data:null,error:{message:'Délai de chargement dépassé'}}),10000)})]);clearTimeout(timeout);
+   const reuse=!force&&inviteRead?.user===userId&&Date.now()-inviteRead.at<60000;
+   let timeout;const {data,error}=reuse?inviteRead:await Promise.race([c.rpc('get_my_self_paid_coorganizer_invites'),new Promise(resolve=>{timeout=setTimeout(()=>resolve({data:null,error:{message:'Délai de chargement dépassé'}}),10000)})]);clearTimeout(timeout);
    if(state()?.session?.user?.id!==userId||busy)return;
+   if(!error&&!reuse)inviteRead={user:userId,at:Date.now(),data};
    const box=q('#inviteList'),wrap=q('#inviteBox');if(!box||!wrap)return;
    if(error){
      box.querySelectorAll('[data-selfpay-invite]').forEach(card=>{
        card.textContent='Invitation co-gestionnaire : impossible de charger les options.';
-       const retry=document.createElement('button');retry.type='button';retry.textContent='Réessayer';retry.onclick=()=>renderSelfPaidInvites();card.appendChild(retry);
+       const retry=document.createElement('button');retry.type='button';retry.textContent='Réessayer';retry.onclick=()=>renderSelfPaidInvites(true);card.appendChild(retry);
      });return;
    }
    const rows=Array.isArray(data)?data:[],ids=new Set(rows.map(i=>String(i.id)));box.querySelectorAll('[data-invite-load-error]').forEach(card=>card.remove());
@@ -161,7 +164,7 @@ async function handleReturn(){
    if(typeof toast==='function')toast('Confirmation encore en cours. Actualise la page dans quelques instants.');
  }finally{returnBusy=false}
 }
-window.SWECoorganizerInvites={refresh:()=>{renderSelfPaidInvites();handleReturn()}};
+window.SWECoorganizerInvites={refresh:()=>{inviteRead=null;renderSelfPaidInvites(true);handleReturn()}};
 function paint(){style();paintPriceWording();installPayerChoice();renderSelfPaidInvites();}
 function scheduleStartup(){startupTimers.splice(0).forEach(clearTimeout);[0,300,900,1800,3500,7000].forEach(delay=>startupTimers.push(setTimeout(paint,delay)))}
 function watchInviteList(){const list=q('#inviteList');if(!list||inviteObserver)return;inviteObserver=new MutationObserver(()=>{const pending=[...list.querySelectorAll('[data-selfpay-invite]')].some(card=>/Chargement de ton invitation/i.test(card.textContent||''));if(!pending)return;clearTimeout(observerDebounce);observerDebounce=setTimeout(renderSelfPaidInvites,40)});inviteObserver.observe(list,{childList:true,subtree:true,characterData:true});clearTimeout(observerStop);observerStop=setTimeout(()=>{inviteObserver?.disconnect();inviteObserver=null},45000)}

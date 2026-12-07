@@ -1,7 +1,7 @@
 /* Complete a player identity after Google / Apple or password sign-in. */
 (()=>{
 'use strict';
-let busy=false,checked='',state=null;
+let busy=false,checked='',state=null,lastAttempt=0,attemptUser='';
 const E=id=>document.getElementById(id);
 const css='swe-identity-v52';
 function managingAsAdmin(){
@@ -12,7 +12,9 @@ async function inspect(){
  if(!session?.user||busy||document.getElementById('publicView')&&!document.getElementById('publicView').classList.contains('hidden'))return;
  if(!S.spacesReady)return;
  if(managingAsAdmin()){if(E('sweIdentity52')){E('sweIdentity52').remove();checked=''}return}
- if(checked===session.user.id)return;
+ if(checked===session.user.id||document.hidden||!navigator.onLine)return;
+ if(attemptUser===session.user.id&&Date.now()-lastAttempt<30000)return;
+ lastAttempt=Date.now();attemptUser=session.user.id;
  busy=true;
  try{
   let {data,error}=await sb.rpc('my_player_identity_form_v52');

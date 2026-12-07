@@ -270,10 +270,14 @@ async function act(action,payload={},engine=false){
   if(r.data?.tournament)Object.assign(tour,r.data.tournament);const completed=(S.matches||[]).find(x=>x.format_slot==='fast:'+payload.matchId);await loadTournament();if(action==='finish'&&completed)window.SWE_MATCH_COMMON_4302?.selectNextMatch?.(completed);cached=null;toast('Enregistré ✓');
  }catch(e){toast(e.message||'Action impossible')}finally{pending=false;await refresh(true);renderMatches(false)}
 }
-let inboxBusy=false;
+let inboxBusy=false,inboxKey='',inboxAt=0;
 async function inbox(){
- if(inboxBusy||!S.workspace?.id||!S.session?.user)return;
- inboxBusy=true;try{const {data,error}=await sb.rpc('fast_conquest_inbox',{p_workspace_id:S.workspace.id});if(error||!Array.isArray(data))return;
+ if(inboxBusy||!S.workspace?.id||!S.session?.user||S.publicMode||document.hidden||!navigator.onLine)return;
+ const key=S.session.user.id+':'+S.workspace.id;
+ const fast=(S.tournaments||[]).some(t=>t.format==='fast_conquest'&&t.status!=='finished');
+ if(key===inboxKey&&Date.now()-inboxAt<(fast?10000:120000))return;
+ inboxKey=key;inboxAt=Date.now();
+ inboxBusy=true;try{const {data,error}=await sb.rpc('fast_conquest_inbox',{p_workspace_id:S.workspace.id});if(error||!Array.isArray(data)||key!==S.session?.user?.id+':'+S.workspace?.id)return;
  let box=document.getElementById('fastConquestInbox');if(!data.length){box?.remove();return}const home=document.getElementById('view-home');if(!home)return;
  if(!box){box=n('section');box.id='fastConquestInbox';box.className='fast-conquest';box.setAttribute('aria-live','polite');home.prepend(box)}const sig=JSON.stringify(data);if(box.dataset.signature===sig)return;box.dataset.signature=sig;box.replaceChildren();box.append(n('h3','Salon de Vote et appréciations · Fast Conquête'));
  for(const item of data)box.append(button((item.vote_open?'🗳️ Vote ouvert':item.notes_open?'⭐ Notes de fin de tournoi':'🗳️ Préparer le vote de composition')+' · '+(item.name||'Fast Conquête'),async()=>{if(item.notes_open){await openNotes(item.id);return}await loadAll();S.activeTour=item.id;await loadTournament();cached=null;if(!item.notes_open){window.SWETeamDrawSalonV2?.open(item.id);return}setView('matches');renderMatches(false);await refresh(true)}));
@@ -1661,19 +1665,27 @@ setInterval(mount,3000);
 /* Requests visible on organizer home; existing server RPCs enforce workspace admin rights. */
 (()=>{
 'use strict';
-let pending=false,stamp=0;
+let pending=false,stamp=0,lastScope='';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 async function render(force=false){
  let s;try{s=S}catch(_){return}
  const root=document.getElementById('view-home');
  if(!root||!s?.session||!s?.workspace?.id||s.workspace.role!=='admin'||s.publicMode){document.getElementById('sweOrganizerRequests')?.remove();return}
  if(!root.classList.contains('active')||document.hidden)return;
- if(pending||(!force&&Date.now()-stamp<12000))return;
- pending=true;
+ const workspace=s.workspace.id,user=s.session.user.id,scope=user+':'+workspace;
+ if(pending||!navigator.onLine)return;
+ const shared=s.playerRequestsRead;
+ const fresh=shared?.workspace===workspace&&shared.user===user&&Date.now()-shared.at<60000;
+ if(scope===lastScope&&!force&&Date.now()-stamp<60000&&(!fresh||shared.at<=stamp))return;
+ pending=true;stamp=Date.now();lastScope=scope;
  try{
-  const {data,error}=await sb.rpc('list_workspace_player_requests',{p_workspace_id:s.workspace.id});
-  if(error)throw error;
-  stamp=Date.now();
+  let data=s.playerRequests||[];
+  if(!fresh){
+   const result=await sb.rpc('list_workspace_player_requests',{p_workspace_id:workspace});
+   if(result.error)throw result.error;
+   if(s.workspace?.id!==workspace||s.session?.user?.id!==user)return;
+   data=result.data||[];s.playerRequests=data;s.playerRequestsRead={workspace,user,at:stamp};
+  }
   const rows=(Array.isArray(data)?data:[]).filter(x=>x.status==='pending');
   let box=document.getElementById('sweOrganizerRequests');
   // Empty requests never take up dashboard space.
@@ -1710,7 +1722,8 @@ async function render(force=false){
        const {data:result,error}=await sb.rpc('respond_global_player_participation_request',{p_request_id:r.request_id,p_accept:accept});
        if(error){feedback.textContent=error.message;action.querySelectorAll('button').forEach(b=>b.disabled=false);return}
        feedback.textContent=accept?(result?.payment_required?'Acceptée — paiement du joueur en attente':'Demande acceptée — inscription créée'):'Demande refusée';
-       stamp=0;item.remove();
+       stamp=0;s.playerRequestsRead=null;
+       s.playerRequests=(s.playerRequests||[]).filter(x=>x.request_id!==r.request_id);item.remove();
        if(!box.querySelector('.swe-organizer-request'))box.remove();
        window.SWERefreshHomeActionCenter?.();
       };action.append(btn);
@@ -1724,7 +1737,7 @@ document.addEventListener('DOMContentLoaded',()=>render(true));
 document.addEventListener('swe:rendered',()=>render());
 document.addEventListener('swe:page-view',()=>render());
 window.addEventListener('pageshow',()=>render(true));
-setInterval(()=>{if(document.visibilityState==='visible')render()},16000);
+setInterval(()=>{if(document.visibilityState==='visible')render()},60000);
 })();
 
 ;
@@ -1734,7 +1747,7 @@ setInterval(()=>{if(document.visibilityState==='visible')render()},16000);
 /* Complete a player identity after Google / Apple or password sign-in. */
 (()=>{
 'use strict';
-let busy=false,checked='',state=null;
+let busy=false,checked='',state=null,lastAttempt=0,attemptUser='';
 const E=id=>document.getElementById(id);
 const css='swe-identity-v52';
 function managingAsAdmin(){
@@ -1745,7 +1758,9 @@ async function inspect(){
  if(!session?.user||busy||document.getElementById('publicView')&&!document.getElementById('publicView').classList.contains('hidden'))return;
  if(!S.spacesReady)return;
  if(managingAsAdmin()){if(E('sweIdentity52')){E('sweIdentity52').remove();checked=''}return}
- if(checked===session.user.id)return;
+ if(checked===session.user.id||document.hidden||!navigator.onLine)return;
+ if(attemptUser===session.user.id&&Date.now()-lastAttempt<30000)return;
+ lastAttempt=Date.now();attemptUser=session.user.id;
  busy=true;
  try{
   let {data,error}=await sb.rpc('my_player_identity_form_v52');
@@ -1903,14 +1918,18 @@ observer=new MutationObserver(schedule);observer.observe(document.documentElemen
 ;
 /* SOURCE player-profile-identity-v52.js */
 (()=>{'use strict';
-const E=id=>document.getElementById(id);let waiting=false,stamp=0;
+const E=id=>document.getElementById(id);let waiting=false,stamp=0,owner='';
 async function render(){
  let s;try{s=S}catch(_){return}
- const view=E('view-myplayer');if(!view?.classList.contains('active')||!s?.session||waiting||Date.now()-stamp<15000)return;
+ const view=E('view-myplayer');if(!view?.classList.contains('active')||!s?.session||waiting||document.hidden||!navigator.onLine)return;
+ const user=s.session.user.id;
+ if(owner===user&&E('swePlayerPreferencesTab52')&&E('sweProfileCatalog52')&&E('sweProfileNotifications52'))return;
+ if(owner===user&&Date.now()-stamp<60000)return;
+ owner=user;stamp=Date.now();
  waiting=true;
  try{
  const {data,error}=await sb.rpc('my_player_identity_form_v52');
- if(error||!data?.exists)return;
+ if(error||!data?.exists||s.session?.user?.id!==user)return;
  // Preserve live controls and unsaved changes when background refresh runs.
  if(E('swePlayerPreferencesTab52')&&E('sweProfileCatalog52')&&E('sweProfileNotifications52')){stamp=Date.now();return;}
  E('swePlayerPreferencesTab52')?.remove();
@@ -1952,7 +1971,7 @@ async function render(){
  E('sweProfilePrefsSave52').onclick=async()=>{const btn=E('sweProfilePrefsSave52');btn.disabled=true;const show=E('sweProfilePrefsFeedback52');const visible=E('sweProfileCatalog52').checked;const {error}=await sb.rpc('update_my_global_player_profile',{p_display_name:data.nickname||profile.display_name||'',p_is_public:visible,p_discoverable:visible,p_notify_upcoming_swes:E('sweProfileNotifications52').checked,p_home_area:profile.home_area||null});show.textContent=error?'Erreur : '+error.message:'✓ Préférences enregistrées';btn.disabled=false};
  }finally{waiting=false}
 }
-document.addEventListener('swe:rendered',render);document.addEventListener('swe:page-view',render);window.addEventListener('pageshow',()=>{stamp=0;render()});setInterval(()=>{if(document.visibilityState==='visible')render()},16000);
+document.addEventListener('swe:rendered',render);document.addEventListener('swe:page-view',render);window.addEventListener('pageshow',()=>{stamp=0;render()});document.addEventListener('visibilitychange',render);
 })();
 ;
 
@@ -2009,7 +2028,7 @@ const fmt=n=>(Number(n||0)/100).toLocaleString('fr-FR',{style:'currency',currenc
 async function load(force=false){
  let s;try{s=S}catch(_){return}const root=E('view-cooler');
  if(!root?.classList.contains('active')||s?.workspace?.role!=='admin'||!s?.workspace?.id||s.publicMode)return;
- if(loading||(!force&&when>Date.now()-20000&&workspace===s.workspace.id))return;
+ if(loading||document.hidden||!navigator.onLine||(!force&&when>Date.now()-60000&&workspace===s.workspace.id))return;
  loading=true;
  try{
   const {data,error}=await sb.rpc('admin_revolut_glaciere_tournaments_v1',{p_workspace_id:s.workspace.id});
@@ -2126,7 +2145,8 @@ window.SWEEnablePushNotifications=enablePush;
 
 async function check(force=false){
 const s=state();if(!s?.session?.user?.id||s.publicMode||busy)return;
-if(!force&&Date.now()-lastPoll<20000)return;busy=true;lastPoll=Date.now();
+if(document.hidden||!navigator.onLine)return;
+if(!force&&Date.now()-lastPoll<(E('view-notifications')?.classList.contains('active')?20000:60000))return;busy=true;lastPoll=Date.now();
 try{
  const uid=s.session.user.id,key='swe_org_notification_seen_v54:'+uid,stored=localStorage.getItem(key),after=Number(stored)||0;
  const {data,error}=await sb.rpc('my_swe_organizer_notifications_v54',{p_after_id:0});if(error)throw error;

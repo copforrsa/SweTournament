@@ -1,4 +1,4 @@
-const SW_BUILD='56.3-king-custom-3pts';
+const SW_BUILD='manager-reads-1';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
 const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png'];
 

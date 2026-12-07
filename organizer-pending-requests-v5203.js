@@ -1,19 +1,27 @@
 /* Requests visible on organizer home; existing server RPCs enforce workspace admin rights. */
 (()=>{
 'use strict';
-let pending=false,stamp=0;
+let pending=false,stamp=0,lastScope='';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 async function render(force=false){
  let s;try{s=S}catch(_){return}
  const root=document.getElementById('view-home');
  if(!root||!s?.session||!s?.workspace?.id||s.workspace.role!=='admin'||s.publicMode){document.getElementById('sweOrganizerRequests')?.remove();return}
  if(!root.classList.contains('active')||document.hidden)return;
- if(pending||(!force&&Date.now()-stamp<12000))return;
- pending=true;
+ const workspace=s.workspace.id,user=s.session.user.id,scope=user+':'+workspace;
+ if(pending||!navigator.onLine)return;
+ const shared=s.playerRequestsRead;
+ const fresh=shared?.workspace===workspace&&shared.user===user&&Date.now()-shared.at<60000;
+ if(scope===lastScope&&!force&&Date.now()-stamp<60000&&(!fresh||shared.at<=stamp))return;
+ pending=true;stamp=Date.now();lastScope=scope;
  try{
-  const {data,error}=await sb.rpc('list_workspace_player_requests',{p_workspace_id:s.workspace.id});
-  if(error)throw error;
-  stamp=Date.now();
+  let data=s.playerRequests||[];
+  if(!fresh){
+   const result=await sb.rpc('list_workspace_player_requests',{p_workspace_id:workspace});
+   if(result.error)throw result.error;
+   if(s.workspace?.id!==workspace||s.session?.user?.id!==user)return;
+   data=result.data||[];s.playerRequests=data;s.playerRequestsRead={workspace,user,at:stamp};
+  }
   const rows=(Array.isArray(data)?data:[]).filter(x=>x.status==='pending');
   let box=document.getElementById('sweOrganizerRequests');
   // Empty requests never take up dashboard space.
@@ -50,7 +58,8 @@ async function render(force=false){
        const {data:result,error}=await sb.rpc('respond_global_player_participation_request',{p_request_id:r.request_id,p_accept:accept});
        if(error){feedback.textContent=error.message;action.querySelectorAll('button').forEach(b=>b.disabled=false);return}
        feedback.textContent=accept?(result?.payment_required?'Acceptée — paiement du joueur en attente':'Demande acceptée — inscription créée'):'Demande refusée';
-       stamp=0;item.remove();
+       stamp=0;s.playerRequestsRead=null;
+       s.playerRequests=(s.playerRequests||[]).filter(x=>x.request_id!==r.request_id);item.remove();
        if(!box.querySelector('.swe-organizer-request'))box.remove();
        window.SWERefreshHomeActionCenter?.();
       };action.append(btn);
@@ -64,5 +73,5 @@ document.addEventListener('DOMContentLoaded',()=>render(true));
 document.addEventListener('swe:rendered',()=>render());
 document.addEventListener('swe:page-view',()=>render());
 window.addEventListener('pageshow',()=>render(true));
-setInterval(()=>{if(document.visibilityState==='visible')render()},16000);
+setInterval(()=>{if(document.visibilityState==='visible')render()},60000);
 })();

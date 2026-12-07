@@ -30,10 +30,14 @@ async function act(action,payload={},engine=false){
   if(r.data?.tournament)Object.assign(tour,r.data.tournament);const completed=(S.matches||[]).find(x=>x.format_slot==='fast:'+payload.matchId);await loadTournament();if(action==='finish'&&completed)window.SWE_MATCH_COMMON_4302?.selectNextMatch?.(completed);cached=null;toast('Enregistré ✓');
  }catch(e){toast(e.message||'Action impossible')}finally{pending=false;await refresh(true);renderMatches(false)}
 }
-let inboxBusy=false;
+let inboxBusy=false,inboxKey='',inboxAt=0;
 async function inbox(){
- if(inboxBusy||!S.workspace?.id||!S.session?.user)return;
- inboxBusy=true;try{const {data,error}=await sb.rpc('fast_conquest_inbox',{p_workspace_id:S.workspace.id});if(error||!Array.isArray(data))return;
+ if(inboxBusy||!S.workspace?.id||!S.session?.user||S.publicMode||document.hidden||!navigator.onLine)return;
+ const key=S.session.user.id+':'+S.workspace.id;
+ const fast=(S.tournaments||[]).some(t=>t.format==='fast_conquest'&&t.status!=='finished');
+ if(key===inboxKey&&Date.now()-inboxAt<(fast?10000:120000))return;
+ inboxKey=key;inboxAt=Date.now();
+ inboxBusy=true;try{const {data,error}=await sb.rpc('fast_conquest_inbox',{p_workspace_id:S.workspace.id});if(error||!Array.isArray(data)||key!==S.session?.user?.id+':'+S.workspace?.id)return;
  let box=document.getElementById('fastConquestInbox');if(!data.length){box?.remove();return}const home=document.getElementById('view-home');if(!home)return;
  if(!box){box=n('section');box.id='fastConquestInbox';box.className='fast-conquest';box.setAttribute('aria-live','polite');home.prepend(box)}const sig=JSON.stringify(data);if(box.dataset.signature===sig)return;box.dataset.signature=sig;box.replaceChildren();box.append(n('h3','Salon de Vote et appréciations · Fast Conquête'));
  for(const item of data)box.append(button((item.vote_open?'🗳️ Vote ouvert':item.notes_open?'⭐ Notes de fin de tournoi':'🗳️ Préparer le vote de composition')+' · '+(item.name||'Fast Conquête'),async()=>{if(item.notes_open){await openNotes(item.id);return}await loadAll();S.activeTour=item.id;await loadTournament();cached=null;if(!item.notes_open){window.SWETeamDrawSalonV2?.open(item.id);return}setView('matches');renderMatches(false);await refresh(true)}));

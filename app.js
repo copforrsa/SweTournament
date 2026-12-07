@@ -49,6 +49,8 @@ function syncTournamentPlayerCapControl(){
 
 let safeSyncTimer=null;
 let safeSyncBusy=false;
+let managerRefreshAt=0,managerReads=0;
+const sameWorkspace=(w,user)=>S.workspace?.id===w&&S.session?.user?.id===user;
 let lastUserInteractionAt=0;
 function markUserInteraction(){lastUserInteractionAt=Date.now();}
 ['input','change','keydown','pointerdown','touchstart'].forEach(evt=>document.addEventListener(evt,e=>{
@@ -64,7 +66,12 @@ function publishPublicAttendance(token,data){
   window.swePublicAttendance={token,players:data.players||[],registrations:data.tournament_players||[]};
   document.dispatchEvent(new Event('swe:public-attendance'));
 }
-async function safeAppSync(){
+async function safeAppSync(force=false){
+  if(!navigator.onLine||managerReads||!S.spacesReady||S.publicMode||document.querySelector('#view-matches.active'))return;
+  // Live changes are delivered separately. Check more often if realtime disconnects.
+  const disconnected=['errored','closed'].includes(S.channel?.state);
+  const minAge=disconnected?60000:300000;
+  if(!force&&Date.now()-managerRefreshAt<minAge)return;
   // Ne jamais reconstruire l'interface pendant une saisie terrain.
   if(safeSyncBusy || userIsEditing() || S.editingTournamentId || S.publicMode || !S.session || !S.workspace || document.visibilityState==='hidden' || document.querySelector('#view-permissions.active,#view-players.active')) return;
   safeSyncBusy=true;
@@ -80,7 +87,8 @@ function startSafeAppSync(){
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&!userIsEditing()) setTimeout(safeAppSync,800);
 });
-window.addEventListener('pageshow',()=>{if(!userIsEditing())setTimeout(safeAppSync,800)});
+window.addEventListener('pageshow',e=>{if(e.persisted&&!userIsEditing())setTimeout(()=>safeAppSync(true),800)});
+window.addEventListener('online',()=>safeAppSync(true));
 
 const $=s=>document.querySelector(s);
 const toast=t=>{const x=$('#toast');x.textContent=t;x.style.display='block';setTimeout(()=>x.style.display='none',2600)};
@@ -453,18 +461,24 @@ function setView(v){
     const strip=activeTab.parentElement;
     if(strip)strip.scrollLeft=Math.max(0,activeTab.offsetLeft-strip.offsetLeft-(strip.clientWidth-activeTab.offsetWidth)/2);
   }
+  if(v==='league')renderLeague().catch(e=>console.error('league',e));
+  if(v==='tournaments')renderSeasonScorerSummary().catch(e=>console.error('season ranking',e));
   if(v==='teams'){
     if(S.activeTour&&S.tournaments.some(t=>String(t.id)===String(S.activeTour)))S.teamCompetitionId=S.activeTour;
     renderTeams();
     // Relecture immédiate : évite qu'une PWA iPhone affiche un ancien compteur ou d'anciens terrains.
     const teamTourAtOpen=S.activeTour;
-    if(teamTourAtOpen)loadTournament().then(()=>{if(S.lastView==='teams'&&String(S.activeTour)===String(teamTourAtOpen))renderTeams();}).catch(()=>{});
-    if(previousView!=='teams'&&S.teamCompetitionId&&(hasAdminOps()||(isCoorg()&&S.myPermissions.can_generate_teams))){
+    const syncSubs=previousView!=='teams'&&S.teamCompetitionId&&(hasAdminOps()||(isCoorg()&&S.myPermissions.can_generate_teams));
+    if(teamTourAtOpen&&!syncSubs)loadTournament().then(()=>{if(S.lastView==='teams'&&String(S.activeTour)===String(teamTourAtOpen))renderTeams();}).catch(()=>{});
+    if(syncSubs){
       const tournamentId=S.teamCompetitionId;
       syncTournamentSubstitutes(tournamentId).then(async()=>{
         if(String(S.activeTour)!==String(tournamentId))return;
         await loadTournament();renderTeams();
-      }).catch(error=>console.warn('substitute synchronization',error));
+      }).catch(async error=>{
+        console.warn('substitute synchronization',error);
+        if(S.activeTour===teamTourAtOpen){await loadTournament();renderTeams();}
+      });
     }
   }
   if(v==='ranking'){const host=document.querySelector('#view-ranking');if(host&&isAdmin()&&!document.getElementById('sweWrappedRankingButton')){const b=document.createElement('button');b.id='sweWrappedRankingButton';b.textContent='🏆 SWÉ Wrapped — consulter les bilans';b.style.cssText='display:block;margin:12px 0;padding:14px;background:#172033;color:#facc15;font-weight:800;border-radius:12px';b.onclick=()=>{sweWrappedPreviewButton();document.getElementById('sweWrappedPreviewButton')?.click();};host.prepend(b);}renderRanking().catch(err=>{console.error('ranking',err);let n=document.getElementById('sweRankingLoadError');if(!n&&host){n=document.createElement('p');n.id='sweRankingLoadError';host.prepend(n);}if(n)n.textContent='Impossible de charger le classement : '+(err.message||String(err));});}
@@ -1555,8 +1569,7 @@ async function boot(){
   S.workspace={id:chosen.workspace_id,name:chosen.workspaces?.name||'SWÉ Tournament 5/5',rating_group_name:chosen.workspaces?.rating_group_name||'',role:chosen.role,public_token:chosen.workspaces?.public_token||null,public_enabled:chosen.workspaces?.public_enabled!==false};
   if(!S.testAdminContext)localStorage.setItem('swe_workspace_id',S.workspace.id);
   $('#workspaceSetup').classList.add('hidden');$('#accountOnboarding')?.classList.add('hidden');
-  const access=await sb.rpc('get_workspace_organizer_access',{p_workspace_id:S.workspace.id});
-  S.organizerAccess=access.error?null:(access.data||null);
+  S.organizerAccess=null;
   renderWorkspaceSwitcher();renderOrganizerAccessBanner();
   await loadSportsVenues();
   await loadAll();
@@ -1651,39 +1664,43 @@ async function loadInvites(){
   if(inviteIdFromUrl)document.dispatchEvent(new Event('swe:invites-loaded'));
 }
 async function loadAll(){
-  if(!S.workspace)return;const w=S.workspace.id;let r;
-  S.adminProfile=null;
-  if(isAdmin()){
-    const ap=await sb.from('workspace_admin_profiles').select('first_name,last_name').eq('workspace_id',w).eq('user_id',S.session?.user?.id).maybeSingle();
-    if(!ap.error&&ap.data)S.adminProfile=ap.data;
+  if(!S.workspace)return;
+  const w=S.workspace.id,user=S.session?.user?.id;
+  managerReads++;
+  try{
+    const loaded=await readWorkspace(w,user);
+    if(loaded&&sameWorkspace(w,user))managerRefreshAt=Date.now();
+  }finally{managerReads--;}
+}
+async function readWorkspace(w,user){
+  let r;
+  const {data:overview,error}=await sb.rpc('get_manager_overview_v1',{p_workspace_id:w});
+  if(!sameWorkspace(w,user))return;
+  if(error||!overview){
+    console.warn('SWÉ espace',error?.message);
+    toast('Chargement de l’espace impossible. Actualise la page.');
+    return;
   }
-  r=await sb.from('workspace_members').select('user_id,role,active').eq('workspace_id',w);S.members=r.data||[];
-  r=await sb.rpc('get_workspace_coorganizer_count',{p_workspace_id:w});S.coorgCount=Number(r.data||0);
-  const oa=await sb.rpc('get_workspace_organizer_access',{p_workspace_id:w});if(!oa.error)S.organizerAccess=oa.data||null;renderOrganizerAccessBanner();
-  r=await sb.rpc('get_workspace_features_v2',{p_workspace_id:w});
-  if(r.error){
-    console.error('get_workspace_features_v2',r.error);
-    toast('Impossible de vérifier les modules de cet espace. Recharge la page.');
-  }else{
-    const f=Array.isArray(r.data)?r.data[0]:r.data;
-    if(f)S.workspaceFeatures={...S.workspaceFeatures,...f};
-  }
-  const commercial=await sb.rpc('get_workspace_commercial_access',{p_workspace_id:w});
-  if(!commercial.error){const c=Array.isArray(commercial.data)?commercial.data[0]:commercial.data;if(c)S.commercialAccess={...S.commercialAccess,...c};}
+  S.adminProfile=overview.settings?.admin_profile||null;
+  r=await sb.from('workspace_members').select('user_id,role,active').eq('workspace_id',w);
+  if(!sameWorkspace(w,user))return;
+  S.members=r.data||[];
+  S.coorgCount=Number(overview.count||0);
+  S.organizerAccess=overview.access||null;
+  renderOrganizerAccessBanner();
+  if(overview.features)S.workspaceFeatures={...S.workspaceFeatures,...overview.features};
+  if(overview.commercial)S.commercialAccess={...S.commercialAccess,...overview.commercial};
   if(S.commercialAccess.special_access_enabled){S.workspaceFeatures={...S.workspaceFeatures,tournaments_enabled:true,league_enabled:true,rankings_enabled:true,third_half_enabled:true,player_ratings_enabled:true,top_player_enabled:true,match_ratings_enabled:true,team_review_enabled:true};}
-  S.billingStatus=null;S.organizerSettings=null;S.playerRequests=[];S.identityLinkRequests=[];
-  if(isAdmin()){
-    r=await sb.rpc('get_workspace_billing_status',{p_workspace_id:w});
-    if(!r.error){const b=Array.isArray(r.data)?r.data[0]:r.data;S.billingStatus=b||null;}
-    r=await sb.rpc('get_my_organizer_settings',{p_workspace_id:w});if(!r.error)S.organizerSettings=r.data||null;
-    r=await sb.rpc('list_workspace_player_requests',{p_workspace_id:w});if(!r.error)S.playerRequests=Array.isArray(r.data)?r.data:[];
-    r=await sb.rpc('admin_get_identity_link_requests',{p_workspace_id:w});if(!r.error)S.identityLinkRequests=Array.isArray(r.data)?r.data:[];
-  }
+  S.billingStatus=overview.billing||null;
+  S.organizerSettings=overview.settings||null;
+  S.playerRequests=overview.requests||[];
+  S.playerRequestsRead={workspace:w,user,at:Date.now()};
+  S.identityLinkRequests=overview.links||[];
   S.myRatings=[];
   if(isAdmin()){
     S.myPermissions={can_invite_coorganizers:true,can_enter_scores:true,can_add_members:true,can_delete_members:true,can_create_tournaments:true,can_view_players:true,can_generate_teams:true,temporary_admin_until:null};
     r=await sb.from('workspace_invites').select('id,email,role,accepted_at,created_at').eq('workspace_id',w).order('created_at',{ascending:false});S.invites=r.data||[];
-    r=await sb.rpc('admin_get_coorganizer_permissions',{p_workspace_id:w});S.coorgs=r.data||[];
+    S.coorgs=overview.coorganizers||[];
   }else if(isCoorg()){
     S.invites=[];S.coorgs=[];
     r=await sb.rpc('get_my_coorganizer_permissions',{p_workspace_id:w});
@@ -1763,10 +1780,7 @@ async function loadAll(){
     r=await sb.rpc('get_my_linked_player_id',{p_workspace_id:w});
     S.myLinkedPlayerId=r.error?null:(r.data||null);
   }else {S.skillAggregates=[];S.myLinkedPlayerId=null;}
-  if(isAdmin()){
-    const qr=await sb.rpc('get_my_coorganizer_quota_request',{p_workspace_id:w});
-    S.coorgQuotaRequest=qr.error?null:(qr.data||null);
-  }else S.coorgQuotaRequest=null;
+  S.coorgQuotaRequest=overview.quota||null;
   r=await sb.from('seasons').select('*').eq('workspace_id',w).order('starts_on',{ascending:false});S.seasons=r.data||[];
   r=await sb.from('leagues').select('*').eq('workspace_id',w).order('created_at',{ascending:false});S.leagues=r.data||[];
   if(S.leagues.length){
@@ -1782,6 +1796,7 @@ async function loadAll(){
   await loadTournament();
   const editingReview=document.activeElement?.closest?.('.player-skill-review');
   if(!editingReview)renderAll();
+  return true;
 }
 async function loadTournament(){
   const t=currentTour();if(!t){S.tPlayers=[];S.teams=[];S.teamPlayers=[];S.matchAssignments=[];S.matches=[];S.goals=[];S.teamBalanceScores=[];S.teamReviewState=null;return}let r;
@@ -2183,12 +2198,12 @@ function renderAll(){
   renderTournaments();
   renderTeams();
   renderMatches();
-  renderLeague().catch(e=>console.error('league',e));
+  if($('#view-league.active'))renderLeague().catch(e=>console.error('league',e));
   applyPermissions();
   renderAccess();
   if($('#publicLink')&&S.workspace?.public_token)$('#publicLink').value=APP_URL+'?public='+S.workspace.public_token; // lien public général de consultation ; les inscriptions utilisent registrationLink(t)
-  renderRanking().catch(e=>console.error('ranking',e));
-  renderSeasonScorerSummary().catch(e=>console.error('season ranking',e));
+  if($('#view-ranking.active'))renderRanking().catch(e=>console.error('ranking',e));
+  if($('#view-tournaments.active'))renderSeasonScorerSummary().catch(e=>console.error('season ranking',e));
 }
 
 async function renderRegisteredPlayersAdmin(){
@@ -3582,7 +3597,7 @@ function renderTournaments(){
         S.editingTournamentId=null;
         editBox.classList.add('hidden');
         // Reprendre la synchronisation après fermeture volontaire.
-        setTimeout(safeAppSync,250);
+        setTimeout(()=>safeAppSync(true),250);
       };
 
       saveDetails.onclick=async e=>{
@@ -5182,13 +5197,17 @@ async function renderRanking(){
     }
   });
 
-  // Count appearances even without a goal/assist, using team membership for each tournament.
+  // One roster query for the season. Do not reread each team for the title table.
+  const tournamentIds=tournaments.map(t=>t.id);
+  let seasonTeams=[];
+  if(tournamentIds.length){
+    const {data,error}=await sb.from('teams').select('id,name,tournament_id,team_players(player_id,team_id)').in('tournament_id',tournamentIds);
+    if(error)throw error;
+    seasonTeams=data||[];
+  }
   for(const tour of tournaments){
-    const {data:teams}=await sb.from('teams').select('id').eq('tournament_id',tour.id);
-    const teamIds=(teams||[]).map(x=>x.id);
-    if(!teamIds.length)continue;
-    const {data:tp}=await sb.from('team_players').select('*').in('team_id',teamIds);
-    const playerTeam=new Map((tp||[]).map(x=>[canonicalPlayerId(x.player_id),x.team_id]));
+    const tp=seasonTeams.filter(x=>x.tournament_id===tour.id).flatMap(x=>x.team_players||[]);
+    const playerTeam=new Map(tp.map(x=>[canonicalPlayerId(x.player_id),x.team_id]));
     const tourMatches=matches.filter(m=>m.tournament_id===tour.id);
     for(const [playerId,teamId] of playerTeam.entries()){
       const s=stats.get(playerId);if(!s)continue;
@@ -5231,7 +5250,7 @@ async function renderRanking(){
   for(const tour of tournaments.filter(t=>t.status==='finished'&&!tournamentInterrupted(t))){
     const tourMatches=matches.filter(m=>m.tournament_id===tour.id&&m.status==='finished');
     if(!tourMatches.length)continue;
-    const {data:tTeams}=await sb.from('teams').select('id,name').eq('tournament_id',tour.id);
+    const tTeams=seasonTeams.filter(x=>x.tournament_id===tour.id);
     const rows=(tTeams||[]).map(x=>({id:x.id,name:x.name,mj:0,v:0,n:0,d:0,bp:0,bc:0,pts:0}));
     const sm=new Map(rows.map(x=>[x.id,x]));
     tourMatches.forEach(m=>{
