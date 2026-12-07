@@ -26,6 +26,10 @@ function render(){
   legacy?.classList.add('hidden');
   let box=E('sweConquest5058');
   if(!box){box=document.createElement('section');box.id='sweConquest5058';box.className='card';view.insertAdjacentElement('afterbegin',box)}
+  if(t.rotation_state?.completion_reason==='interrupted_no_winner'){
+    box.innerHTML='<h2 class="sectiontitle">Tournoi interrompu · Aucun vainqueur</h2><div class="cq-state">Seuls les matchs terminés comptent dans les statistiques.</div>';
+    return;
+  }
   const teamCount=teams().length,allowed=teamCount>=4&&teamCount<=7;
   const restCopy=teamCount===7?' 7 tours de 3 matchs. Chaque équipe est au repos une fois.':'';
   const w=workflow(),rows=conquest(),quals=rows.filter(m=>m.competition_type==='championship_qualification'),playoffs=rows.filter(m=>m.competition_type!=='championship_qualification'),complete=quals.filter(finished).length,total=teamCount*(teamCount-1)/2,pitchNames=(t.reserved_pitch_ids||[]).map(id=>(S.sportsPitches||[]).find(p=>String(p.id)===String(id))?.name).filter(Boolean),pitchCopy=pitchNames.length?' Terrains : '+pitchNames.join(' · ')+'.':'',final=playoffs.find(m=>m.format_slot==='final'),fallback=w?.state?.completion_reason==='qualification_only',winnerId=w?.winner_team_id||w?.state?.champion_team_id,winnerText=fallback?'🏆 Vainqueurs du championnat : '+esc(byId(winnerId)?.name||'Équipe victorieuse')+' • phase Conquête non jouée.':w?.phase==='finished'&&winnerId&&finished(final)?'🏆 Conquérants : '+esc(byId(winnerId)?.name||'Équipe victorieuse'):'🏁 Le vainqueur sera révélé après la finale.',stateText=!w&&!allowed?'La génération nécessite de 4 à 7 équipes validées.':!w?'Prêt : '+total+' matchs de championnat seront créés et répartis automatiquement.'+restCopy+pitchCopy:w.phase==='qualification'?'Mode Conquête activé · qualifications : '+complete+' / '+total+' matchs terminés.':w.phase==='playoff_ready'?'Les qualifications sont terminées : le tableau est prêt.':w.phase==='playoffs'?'Conquête en cours : chaque résultat crée automatiquement la rencontre suivante.':winnerText,canRecreate=can()&&!!w&&!rows.some(finished);

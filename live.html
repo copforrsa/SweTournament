@@ -27,6 +27,9 @@
     .swe-results-page .sectiontitle{font-size:1.12rem;letter-spacing:-.2px;color:#173b55}
     .swe-results-page #liveCoorgRating{background:linear-gradient(135deg,#fffdf4,#fff8e5);border-color:#e6cf8b}
     .swe-results-page .live-titles{gap:16px}
+    .live-interruption{grid-column:1/-1;padding:16px 18px;border-radius:12px;border-left:5px solid #cc850a;background:#fff6df;color:#432d09;line-height:1.5}
+    .live-interruption strong{font-size:1.15rem}
+    .live-interruption p{margin:6px 0 0;color:inherit}
     .swe-results-page .live-title{padding:24px;border-radius:18px;display:flex;flex-direction:column;justify-content:center;gap:10px}
     .swe-results-page .live-title small{font-size:.72rem;letter-spacing:1px}
     .swe-results-page .live-title>b{font-size:clamp(22px,3vw,30px);line-height:1.15}
@@ -37,7 +40,7 @@
     .swe-results-page .live-coorg-link{padding:11px 16px;border-radius:12px;background:linear-gradient(110deg,#145bd4,#09abc6);color:#fff;font-weight:750}
     .swe-results-page #liveRanking{overflow-x:auto}
     .swe-results-page .live-table th{background:#edf4f8;color:#38566d}
-    .swe-results-page .live-table tbody tr:first-child{background:#fff8dd;font-weight:750}
+    .swe-results-page:not(.is-interrupted) .live-table tbody tr:first-child{background:#fff8dd;font-weight:750}
     .swe-results-page .live-table td,.swe-results-page .live-table th{padding:12px 8px}
     .swe-results-page .live-match{padding:18px 0}
     .swe-results-page .live-score{padding:10px 12px;background:#edf5fa;border-radius:12px;color:#143e58}
@@ -103,7 +106,7 @@
     </section>
     <div id="liveError" class="live-error hidden"></div>
     <section id="liveCoorgRating" class="card live-coorg-rating">
-      <h2 class="sectiontitle">🏆 Palmarès du tournoi</h2>
+      <h2 id="liveTournamentHeading" class="sectiontitle">🏆 Palmarès du tournoi</h2>
       <div id="liveTournamentTitles" class="live-titles" aria-live="polite">Calcul des titres…</div>
       <hr class="live-coorg-separator">
       <h2 class="sectiontitle">⭐ Co-gestionnaires présents</h2>
@@ -118,6 +121,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
   <script src="./fast-conquest/browser-engine.js?v=5091" defer></script>
 <script src="./fast-conquest/live.js?v=5106-external-notes" defer></script>
-<script src="./live.js?v=scoped-public-live" defer></script>
+<script src="./live.js?v=interrupted-1" defer></script>
 <script src="/public-history-views-v4363.js?v=4377" defer></script></body>
 </html>

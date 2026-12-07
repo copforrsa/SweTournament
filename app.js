@@ -3307,6 +3307,35 @@ function renderSeasonManagement(){
  }
 }
 
+function tournamentInterrupted(t){
+  return t?.rotation_state?.completion_reason==='interrupted_no_winner';
+}
+function excludeUnplayedFixtures(matches,tournaments){
+  const interrupted=new Set(tournaments.filter(tournamentInterrupted).map(t=>t.id));
+  return matches.filter(m=>m.status==='finished'||!interrupted.has(m.tournament_id));
+}
+
+function interruptedFinishButton(t){
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='primary';
+  button.textContent='Clôturer sans vainqueur';
+  button.onclick=async()=>{
+    if(button.disabled||!confirm('Clôturer « '+t.name+' » sans vainqueur ?\n\nSeuls les matchs terminés compteront dans les statistiques. Le suivi en direct indiquera que le tournoi a été interrompu. Aucun trophée ne sera attribué.'))return;
+    button.disabled=true;
+    try{
+      const {error}=await sb.rpc('finish_interrupted_conquest',{p_tournament_id:t.id});
+      if(error)throw error;
+      if(S.activeTour===t.id)S.activeTour=null;
+      await loadAll();
+      toast('Tournoi clôturé sans vainqueur. Statistiques conservées.');
+    }catch(error){
+      toast(error.message||'Vérifie la connexion et réessaie.');
+    }finally{button.disabled=false;}
+  };
+  return button;
+}
+
 function renderTournaments(){
   // V40.02 : l'éditeur de tournoi est protégé des synchronisations automatiques.
   renderSeasonManagement();
@@ -3684,7 +3713,19 @@ function renderTournaments(){
     if(hasAdminOps())postTournament.open=true;
     const postTournamentButtons=document.createElement('div');postTournamentButtons.className='tournament-post-buttons';
     if(hasAdminOps()){
-      postTournamentButtons.appendChild(finish);
+      const qualifications=(S.matches||[]).filter(m=>m.tournament_id===t.id&&m.competition_type==='championship_qualification');
+      const incomplete=t.format==='conquest'&&qualifications.some(m=>m.status==='finished')&&qualifications.some(m=>m.status!=='finished');
+      if(tournamentInterrupted(t)||incomplete){
+        const note=document.createElement('p');
+        note.className='muted';
+        note.textContent=tournamentInterrupted(t)?'Tournoi interrompu · Aucun vainqueur. Seuls les matchs terminés comptent.':'Championnat incomplet. En cas d’arrêt définitif, tu peux conserver les résultats sans attribuer de titre.';
+        postTournamentButtons.append(note,interruptedFinishButton(t));
+      }else{
+        postTournamentButtons.appendChild(finish);
+        // When listing several tournaments, only the selected one has its matches loaded.
+        if(t.format==='conquest'&&t.id!==S.activeTour&&t.rotation_state?.format_workflow?.phase==='qualification')
+          postTournamentButtons.appendChild(interruptedFinishButton(t));
+      }
       const del=document.createElement('button');del.textContent='Supprimer';del.className='danger';del.style.margin='8px 0 0 8px';
       del.onclick=async()=>await deleteTournament(t);
       postTournamentButtons.appendChild(del);
@@ -3856,12 +3897,12 @@ async function showTournamentHistory(t){
       '<div class="history-live-date">📅 '+esc(t.tournament_date||'Date non renseignée')+'<div style="margin-top:8px">🏆 Saison : '+esc(seasonNameForTournament(t))+'</div></div>'+
     '</section>'+
     '<section class="history-summary-grid">'+
-      '<article><span>🏆 VAINQUEUR</span><b>'+esc(champion)+'</b></article>'+
+      (tournamentInterrupted(t)?'<article><span>Tournoi interrompu</span><b>Aucun vainqueur</b></article>':'<article><span>🏆 VAINQUEUR</span><b>'+esc(champion)+'</b></article>')+
       '<article><span>⚽ MATCHS JOUÉS</span><b>'+finishedMatches.length+'</b></article>'+
       '<article><span>🔥 BUTS MARQUÉS</span><b>'+goals.length+'</b></article>'+
     '</section>'+
     '<section class="history-results-grid">'+
-      '<article class="history-card history-ranking"><h2>🏆 Classement final</h2>'+(teamRows||'<p class="muted">Aucun classement.</p>')+(kingFormat?'<p class="muted small">👑 Victoire à Carrefour : '+(fourPointRule?'4':'3')+' pts · autres terrains : 3 pts · match nul : 1 pt. Seuls les matchs terminés comptent.</p>':'')+'</article>'+
+      '<article class="history-card history-ranking"><h2>'+(tournamentInterrupted(t)?'Classement partiel':'🏆 Classement final')+'</h2>'+(teamRows||'<p class="muted">Aucun classement.</p>')+(kingFormat?'<p class="muted small">👑 Victoire à Carrefour : '+(fourPointRule?'4':'3')+' pts · autres terrains : 3 pts · match nul : 1 pt. Seuls les matchs terminés comptent.</p>':'')+'</article>'+
       '<article class="history-card"><h2>⚽ Buteurs du tournoi</h2>'+(scorerRows||'<p class="muted">Aucun buteur.</p>')+'</article>'+
       '<article class="history-card"><h2>🎯 Passeurs du tournoi</h2>'+(assistRows||'<p class="muted">Aucun passeur.</p>')+'</article>'+
     '</section>'+
@@ -5095,8 +5136,7 @@ $('#generateLeagueTeams').onclick=async()=>{
 async function rankingDataset(){
   const t=currentTour();
   if(S.rankMode==='day'){
-    const mids=S.matches.map(m=>m.id);
-    const ms=(S.matches||[]).filter(m=>m.competition_type!=='fast_conquest'||m.status==='finished'),ids=new Set(ms.map(m=>m.id));return {goals:(S.goals||[]).filter(g=>ids.has(g.match_id)),matches:ms,tournaments:t?[t]:[]};
+    const ms=excludeUnplayedFixtures(S.matches||[],t?[t]:[]).filter(m=>m.competition_type!=='fast_conquest'||m.status==='finished'),ids=new Set(ms.map(m=>m.id));return {goals:(S.goals||[]).filter(g=>ids.has(g.match_id)),matches:ms,tournaments:t?[t]:[]};
   }
   let seasonId=t?.season_id||null;
   if(!seasonId){
@@ -5110,7 +5150,7 @@ async function rankingDataset(){
   if(!tids.length)return {goals:[],matches:[],tournaments:[]};
   const mr=await sb.from('matches').select('*').in('tournament_id',tids);
   if(mr.error)throw mr.error;
-  const matches=(mr.data||[]).filter(m=>m.competition_type!=='fast_conquest'||m.status==='finished');
+  const matches=excludeUnplayedFixtures(mr.data||[],tournaments).filter(m=>m.competition_type!=='fast_conquest'||m.status==='finished');
   const mids=matches.map(x=>x.id);
   if(!mids.length)return {goals:[],matches,tournaments};
   const gr=await sb.from('goals').select('*').in('match_id',mids);
@@ -5188,7 +5228,7 @@ async function renderRanking(){
     });
   });
 
-  for(const tour of tournaments.filter(t=>t.status==='finished')){
+  for(const tour of tournaments.filter(t=>t.status==='finished'&&!tournamentInterrupted(t))){
     const tourMatches=matches.filter(m=>m.tournament_id===tour.id&&m.status==='finished');
     if(!tourMatches.length)continue;
     const {data:tTeams}=await sb.from('teams').select('id,name').eq('tournament_id',tour.id);
@@ -5794,7 +5834,7 @@ async function loadPublicPage(token,bootState){
   const publicThirdHalf=!!P.workspace?.third_half_enabled;
   $('#publicWorkspaceName').textContent=P.workspace?.name||'SWÉ TOURNAMENT 5/5';
   let players=P.players||[],seasons=P.seasons||[],leagues=P.leagues||[],leaguePlayers=P.league_players||[],tournaments=(P.tournaments||[]).sort((a,b)=>String(b.tournament_date).localeCompare(String(a.tournament_date)));
-  let teams=P.teams||[],teamPlayers=P.team_players||[],teamInvitations=P.team_player_invitations||[],matches=P.matches||[],goals=P.goals||[],matchAssignments=P.match_player_assignments||[];
+  let teams=P.teams||[],teamPlayers=P.team_players||[],teamInvitations=P.team_player_invitations||[],matches=excludeUnplayedFixtures(P.matches||[],tournaments),goals=P.goals||[],matchAssignments=P.match_player_assignments||[];
   const publicPlayerRatingsEnabled=!!P.features?.player_ratings_enabled&&!!P.features?.top_player_enabled;
   const publicTeamReviewEnabled=!!P.features?.team_review_enabled;
   const publicTeamReviewStates=P.team_review_states||[];
@@ -6051,12 +6091,13 @@ async function loadPublicPage(token,bootState){
     const teamsRows='<div style="display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px">'+sortedHistoryTeams.map(team=>{
       const ids=teamPlayers.filter(tp=>tp.team_id===team.id).map(tp=>tp.player_id);
       const rank=(standingOrder.get(team.id)??999)+1;
-      return '<div class="team" style="min-width:230px;flex:0 0 230px;'+(rank===1?'border:2px solid #d6a800;box-shadow:0 3px 12px rgba(214,168,0,.14);':'')+'"><div class="row" style="justify-content:space-between"><b>'+(rank===1?'👑 ':'')+esc(team.name)+'</b><span class="guest-badge">'+(rank===1?'🏆 Vainqueur':'#'+rank)+'</span></div>'+ids.map(id=>'<div class="small" style="margin-top:6px">'+esc(pmap2.get(id)?.name||'?')+'</div>').join('')+'</div>';
+      const won=rank===1&&!tournamentInterrupted(ht);
+      return '<div class="team" style="min-width:230px;flex:0 0 230px;'+(won?'border:2px solid #d6a800;box-shadow:0 3px 12px rgba(214,168,0,.14);':'')+'"><div class="row" style="justify-content:space-between"><b>'+(won?'👑 ':'')+esc(team.name)+'</b><span class="guest-badge">'+(won?'🏆 Vainqueur':'#'+rank)+'</span></div>'+ids.map(id=>'<div class="small" style="margin-top:6px">'+esc(pmap2.get(id)?.name||'?')+'</div>').join('')+'</div>';
     }).join('')+'</div>';
     $('#publicView').innerHTML=
       '<header class="top"><div class="row" style="justify-content:space-between"><div><h1>⚽ '+esc(ht.name||'SWÉ TOURNAMENT 5/5')+'</h1><div class="public-sub">'+ht.tournament_date+' • Historique</div></div><button id="backPublic">← Retour</button></div></header>'+
       '<div class="card"><h2 class="sectiontitle">👥 Équipes</h2>'+ (teamsRows||'<p class="muted">Aucune équipe.</p>') +'</div>'+
-      '<div class="card"><h2 class="sectiontitle">🏆 Classement final</h2>'+ (teamRows||'<p class="muted">Aucun classement.</p>') +'</div>'+
+      '<div class="card"><h2 class="sectiontitle">'+(tournamentInterrupted(ht)?'Classement partiel · Aucun vainqueur':'🏆 Classement final')+'</h2>'+ (teamRows||'<p class="muted">Aucun classement.</p>') +'</div>'+
       '<div class="grid g2"><div class="card"><h2 class="sectiontitle">⚽ Buteurs</h2><div id="historyScorersBox">'+(historyRankRows(scor,'g')||'<p class="muted">Aucun buteur.</p>')+'</div>'+(scor.length>10?'<button id="historyToggleScorers" style="margin-top:10px">Développer</button>':'')+'</div>'+
       '<div class="card"><h2 class="sectiontitle">🎯 Passeurs</h2><div id="historyAssistsBox">'+(historyRankRows(ass,'a')||'<p class="muted">Aucun passeur.</p>')+'</div>'+(ass.length>10?'<button id="historyToggleAssists" style="margin-top:10px">Développer</button>':'')+'</div></div>'+
       (publicPlayerRatingsEnabled?'<div class="card"><h2 class="sectiontitle">⭐ Top Player du tournoi</h2><div class="muted" style="margin-bottom:8px">Classement des meilleures performances individuelles du tournoi.</div><div id="historyTopPlayerBox">'+(historyRankRows(histTop,'top')||'<p class="muted">Aucune note disponible.</p>')+'</div>'+(histTop.length>10?'<button id="historyToggleTopPlayer" style="margin-top:10px">Développer</button>':'')+'</div>':'')+
@@ -7140,7 +7181,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
         seasons=data.seasons||seasons;
         const freshTour=(data.tournaments||[]).find(t=>t.id===regTour.id);
         if(freshTour)regTour=freshTour;
-        tournaments=data.tournaments||tournaments;matches=data.matches||matches;goals=data.goals||goals;
+        tournaments=data.tournaments||tournaments;matches=excludeUnplayedFixtures(data.matches||matches,tournaments);goals=data.goals||goals;
         loadPresentationMetadata().catch(()=>{});
         registrations=data.tournament_players||registrations;
         tournamentGroupLevels=data.tournament_group_levels||tournamentGroupLevels;
@@ -7879,6 +7920,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
   });
 
   seasonTours.forEach(t=>{
+    if(tournamentInterrupted(t))return;
     const standings=tournamentStandings(t.id);
     const champion=t.format==='fast_conquest'?standings.find(x=>x.id===t.rotation_state?.fast_conquest?.champion):standings[0];
     if(!champion)return;
@@ -7997,9 +8039,9 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       else{h.n++;a.n++;h.pts++;a.pts++}
     });
     trs.sort((a,b)=>b.pts-a.pts||(b.bp-b.bc)-(a.bp-a.bc)||b.bp-a.bp||a.name.localeCompare(b.name));
-    $('#publicTeamRanking').innerHTML=trs.map((x,i)=>'<div class="rank"><b>'+(i===0?'👑':(i+1))+'</b><span><b>'+esc(x.name)+'</b><div class="muted">'+x.mj+' MJ • '+x.v+' V • '+x.n+' N • '+x.d+' D • '+x.bp+' BP • '+x.bc+' BC • Diff '+((x.bp-x.bc)>=0?'+':'')+(x.bp-x.bc)+'</div></span><b class="right">'+x.pts+' pts</b></div>').join('')||'<p class="muted">Aucun classement disponible.</p>';
+    $('#publicTeamRanking').innerHTML=(tournamentInterrupted(latest)?'<p><b>Classement partiel · Aucun vainqueur</b></p>':'')+trs.map((x,i)=>'<div class="rank"><b>'+(!tournamentInterrupted(latest)&&i===0?'👑':(i+1))+'</b><span><b>'+esc(x.name)+'</b><div class="muted">'+x.mj+' MJ • '+x.v+' V • '+x.n+' N • '+x.d+' D • '+x.bp+' BP • '+x.bc+' BC • Diff '+((x.bp-x.bc)>=0?'+':'')+(x.bp-x.bc)+'</div></span><b class="right">'+x.pts+' pts</b></div>').join('')||'<p class="muted">Aucun classement disponible.</p>';
 
-    const championTeamId=trs.length?trs[0].id:null;
+    const championTeamId=!tournamentInterrupted(latest)&&trs.length?trs[0].id:null;
     $('#publicTeams').innerHTML=lteams.map(team=>{
       const bg=inferredTeamColor(team),fg=teamTextColor(bg),label=teamColorLabel(team);
             const playersHtml=teamPlayers.filter(tp=>tp.team_id===team.id).map(tp=>{const pl=pmap.get(tp.player_id);return pl?'<div class="public-team-player swe-player-with-avatar">'+playerAvatarHtml(pl)+esc(pl.name)+(pl.is_group_member===false?' <span class="guest-badge">Guest</span>':'')+'</div>':''}).join('');

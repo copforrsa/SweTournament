@@ -325,7 +325,8 @@ function renderStableMatches(allowHydrate=true){
   if(!t){box.innerHTML='<div class="card"><p class="muted">Choisis d’abord un tournoi ou un Swé de Ligue.</p></div>';if(status)status.textContent='Aucune compétition sélectionnée';return}
   // Match numbering is permanent: Match 1, Match 2, Match 3… regardless
   // of whether earlier matches have already finished.
-  const rows=[...(state.matches||[])].sort((a,b)=>Number(a.match_order||0)-Number(b.match_order||0));
+  const interrupted=t.rotation_state?.completion_reason==='interrupted_no_winner';
+  const rows=(state.matches||[]).filter(m=>!interrupted||m.status==='finished').sort((a,b)=>Number(a.match_order||0)-Number(b.match_order||0));
   // Repeated refreshes with identical data must preserve the score form DOM.
   const signature=JSON.stringify([t,rows,state.teams,state.teamPlayers,state.matchAssignments,state.goals,state.players,state.tPlayers,state.sportsPitches,canEditScores(),adminUser(),canManageDeletion(),selectedMatchByTournament.get(String(t.id)),selectedFinishedMatchByTournament.get(String(t.id)),window.SWE_QUICK_MATCH_UI?.getRevision?.(),window.SWE_FAST_CONQUEST_CONTEXT?.version]);
   if(box.__sweMatchSignature===signature&&box.querySelector('.swe4300-match'))return;
@@ -821,6 +822,10 @@ function render(){
   legacy?.classList.add('hidden');
   let box=E('sweConquest5058');
   if(!box){box=document.createElement('section');box.id='sweConquest5058';box.className='card';view.insertAdjacentElement('afterbegin',box)}
+  if(t.rotation_state?.completion_reason==='interrupted_no_winner'){
+    box.innerHTML='<h2 class="sectiontitle">Tournoi interrompu · Aucun vainqueur</h2><div class="cq-state">Seuls les matchs terminés comptent dans les statistiques.</div>';
+    return;
+  }
   const teamCount=teams().length,allowed=teamCount>=4&&teamCount<=7;
   const restCopy=teamCount===7?' 7 tours de 3 matchs. Chaque équipe est au repos une fois.':'';
   const w=workflow(),rows=conquest(),quals=rows.filter(m=>m.competition_type==='championship_qualification'),playoffs=rows.filter(m=>m.competition_type!=='championship_qualification'),complete=quals.filter(finished).length,total=teamCount*(teamCount-1)/2,pitchNames=(t.reserved_pitch_ids||[]).map(id=>(S.sportsPitches||[]).find(p=>String(p.id)===String(id))?.name).filter(Boolean),pitchCopy=pitchNames.length?' Terrains : '+pitchNames.join(' · ')+'.':'',final=playoffs.find(m=>m.format_slot==='final'),fallback=w?.state?.completion_reason==='qualification_only',winnerId=w?.winner_team_id||w?.state?.champion_team_id,winnerText=fallback?'🏆 Vainqueurs du championnat : '+esc(byId(winnerId)?.name||'Équipe victorieuse')+' • phase Conquête non jouée.':w?.phase==='finished'&&winnerId&&finished(final)?'🏆 Conquérants : '+esc(byId(winnerId)?.name||'Équipe victorieuse'):'🏁 Le vainqueur sera révélé après la finale.',stateText=!w&&!allowed?'La génération nécessite de 4 à 7 équipes validées.':!w?'Prêt : '+total+' matchs de championnat seront créés et répartis automatiquement.'+restCopy+pitchCopy:w.phase==='qualification'?'Mode Conquête activé · qualifications : '+complete+' / '+total+' matchs terminés.':w.phase==='playoff_ready'?'Les qualifications sont terminées : le tableau est prêt.':w.phase==='playoffs'?'Conquête en cours : chaque résultat crée automatiquement la rencontre suivante.':winnerText,canRecreate=can()&&!!w&&!rows.some(finished);

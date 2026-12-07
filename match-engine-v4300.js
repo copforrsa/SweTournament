@@ -321,7 +321,8 @@ function renderStableMatches(allowHydrate=true){
   if(!t){box.innerHTML='<div class="card"><p class="muted">Choisis d’abord un tournoi ou un Swé de Ligue.</p></div>';if(status)status.textContent='Aucune compétition sélectionnée';return}
   // Match numbering is permanent: Match 1, Match 2, Match 3… regardless
   // of whether earlier matches have already finished.
-  const rows=[...(state.matches||[])].sort((a,b)=>Number(a.match_order||0)-Number(b.match_order||0));
+  const interrupted=t.rotation_state?.completion_reason==='interrupted_no_winner';
+  const rows=(state.matches||[]).filter(m=>!interrupted||m.status==='finished').sort((a,b)=>Number(a.match_order||0)-Number(b.match_order||0));
   // Repeated refreshes with identical data must preserve the score form DOM.
   const signature=JSON.stringify([t,rows,state.teams,state.teamPlayers,state.matchAssignments,state.goals,state.players,state.tPlayers,state.sportsPitches,canEditScores(),adminUser(),canManageDeletion(),selectedMatchByTournament.get(String(t.id)),selectedFinishedMatchByTournament.get(String(t.id)),window.SWE_QUICK_MATCH_UI?.getRevision?.(),window.SWE_FAST_CONQUEST_CONTEXT?.version]);
   if(box.__sweMatchSignature===signature&&box.querySelector('.swe4300-match'))return;
