@@ -18,6 +18,8 @@ function style(){
  .coorg-fun-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.coorg-fun-actions button{border:0;border-radius:12px;padding:10px 13px;font-weight:900;cursor:pointer}.coorg-fun-actions .white{background:#fff;color:#0b5337}.coorg-fun-actions .glass{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28)}
  .swe-event-rating{border:1px solid #d8e8df!important;background:linear-gradient(145deg,#fff,#f7fbf9)!important}.swe-event-rating-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.swe-event-score{font-size:28px;font-weight:950;color:#0d7549}.swe-rating-10{display:grid;grid-template-columns:repeat(10,minmax(34px,1fr));gap:6px;margin-top:12px}.swe-rating-10 button{border:1px solid #d6e4dc;background:#fff;border-radius:11px;padding:9px 4px;font-weight:900;cursor:pointer}.swe-rating-10 button:hover,.swe-rating-10 button.active{background:#0d7549;color:#fff;border-color:#0d7549;transform:translateY(-1px)}
  .swe-last-swe-teaser{margin:13px 0;padding:14px 15px;border-radius:17px;background:linear-gradient(135deg,#fff7ed,#f5f3ff 52%,#ecfdf5);border:1px solid #eadfd4;box-shadow:0 8px 22px rgba(62,42,23,.06)}.swe-last-swe-teaser h3{margin:0 0 5px;font-size:16px}.swe-last-swe-teaser .teaser-line{margin-top:5px;line-height:1.45;font-size:13px}.swe-last-swe-teaser .teaser-foot{margin-top:8px;font-size:11px;color:#6f756f}
+ .swe-last-swe-teaser .teaser-note{margin:10px 0;padding:10px 12px;background:#fff;border-left:3px solid #168269;border-radius:8px;color:#124e41;font-size:14px;line-height:1.5;text-align:left;font-weight:650}
+ .swe-last-swe-teaser .teaser-outcome{margin:9px 0 12px;color:#203247;font-size:13px;line-height:1.5;text-align:left}
  @media(max-width:820px){.coorg-fun-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.swe-rating-10{grid-template-columns:repeat(5,minmax(42px,1fr))}}
  @media(max-width:520px){.coorg-fun-grid{grid-template-columns:1fr 1fr}.coorg-fun-hero h2{font-size:21px}}
  `;document.head.appendChild(s);
@@ -62,15 +64,38 @@ function publicContext(){
  const resolved=window.__sweResolvedShortLink;if(!tid&&resolved?.tournament)tid=String(resolved.tournament);if(!token&&resolved?.public_token)token=String(resolved.public_token);
  return {token,tid,short:params.get('s')||''};
 }
+function publicTeaserHtml(data,previous){
+ const title='<h3>🔥 La petite tendance du dernier Swé</h3>';
+ const name=esc(data.previous_tournament_name||'Dernier tournoi');
+ const lines=Array.isArray(data.lines)?data.lines.slice(0,5):[];
+ const renderLine=line=>'<div class="teaser-line">'+esc(line)+'</div>';
+ const state=previous?.rotation_state;
+ if(state?.completion_reason==='interrupted_no_winner'){
+   const note=String(previous.registration_briefing?.public_recap_message||'').trim();
+   const count=Number(state.played_match_count);
+   const played=Number.isInteger(count)&&count>1?'Les '+count+' matchs joués':'Les matchs joués';
+   // The teaser also contains a random tease and an invitation to the next event.
+   const highlights=lines.filter(line=>/^(🔥|🎯|⚡)/u.test(line));
+   return title+'<div class="muted">'+name+'</div>'+
+     (note?'<div class="teaser-note">'+esc(note)+'</div>':'')+
+     '<div class="teaser-outcome">Le tournoi n’a pas pu aller à son terme. '+played+' et leurs statistiques sont conservés. <strong>Aucune équipe n’est déclarée victorieuse.</strong></div>'+
+     highlights.map(renderLine).join('');
+ }
+ if(!lines.length)return '';
+ return title+'<div class="muted">'+name+' • juste de quoi chauffer le prochain 👀</div>'+
+   lines.map(renderLine).join('')+
+   '<div class="teaser-foot">Analyse volontairement courte et fun • les notes privées des co-gestionnaires ne sont jamais publiées ici.</div>';
+}
 async function injectPublicTeaser(){
  if(q('#sweLastSweTeaser4270'))return;const c=client();if(!c)return;
  let {token,tid,short}=publicContext();
  if((!token||!tid)&&short){const rr=await c.rpc('resolve_public_tournament_short_link',{p_code:String(short).trim().toUpperCase()});if(!rr.error){token=token||rr.data?.public_token||'';tid=tid||rr.data?.tournament_id||rr.data?.tournament||''}}
  if(!token||!tid)return;
  const r=await c.rpc('get_public_previous_tournament_teaser',{p_token:token,p_tournament_id:tid});if(r.error||!r.data?.available)return;
- const lines=Array.isArray(r.data.lines)?r.data.lines.slice(0,5):[];if(!lines.length)return;
- const root=q('#publicRegistration');if(!root)return;
- const card=document.createElement('div');card.id='sweLastSweTeaser4270';card.className='swe-last-swe-teaser';card.innerHTML=`<h3>🔥 La petite tendance du dernier Swé</h3><div class="muted">${esc(r.data.previous_tournament_name||'Dernier tournoi')} • juste de quoi chauffer le prochain 👀</div>${lines.map(x=>`<div class="teaser-line">${esc(x)}</div>`).join('')}<div class="teaser-foot">Analyse volontairement courte et fun • les notes privées des co-gestionnaires ne sont jamais publiées ici.</div>`;
+ const previous=window.__swePublicCompositionContext?.tournaments?.find(t=>t.id===r.data.previous_tournament_id);
+ const html=publicTeaserHtml(r.data,previous);
+ const root=q('#publicRegistration');if(!root||!html)return;
+ const card=document.createElement('div');card.id='sweLastSweTeaser4270';card.className='swe-last-swe-teaser';card.innerHTML=html;
  const firstSelect=root.querySelector('#publicPlayerSelect');const anchor=firstSelect?.previousElementSibling||root.querySelector('.player');if(anchor)anchor.insertAdjacentElement('afterend',card);else root.prepend(card);
 }
 
