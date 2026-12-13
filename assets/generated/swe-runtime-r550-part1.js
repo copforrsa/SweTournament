@@ -884,7 +884,7 @@ async function loadCommunity(force=false){
   if(ticket!==generation||state()?.session?.user?.id!==uid)return;
   if(result.error)throw result.error;community=result.data||{created:[],participations:[]};
  }catch(_){if(ticket===generation)loadError=true}
- finally{clearTimeout(deadline);if(ticket===generation){busy=false;loadedAt=Date.now();renderCommunity()}}
+ finally{clearTimeout(deadline);if(ticket===generation){busy=false;loadedAt=Date.now();renderCommunity();mergeOwnDiscovery();filterDiscovery()}}
 }
 function syncMode(){
  const s=state(),active=!!s?.session&&!s.publicMode&&!!E('view-myplayer')?.classList.contains('active')&&!E('main')?.classList.contains('hidden');
@@ -893,6 +893,20 @@ function syncMode(){
  return active;
 }
 let discoveryLoading=false,discoveryLoadedAt=0;
+function simpleDiscoveryCard(x,owned=false){
+ const el=document.createElement('article');el.className='swe-player-public-row';el.dataset.game='simple-'+x.id;el.dataset.kind=category(Number(x.max_players)/2);
+ const remaining=Math.max(0,Number(x.remaining??(Number(x.max_players)-Number(x.confirmed||0))));
+ el.innerHTML='<strong>'+esc(x.title||'SWÉ')+'</strong><p>'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</p><p>'+esc(remaining)+' place(s) sur '+esc(x.max_players)+'</p><span class="swe-player-pill" data-own-discovery hidden>Ton SWÉ · Organisateur</span><a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">Voir le match →</a>';
+ if(owned)el.querySelector('[data-own-discovery]').hidden=false;
+ return el;
+}
+function mergeOwnDiscovery(){
+ const out=E('sweIndependentDiscoveryRows');if(!out)return;
+ const eligible=(community?.created||[]).filter(x=>x.visibility==='public'&&x.status==='open'&&Date.parse(x.start_at)>Date.now());
+ const ids=new Set(eligible.map(x=>'simple-'+x.id));
+ for(const row of out.children){if(row.dataset.game?.startsWith('simple-')){const badge=row.querySelector('[data-own-discovery]');if(badge)badge.hidden=!ids.has(row.dataset.game)}}
+ for(const x of eligible){if(!Array.from(out.children).some(row=>row.dataset.game==='simple-'+x.id))out.append(simpleDiscoveryCard(x,true))}
+}
 async function loadPublicDiscovery(){
  const view=E('view-myplayer');if(selected!=='discover'||!view||discoveryLoading||Date.now()-discoveryLoadedAt<30000)return;
  discoveryLoading=true;
@@ -903,17 +917,15 @@ async function loadPublicDiscovery(){
   const [{data,error},{data:details},{data:statuses},quick] = await Promise.all([sb.rpc('list_swe_discovery_public',{p_limit:60}),sb.rpc('swe_discovery_details_v1'),sb.rpc('my_swe_discovery_status_v1'),sb.rpc('simple_open_games_v1')]);
   if(uid!==userId)return;
   discoveryError=!!quick.error;
-  if(error)throw error;
   const extra=new Map((Array.isArray(details)?details:[]).map(x=>[String(x.tournament_id),x]));
   sizes=new Map([...extra].map(([id,x])=>[id,x.team_size]));
   const saved=new Map((Array.isArray(statuses)?statuses:[]).map(x=>[String(x.tournament_id),x.status]));
   const records=Array.isArray(data)?data:[];
   const rows=records.filter(t=>t.registration_open&&Number(t.remaining_places)>0);
   out.replaceChildren();
-  for(const x of Array.isArray(quick.data)?quick.data:[]){
-   const el=document.createElement('article');el.className='swe-player-public-row';el.dataset.game='simple-'+x.id;el.dataset.kind=category(Number(x.max_players)/2);
-   el.innerHTML='<strong>'+esc(x.title)+'</strong><p>'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</p><p>'+esc(x.remaining)+' place(s) sur '+esc(x.max_players)+'</p><a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">Voir le match →</a>';out.append(el);
-  }
+  for(const x of Array.isArray(quick.data)?quick.data:[])out.append(simpleDiscoveryCard(x));
+  mergeOwnDiscovery();
+  if(error){discoveryError=true;console.warn('Tournament discovery',error);return}
   for(const t of rows){
    const card=document.createElement('article');card.className='swe-player-public-row';
    const title=document.createElement('strong');title.textContent=(t.tournament_name||'SWÉ')+' · '+(t.workspace_name||'');
@@ -978,6 +990,7 @@ document.addEventListener('swe:page-view',()=>{if(state()?.lastView==='simple-sw
 document.addEventListener('click',e=>{if(e.target.closest?.('.tabs button,[data-swe-go]'))schedule()});
 window.addEventListener('pageshow',e=>{if(e.persisted)loadedAt=0;schedule()});
 document.addEventListener('swe:discovery-updated',()=>{discoveryLoadedAt=0;loadPublicDiscovery()});
+document.addEventListener('swe:simple-match-created',()=>{loadedAt=0;discoveryLoadedAt=0;if(syncMode()){loadCommunity(true);loadPublicDiscovery()}});
 document.addEventListener('click',e=>{if(e.target.closest?.('#cancelWorkspaceSetup')){offerMode(false);setTimeout(()=>{if(state()?.session&&typeof setView==='function')setView('myplayer')},0)}},true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule,{once:true});else schedule();
 setTimeout(paint,900);setTimeout(paint,2600);
