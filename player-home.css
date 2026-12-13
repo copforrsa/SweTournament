@@ -514,3 +514,42 @@ html.swe-player-home-active #view-myplayer[data-player-panel="profile"]>#sweProf
 #sweOrganizerNotificationsV54 #sweEnableNotificationsV54:disabled{background:#e5e9e7!important;color:#56645e!important;border:1px solid #d0d8d4!important;box-shadow:none!important;opacity:1!important;cursor:default!important}
 #view-myplayer .swe-invitation-heading{display:flex;align-items:center;gap:8px}
 #view-myplayer .swe-invitation-heading svg{width:21px;height:21px;flex:0 0 21px;color:#005f43}
+
+/* Player dark theme: resolve fixed light colours against matching dark surfaces. */
+html[data-swe-theme=dark].swe-player-home-active body{background:#09111f!important;color:#e8f0fa!important}
+html[data-swe-theme=dark].swe-player-home-active #view-myplayer{color:#e8f0fa}
+html[data-swe-theme=dark].swe-player-home-active #view-myplayer :is(.sectiontitle,.swe-player-section-head h2,.swe-player-section-head h3,.mineSchedule .sectiontitle,#swePlayerMine.swe-player-created-block .swe-player-section-head h3){color:#e8f0fa!important}
+html[data-swe-theme=dark].swe-player-home-active #view-myplayer .muted{color:#bdcde0!important}
+html[data-swe-theme=dark] #swePlayerHeader,html[data-swe-theme=dark] #swePlayerAccount .swe-player-account-menu{background:#16263b!important;border-color:#40536a!important;color:#e8f0fa!important}
+html[data-swe-theme=dark] #swePlayerHeader :is(.swe-player-brand,#swePlayerAccountToggle,#swePlayerHomeAlerts){color:#e8f0fa!important}
+html[data-swe-theme=dark] #swePlayerHeader .swe-player-brand i{color:#8ce5b5!important}
+html[data-swe-theme=dark] #swePlayerHeader #swePlayerNav button{color:#d5e2ef!important}
+html[data-swe-theme=dark] #swePlayerHeader #swePlayerNav button[aria-current=page]{color:#8ce5b5!important;border-color:#8ce5b5!important}
+html[data-swe-theme=dark] #swePlayerAccount .swe-player-account-menu button{background:#16263b!important;color:#e8f0fa!important}
+html[data-swe-theme=dark] #swePlayerAccount .swe-player-account-menu button:hover{background:#263b53!important}
+html[data-swe-theme=dark] #swePlayerProfiles small{color:#bdcde0!important}
+html[data-swe-theme=dark].swe-player-home-active #view-myplayer #swePlayerQuick{color:#e8f0fa!important}
+html[data-swe-theme=dark].swe-player-home-active #view-myplayer #swePlayerQuick .simpleTitle :is(h1,h2){color:#e8f0fa!important}
+html[data-swe-theme=dark] #swePlayerQuick :is(#simpleProfile,.simpleFormats button,#simpleProfile button){background:#16263b!important;color:#e8f0fa!important;border-color:#40536a!important}
+html[data-swe-theme=dark] #swePlayerQuick :is(#simpleProfile strong,.simpleFormats button span,.simpleFormats button b,#simpleMetrics){color:#e8f0fa!important}
+html[data-swe-theme=dark] #swePlayerQuick #simpleMetrics span{border-color:#40536a!important}
+html[data-swe-theme=dark] #view-myplayer :is(#slotCard,.swe-profile-fold,#swe4338Health,#sweCompact-privacy .card,.swe-unified-read>div,.swe-player-match,.mineSchedule .swe-player-match,#sweIndependentDiscoveryRows article,.swe-notification-entry){background:#16263b!important;color:#e8f0fa!important;border-color:#40536a!important}
+html[data-swe-theme=dark] #view-myplayer :is(.swe-unified-read span,.swe-profile-fold-hint,#simpleEmpty,#slotCard small,#slotStatus,#sweUnifiedStatus){color:#bdcde0!important}
+html[data-swe-theme=dark] #view-myplayer :is(#swe4338Health .swe4338-health-choice,#sweCompact-privacy label){background:#20354b!important;color:#e8f0fa!important;border-color:#526b83!important}
+html[data-swe-theme=dark] #view-myplayer :is(.hostRoster summary,.swe-player-more,.mineSchedule .swe-player-match a,#swePlayerMineRefresh,.swe-profile-fold>summary:after,.swe-invitation-heading svg){color:#8ce5b5!important}
+html[data-swe-theme=dark] #view-myplayer :is(.swe-player-pill,.mineSchedule .swe-player-pill){background:#224738!important;color:#b1f4d0!important}
+html[data-swe-theme=dark] #view-myplayer #sweOrganizerNotificationsV54{background:#16263b!important;color:#e8f0fa!important;border-color:#40536a!important}
+html[data-swe-theme=dark] #view-myplayer #sweOrganizerNotificationsV54 :is(h2,#sweOrganizerNotificationsListV54,.swe-notification-entry span){color:#d5e2ef!important}
+html[data-swe-theme=dark] #sweOrganizerNotificationsV54 #sweEnableNotificationsV54:disabled{background:#344359!important;color:#d9e3ed!important;border-color:#53657c!important}
+html[data-swe-theme=dark] #view-myplayer #sweOrganizerCatalog52 .offer-card{background:#16263b!important;color:#e8f0fa!important;border-color:#40536a!important}
+html[data-swe-theme=dark] #view-myplayer #sweOrganizerCatalog52 .offer-card.selected{border-color:#8ce5b5!important}
+html[data-swe-theme=dark] #view-myplayer #sweOrganizerCatalog52 .offer-card :is(h2,p,ul){color:#e8f0fa!important}
+html[data-swe-theme=dark] #view-myplayer #sweOrganizerCatalog52 :is(.offer-price,.offer-more){color:#8ce5b5!important}
+html[data-swe-theme=dark] #view-myplayer #sweOrganizerCatalog52 .offer-note{background:#224738!important;color:#d9f5e5!important;border-color:#526b83!important}
+html[data-swe-theme=dark] #view-myplayer #sweOrganizerCatalog52 .offer-billing{background:#263b53!important}
+html[data-swe-theme=dark] #view-myplayer #sweOrganizerCatalog52 .offer-billing label{color:#d5e2ef!important}
+html[data-swe-theme=dark] #view-myplayer #sweOrganizerCatalog52 .offer-billing label:has(:checked){background:#005f43!important;color:white!important}
+html[data-swe-theme=dark] #view-myplayer .swe-unified-fields :is(input,select),html[data-swe-theme=dark] #view-myplayer #weeklySlots :is(input,select){background:#0b1525!important;color:#e8f0fa!important;border-color:#526b83!important}
+html[data-swe-theme=dark] #workspaceSetup :is(#swe4337Recap,#swe4337DebitDate){background:#16263b!important;color:#e8f0fa!important;border-color:#40536a!important}
+html[data-swe-theme=dark] #workspaceSetup #swe4337Recap strong,html[data-swe-theme=dark] #workspaceSetup #swe4337Edit{color:#8ce5b5!important}
+html[data-swe-theme=dark] #workspaceSetup #swe4337Secure{color:#bdcde0!important}

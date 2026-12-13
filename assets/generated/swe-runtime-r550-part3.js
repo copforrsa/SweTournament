@@ -2047,23 +2047,30 @@ async function render(){
   dirty=false;
  }
  const pushButton=E('sweProfilePushEnable52'),pushStatus=E('sweProfilePushStatus52');
+ let pushActivating=false;
  async function refreshPushPreferences(){
-  if(!pushButton||!pushStatus)return;
-  if(!('Notification'in window)||!('PushManager'in window)||!('serviceWorker'in navigator)){pushStatus.textContent='Notifications push indisponibles sur ce navigateur';pushButton.disabled=true;return}
+  if(!pushButton||!pushStatus||pushActivating)return;
+  pushButton.disabled=true;
+  if(!('Notification'in window)||!('PushManager'in window)||!('serviceWorker'in navigator)){pushStatus.textContent='Notifications push indisponibles sur ce navigateur';pushButton.textContent='Indisponible';return}
   const registered=await navigator.serviceWorker.getRegistration().catch(()=>null);
   const subscription=await registered?.pushManager.getSubscription().catch(()=>null);
-  const enabled=Notification.permission==='granted'&&!!subscription;
-  pushStatus.textContent=enabled?'✓ Notifications activées sur cet appareil':Notification.permission==='denied'?'Notifications bloquées dans les réglages du navigateur':'Notifications désactivées sur cet appareil';
-  pushButton.textContent=enabled?'Resynchroniser cet appareil':'Activer les notifications';
-  pushButton.disabled=Notification.permission==='denied';
+  if(s.session?.user?.id!==user||!pushButton.isConnected||pushActivating)return;
+  let marked=false,owner='';try{marked=localStorage.getItem('swe_push_enabled_device_v1')==='1';owner=localStorage.getItem('swe_push_enabled_owner_v1')||''}catch(_){}
+  const enabled=Notification.permission==='granted'&&!!subscription&&marked&&(!owner||owner===user);
+  pushStatus.textContent=enabled?'✓ Appareil synchronisé':Notification.permission==='denied'?'Notifications bloquées dans les réglages du navigateur':'Notifications désactivées sur cet appareil';
+  pushStatus.dataset.state=enabled?'enabled':Notification.permission==='denied'?'blocked':'inactive';
+  pushButton.textContent=enabled?'✓ Notifications activées':Notification.permission==='denied'?'Notifications bloquées':'Activer les notifications';
+  pushButton.disabled=enabled||Notification.permission==='denied';
  }
- pushButton.onclick=async()=>{pushButton.disabled=true;pushButton.textContent='Activation…';try{
+ pushButton.onclick=async()=>{if(pushButton.disabled||pushActivating)return;pushActivating=true;pushButton.disabled=true;pushButton.textContent='Activation…';pushStatus.textContent='Synchronisation…';pushStatus.dataset.state='inactive';try{
   if(typeof window.SWEEnablePushNotifications!=='function')throw Error('Module de notifications indisponible');
   await window.SWEEnablePushNotifications();
-  localStorage.setItem('swe_push_enabled_device_v1','1');
-  pushStatus.textContent='✓ Notifications push activées';
- await refreshPushPreferences();pushStatus.textContent='Appareil synchronisé'}catch(e){pushStatus.textContent=e?.message||'Activation impossible';pushButton.disabled=false}};
+  pushActivating=false;await refreshPushPreferences();
+ }catch(e){pushStatus.textContent=e?.message||'Activation impossible';pushStatus.dataset.state='error';pushButton.textContent='Réessayer';pushButton.disabled=Notification.permission==='denied'}finally{pushActivating=false}};
  refreshPushPreferences();
+ // Recheck the local subscription when opening preferences or returning from browser settings.
+ const pushRefresh=()=>{if(!pushButton.isConnected){document.removeEventListener('visibilitychange',pushRefresh);window.removeEventListener('focus',pushRefresh);document.removeEventListener('swe:page-view',pushRefresh);return}if(!document.hidden&&view.dataset.playerPanel==='preferences')refreshPushPreferences()};
+ document.addEventListener('visibilitychange',pushRefresh);window.addEventListener('focus',pushRefresh);document.addEventListener('swe:page-view',pushRefresh);
  const profile=s.playerDashboard?.profile||{};E('sweProfileCatalog52').checked=!!profile.is_public&&!!profile.discoverable;E('sweProfileNotifications52').checked=!!profile.notify_upcoming_swes;
  E('sweProfilePrefsSave52').onclick=async()=>{const btn=E('sweProfilePrefsSave52');btn.disabled=true;const show=E('sweProfilePrefsFeedback52');try{await saveSlots()}catch(e){show.textContent=e.message;btn.disabled=false;return}const visible=E('sweProfileCatalog52').checked;const {error}=await sb.rpc('update_my_global_player_profile',{p_display_name:data.nickname||s.playerDashboard?.profile?.display_name||'',p_is_public:visible,p_discoverable:visible,p_notify_upcoming_swes:E('sweProfileNotifications52').checked,p_home_area:profile.home_area||null});show.textContent=error?'Erreur : '+error.message:(slots.children.length&&!E('sweProfileNotifications52').checked?'Créneaux enregistrés. Active les informations sur les SWÉs pour recevoir les invitations.':'✓ Préférences enregistrées');btn.disabled=false};
  }finally{waiting=false}

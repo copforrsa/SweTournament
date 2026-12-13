@@ -39,3 +39,17 @@
 #swePlayerPreferencesTab52 label.swe-pref-setting input[type="checkbox"]:checked{background:#1374ed!important}
 #swePlayerPreferencesTab52 label.swe-pref-setting input[type="checkbox"]::before{display:block!important;content:""!important;position:absolute!important;top:3px!important;left:3px!important;width:24px!important;height:24px!important;background:#fff!important;border-radius:50%!important;transform:translateX(0)!important}
 #swePlayerPreferencesTab52 label.swe-pref-setting input[type="checkbox"]:checked::before{transform:translateX(22px)!important}
+
+/* State colours: explicit foreground/background pairs in both themes. */
+#swePlayerPreferencesTab52 #sweProfilePushEnable52:disabled{background:#e5e9e7!important;color:#56645e!important;border:1px solid #d0d8d4!important;opacity:1!important;box-shadow:none!important;cursor:default!important}
+#swePlayerPreferencesTab52 #sweProfilePushStatus52[data-state=enabled]{color:#005f43;font-weight:750}
+#swePlayerPreferencesTab52 #sweProfilePushStatus52[data-state=error]{color:#9e2923}
+html[data-swe-theme=dark] #swePlayerPreferencesTab52 #sweProfilePushStatus52,html[data-swe-theme=dark] #swePlayerPreferencesTab52 #sweProfilePrefsFeedback52{color:#d5e2ef!important}
+html[data-swe-theme=dark] #swePlayerPreferencesTab52 #sweProfilePushStatus52[data-state=enabled]{color:#8ce5b5!important}
+html[data-swe-theme=dark] #swePlayerPreferencesTab52 #sweProfilePushStatus52[data-state=error]{color:#ffb4ad!important}
+html[data-swe-theme=dark] #swePlayerPreferencesTab52 #sweProfilePushEnable52:disabled{background:#344359!important;color:#d9e3ed!important;border-color:#53657c!important}
+html[data-swe-theme=dark] #swePlayerPreferencesTab52 .swe-profile-theme-choices legend{color:#e8f0fa!important}
+html[data-swe-theme=dark] #swePlayerPreferencesTab52 .swe-profile-theme-choices label{background:#192d46!important;border-color:#47617e!important;color:#e8f0fa!important}
+html[data-swe-theme=dark] #swePlayerPreferencesTab52 .swe-profile-theme-choices label:has(input:checked){background:#224054!important;border-color:#8ce5b5!important;box-shadow:inset 0 0 0 1px #8ce5b5}
+html[data-swe-theme=dark] #swePlayerPreferencesTab52 .swe-profile-theme-choices :is(strong,small){color:#d5e2ef!important}
+html[data-swe-theme=dark] #swePlayerPreferencesTab52 label.swe-pref-setting+label.swe-pref-setting{border-color:#385774}
