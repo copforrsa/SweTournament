@@ -9,7 +9,7 @@ async function setup(role=null,rpc,url='https://app.swetournament.fr/'){
  w.matchMedia=()=>({matches:false});w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};
  w.S={playerAccountAccess:true,session:{user:{id:'player-1'}},workspace:role?{id:'workspace-1',role}:null,memberships:role?[{workspace_id:'workspace-1',role,workspaces:{name:'Mon groupe'}}]:[],workspaceFeatures:{tournaments_enabled:true,league_enabled:true,rankings_enabled:true},myPermissions:{can_view_players:true,can_enter_scores:true},lastView:'myplayer',playerDashboard:{profile:{nickname:'Nayasarah'},stats:{},requests:[]},tournaments:[]};
  w.isAdmin=()=>w.S.workspace?.role==='admin';w.isCoorg=()=>w.S.workspace?.role==='coorganizer';w.hasTemporaryAdmin=()=>false;w.hasAdminOps=w.isAdmin;
- w.renderTeams=()=>{};w.renderRanking=()=>{};w.__cardOpens=0;w.SWEPlayerCard={open:()=>w.__cardOpens++};
+ w.renderLeague=async()=>{};w.renderSeasonScorerSummary=async()=>{};w.sweWrappedPreviewButton=()=>{};w.renderTeams=()=>{};w.renderRanking=async()=>{};w.__cardOpens=0;w.SWEPlayerCard={open:()=>w.__cardOpens++};
  let calls=0;w.sb={rpc:async(name)=>{calls++;return rpc?rpc(name):{data:{created:[],participations:[]}}}};
  const app=read('app.js');w.eval(app.slice(app.indexOf('function setView(v){'),app.indexOf('let recoveryMode=')));
  d.getElementById('main').classList.remove('hidden');d.getElementById('myPlayerDashboard').classList.remove('hidden');d.getElementById('myPlayerCreateCard').classList.add('hidden');
@@ -86,13 +86,29 @@ test('Mes SWÉ combines native registrations, invitations and created matches in
   const nav=[...d.querySelectorAll('#swePlayerNav [data-player-panel]')];
   assert.equal(nav.filter(b=>b.dataset.playerPanel==='mine').length,1);
   assert.equal(nav.some(b=>b.dataset.playerPanel==='registrations'),false);
-  assert.match(nav.find(b=>b.dataset.playerPanel==='mine').textContent,/Mes SWÉ et inscriptions/);
+  assert.match(nav.find(b=>b.dataset.playerPanel==='mine').textContent,/Mes SWÉ/);
   const native=d.getElementById('myPlayerMySwes');
   const created=d.getElementById('swePlayerMine');
-  assert.ok(native.contains(created),'created matches must be inside the registration card');
+  assert.ok(native.closest('.card').contains(created),'created matches must be inside the registration card');
   d.querySelector('#swePlayerNav [data-player-panel="mine"]').click();
   assert.equal(native.closest('.swe-player-filtered'),null);
   assert.equal(created.classList.contains('swe-player-filtered'),false);
   assert.equal(d.getElementById('myPlayerInvites').closest('.swe-player-filtered'),null);
+ }finally{dom.window.close()}
+});
+test('format cards filter by team size and quick-game capacity without duplicate listings',async()=>{
+ const {w,d,dom}=await setup(null,n=>({data:({
+  simple_open_games_v1:[10,22,14].map(max_players=>({id:'s'+max_players,title:'Match '+max_players,max_players,remaining:2})),
+  list_swe_discovery_public:[{tournament_id:'a',registration_open:true,remaining_places:3,max_players:30},{tournament_id:'full',registration_open:true,remaining_places:0}],
+  swe_discovery_details_v1:[{tournament_id:'a',team_size:5}]
+ })[n]||[]}));
+ try{
+  for(const [f,expected] of [['5',['s10','a']],['11',['s22']],['custom',['s14']]]){
+   d.querySelector('.simpleFormats [data-format="'+f+'"]').click();await wait();
+   const rows=[...d.querySelectorAll('#sweIndependentDiscoveryRows article:not(.simpleExcluded)')];
+   assert.deepEqual(rows.map(x=>x.dataset.game.replace(/^simple-/,'')),expected);
+   assert.ok(rows[0].querySelector('a').href.endsWith('swe-public.html?swe='+expected[0]));
+   d.querySelector('#swePlayerNav [data-player-panel=home]').click();
+  }
  }finally{dom.window.close()}
 });

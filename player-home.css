@@ -197,3 +197,81 @@ html.swe-player-home-active #view-myplayer #swePlayerMine.swe-player-filtered{di
 html.swe-player-home-active #view-myplayer #swePlayerMine .swe-player-section-head h3{
   margin:0;font-size:16px;color:#173657;
 }
+/* SWÉ Simple */
+html.swe-player-home-active body{background:#f4f7f7!important;color:#081822}
+#swePlayerHeader .swe-player-brand{font-size:17px;font-weight:900;font-style:italic;letter-spacing:-.7px;white-space:nowrap;gap:6px;color:#0c1a21}
+#swePlayerHeader .swe-player-brand i{font-size:30px;color:#005939;letter-spacing:-1.6px}
+#swePlayerHeader{border:0;box-shadow:0 3px 14px #002d2010;gap:12px}
+#swePlayerHeader #swePlayerNav button[aria-current=page]{border-color:#006c44!important;color:#005739!important}
+#swePlayerHomeAlerts{background:transparent;color:#102124;padding:6px;border:none;box-shadow:none;margin-left:auto}
+#swePlayerAccount{margin-left:0}
+#swePlayerAvatar,#simpleAvatar{background:#005e44;color:white;position:relative;border-radius:50%;overflow:hidden;display:grid;place-items:center;flex:none}
+#simpleAvatar{width:72px;height:72px;font-size:30px}
+#simpleAvatar img,#swePlayerAvatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+html.swe-player-home-active #view-myplayer #swePlayerQuick{background:none!important;color:#09171e!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;display:block}
+#swePlayerQuick:after{display:none}
+#swePlayerQuick .simpleTitle{display:flex;align-items:center;justify-content:space-between;margin:12px 0 18px;gap:10px}
+#swePlayerQuick .simpleTitle h1,#swePlayerQuick .simpleTitle h2{color:#08151e!important;font-size:clamp(23px,3vw,36px);line-height:1.13;font-weight:900;letter-spacing:-.04em;margin:0;overflow-wrap:anywhere}
+#swePlayerQuick .simpleTitle h2{font-size:clamp(21px,2.4vw,30px)}
+#swePlayerQuick button,#simpleFilters button{cursor:pointer;background:white;color:#005f43;font-weight:800;box-shadow:none}
+#swePlayerQuick .simpleTitle button{flex:none;background:none;padding:6px}
+#swePlayerQuick #swePlayerCreateQuick{background:#ffcf19;color:#09181b;padding:12px 20px;font-size:16px}
+.simplePair,.simpleFormats{display:grid;gap:18px;grid-template-columns:minmax(0,2fr) minmax(295px,1fr);margin-bottom:26px}
+#simpleNext,#simpleProfile,.simpleFormats button{border-radius:18px;overflow:hidden;min-width:0}
+#simpleNext{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(24px,3vw,44px);background:linear-gradient(90deg,#02191ff7,#0018158c 55%,transparent 95%),url(assets/simple/field-0.webp) center 42%/cover;color:#fff;min-height:290px;overflow-wrap:anywhere}
+#swePlayerQuick #simpleNext small,#swePlayerCommercial .swe-player-kicker{color:#ffd447!important;font-weight:900;letter-spacing:.13em;margin:0;font-size:13px}
+#swePlayerQuick #simpleNext h2{font-size:clamp(27px,3vw,42px);font-weight:900;max-width:83%;margin:12px 0}
+#swePlayerQuick #simpleNext p{font-size:17px;line-height:1.6;color:white!important;max-width:73%;margin-bottom:8px;text-align:left}
+#simpleNext a,#swePlayerQuick #simpleNext button{margin-top:20px;text-decoration:none;background:white;color:#091f22;font-size:16px;padding:13px 19px;border-radius:10px;font-weight:850}
+#simpleProfile,.simpleFormats button{background:white;border:1px solid #e4ebea;box-shadow:0 4px 14px #001c1809;display:flex;flex-direction:column;padding:0}
+#swePlayerQuick #simpleProfile button{width:100%;padding:16px 21px;font-size:16px;text-align:left}
+#simpleProfile button:first-child{display:flex;align-items:center;gap:15px}
+#simpleProfile strong{display:block;font-size:26px;line-height:1.25;color:#06171c;overflow-wrap:anywhere}
+#swePlayerQuick #simpleMetrics{border-block:1px solid #e0e8e6;border-radius:0;display:grid;grid-template-columns:1fr 1fr;flex:1;padding:8px 14px;color:#243641;font-size:14px;font-weight:500}
+#simpleMetrics span{text-align:center;padding:8px}
+#simpleMetrics span:nth-child(odd){border-right:1px solid #e0e8e6}
+#simpleMetrics span:nth-child(-n+2){border-bottom:1px solid #e0e8e6}
+.simpleFormats{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+#swePlayerQuick .simpleFormats button{padding:0;text-align:left;overflow:hidden;border-radius:16px;box-shadow:0 3px 10px #142f2814}
+.simpleFormats button:before{content:'';display:block;width:100%;height:clamp(115px,12vw,166px);background:var(--photo) center 60%/cover}
+.simpleFormats button span{font-size:23px;color:#091822;margin:13px 17px 3px;letter-spacing:-.04em}
+.simpleFormats button b{margin:0 17px 16px;font-size:14px}
+#swePlayerQuick button:hover,#simpleNext a:hover{filter:brightness(.94)}
+#simpleFilters h2{margin:8px 0 16px}
+#simpleFilters button{margin:0 6px 6px 0;padding:10px 14px;border:1px solid #cadeda;border-radius:30px}
+#simpleFilters button[aria-pressed=true],#sweIndependentDiscoveryRows a{background:#006544;color:white;text-decoration:none;padding:10px 14px;border-radius:22px;display:inline-block}
+#simpleEmpty:empty,#view-myplayer .simpleExcluded,#view-myplayer #sweOrganizerNotificationsV54.swe-player-filtered,#view-myplayer #sweIndependentDiscovery:not(:has(article:not(.simpleExcluded))){display:none!important}
+#sweIndependentDiscoveryRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px}
+#sweIndependentDiscoveryRows article{padding:20px;border-radius:16px;background:white;border:1px solid #dfebe8;overflow-wrap:anywhere}
+#swePlayerCommercial{background:#062e2a}
+@media(max-width:760px){
+ html.swe-player-home-active #swePlayerHeader #swePlayerNav{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #swePlayerHeader #swePlayerNav button[data-player-panel=profile]{display:none!important}
+ html.swe-player-home-active #swePlayerHeader #swePlayerNav button[data-player-panel=discover]:before{content:'⌕'}
+ #swePlayerQuick #swePlayerCreateQuick{padding:9px;font-size:13px}
+ .simplePair{grid-template-columns:1fr;gap:12px;margin-bottom:16px}
+ #simpleNext{min-height:236px;padding:20px;background-position:75% center}
+ #swePlayerQuick #simpleNext p{font-size:14px}
+ #swePlayerQuick #simpleNext h2{font-size:25px}
+ #swePlayerQuick #simpleProfile button{padding:10px 14px;font-size:14px}
+ #simpleAvatar{width:42px;height:42px;font-size:20px}
+ #simpleProfile strong{font-size:19px}
+ #swePlayerQuick #simpleMetrics{grid-template-columns:repeat(4,1fr);padding:10px 0;font-size:12px}
+ #simpleMetrics span:nth-child(n){border:0;border-right:1px solid #e1ece9;padding:2px}
+ #simpleMetrics span:last-child{border:0}
+ .simpleFormats{gap:9px;grid-template-columns:1fr}
+ #swePlayerQuick .simpleFormats button{display:grid;grid-template-columns:34% 1fr;grid-template-rows:auto auto}
+ .simpleFormats button:before{grid-row:1/3;height:100%;min-height:86px}
+ .simpleFormats button span{font-size:20px;margin:12px 14px 0}
+ .simpleFormats button b{margin:2px 14px 12px}
+ #swePlayerQuick .simpleTitle{margin:6px 0 12px}
+ #swePlayerQuick .simpleTitle button{font-size:13px}
+ #simpleFilters button{padding:9px;font-size:13px}
+}
+html.swe-player-home-active #view-myplayer #swePlayerQuick .simpleTitle h2{color:#08151e!important}
+html.swe-player-home-active #view-myplayer #sweOrganizerNotificationsV54.swe-player-filtered{display:none!important}
+#view-myplayer #myPlayerOpportunities:not(:has(.player-opportunity:not(.simpleExcluded))){display:none!important}
+#view-myplayer #simpleFilters button[aria-pressed=true]{color:white;background:#006544}
+#view-myplayer #simpleFilters button{min-height:44px}
+#view-myplayer #sweIndependentDiscoveryRows article p{margin:8px 0;text-align:left}
+#view-myplayer #sweIndependentDiscoveryRows article a{margin-top:5px}

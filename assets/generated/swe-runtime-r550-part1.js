@@ -552,8 +552,8 @@ const api=()=>{try{return sb}catch(_){return null}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const panels=['home','mine','stats','group','profile','preferences','organizer','discover'];
 // One visible menu, with the group reachable directly and preferences under the account menu.
-const navPanels=['home','mine','stats','group','profile','organizer'];
-const navLabels=['Accueil','Mes SWÉ et inscriptions','Mes stats','Mon groupe','Mon profil','Organiser'];
+const navPanels=['home','mine','discover','stats','group','profile','organizer'];
+const navLabels=['Accueil','Mes SWÉ','Explorer','Stats','Groupe','Profil','Organiser'];
 let selected='home',timer,userId='',generation=0,loadedAt=0,busy=false,community=null,loadError=false,inviteAnchor;
 function node(tag,id,html){const n=document.createElement(tag);n.id=id;if(html)n.innerHTML=html;return n}
 function group(n,sections,order,half=false){
@@ -575,27 +575,88 @@ function nativeView(view){
 }
 function creator(){if(typeof window.openSimpleSweCreator==='function')window.openSimpleSweCreator('public');else E('simpleSweTab')?.click();syncMode()}
 function openPlayerCard(){if(typeof window.SWEPlayerCard?.open==='function'){window.SWEPlayerCard.open();return}const native=E('swe4338CardBtn');if(native){native.click();return}if(typeof toast==='function')toast('Ta carte de joueur est encore en cours de chargement.')}
+const formats=[['all','Tous'],['5','5V5'],['11','11V11'],['custom','Personnalisé']];
+let filter='all',sizes=new Map(),discoveryError=false;
+const category=n=>[5,11].includes(Number(n))?String(n):'custom';
+function drawHome(){
+ const d=state()?.playerDashboard||{},p=d.profile||{},st=d.stats||{};
+ const name=p.nickname||p.first_name||p.display_name||'';
+ E('simpleWelcome').textContent=name?'Bonjour, '+name:'Bienvenue sur SWÉ';
+ E('simpleNick').textContent=name||'Mon profil';
+ for(const id of ['simpleAvatar','swePlayerAvatar']){
+  const a=E(id);a.textContent=(name||'S')[0].toUpperCase();
+  if(p.avatar_url){const img=new Image();img.alt='';img.onerror=()=>img.remove();img.src=p.avatar_url;a.append(img)}
+ }
+ E('simpleMetrics').innerHTML=[['matches','Matchs'],['wins','Victoires'],['goals','Buts'],['assists','Passes']].map(([key,l])=>'<span><strong>'+esc(st[key]??0)+'</strong>'+l+'</span>').join('');
+ const events=(d.my_swes||[]).filter(x=>!['cancelled','declined','late_withdrawal'].includes(x.registration_status)).map(x=>({
+  date:x.tournament_date+'T'+(x.start_time||'23:59'),title:x.tournament_name,venue:x.venue,
+  when:[x.tournament_date?.split('-').reverse().join('/'),x.start_time?.slice(0,5)].filter(Boolean).join(' · '),
+  url:x.public_token&&x.tournament_id?'/?public='+encodeURIComponent(x.public_token)+'&view=tournament&tournament='+encodeURIComponent(x.tournament_id):''
+ }));
+ for(const x of [...(community?.created||[]),...(community?.participations||[]).filter(x=>x.status==='confirmed')]){
+  if(['finished','cancelled'].includes(x.status))continue;
+  events.push({date:x.start_at,title:x.title,when:formatDate(x.start_at),venue:[x.venue_name,x.terrain_label].filter(Boolean).join(' · '),count:x.max_players?Number(x.confirmed||0)+' / '+x.max_players+' joueurs':'',url:x.visibility==='public'&&x.status!=='closed'?'/swe-public.html?swe='+encodeURIComponent(x.id):''});
+ }
+ const next=events.filter(x=>Date.parse(x.date)>Date.now()).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))[0];
+ const hero=E('simpleNext');
+ hero.innerHTML=next?'<small>PROCHAIN SWÉ</small><h2>'+esc(next.title||'Mon match')+'</h2><p>'+esc(next.when)+'<br>'+esc(next.venue||'Lieu à confirmer')+'</p><b>'+esc(next.count||'')+'</b>'+(next.url?'<a href="'+esc(next.url)+'">Voir le match →</a>':'<button data-player-panel="mine">Mes inscriptions →</button>'):'<small>SWÉ SIMPLE</small><h2>On joue quand ?</h2><p>Choisis ton format ou crée un match avec tes amis.</p><button type="button" data-player-panel="discover">Explorer les matchs →</button>';
+}
+function filterDiscovery(){
+ const listing=E('sweIndependentDiscoveryRows');if(!listing)return;
+ const ids=new Set(),dash=state()?.playerDashboard||{};
+ const native=E('myPlayerOpportunities');
+ let count=0;
+ function show(row,id,kind,available){
+  const visible=available&&!ids.has(id)&&(filter==='all'||filter===kind);
+  row.classList.toggle('simpleExcluded',!visible);
+  if(visible){ids.add(id);count++}
+ }
+ native?.querySelectorAll('.player-opportunity').forEach(row=>{
+  const b=row.querySelector('[data-player-direct-join],[data-player-request-join]');
+  const id=b?.dataset.playerDirectJoin||b?.dataset.playerRequestJoin;
+  const x=(dash.upcoming_swes||[]).find(x=>String(x.tournament_id)===id);
+  show(row,id,category(sizes.get(id)??x?.team_size),!!id&&x?.registration_open!==false&&Number(x?.remaining_places??1)>0);
+ });
+ for(const row of listing.children)show(row,row.dataset.game,row.dataset.kind,true);
+ E('simpleEmpty').textContent=discoveryLoading?'Recherche des matchs…':discoveryError?'Certains matchs sont indisponibles. Actualise la liste.':count?'':'Aucun match disponible dans ce format pour le moment.';
+ E('simpleFilters').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(filter===b.dataset.format)));
+}
+
 function ensure(view){
  if(E('swePlayerHeader'))return;
- const header=node('header','swePlayerHeader','<a class="swe-player-brand" href="?start=player" aria-label="Accueil joueur SWÉ"><img src="/assets/logo-swe-tournament.png" alt="SWÉ Tournament 5/5"><span>Mon espace joueur</span></a><nav id="swePlayerNav" aria-label="Rubriques de mon espace joueur">'+navPanels.map((p,i)=>'<button type="button" data-player-panel="'+p+'">'+navLabels[i]+'</button>').join('')+'</nav><div id="swePlayerAccount"><button type="button" id="swePlayerAccountToggle" aria-expanded="false" aria-controls="swePlayerAccountMenu"><span id="swePlayerAvatar" aria-hidden="true">●</span><span id="swePlayerName">Mon compte</span><span aria-hidden="true">⌄</span></button><div id="swePlayerAccountMenu" class="swe-player-account-menu hidden"><button type="button" data-player-panel="profile">Mon profil</button><button type="button" data-player-panel="preferences">Mes préférences</button><button type="button" id="swePlayerSwitchToggle" aria-expanded="false" aria-controls="swePlayerProfiles">⇄ Changer de profil</button><div id="swePlayerProfiles" class="hidden"></div><button type="button" id="swePlayerLogout">Se déconnecter</button></div></div>');
+ const header=node('header','swePlayerHeader','<a class="swe-player-brand" href="?start=player" aria-label="Accueil joueur SWÉ"><i>SWÉ</i> Simple</a><nav id="swePlayerNav" aria-label="Rubriques de mon espace joueur">'+navPanels.map((p,i)=>'<button type="button" data-player-panel="'+p+'">'+navLabels[i]+'</button>').join('')+'</nav><button id="swePlayerHomeAlerts" aria-label="Notifications"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18h16l-2-4V9a6 6 0 0 0-12 0v5zM10 21q2 2 4 0"/></svg></button><div id="swePlayerAccount"><button type="button" id="swePlayerAccountToggle" aria-expanded="false" aria-controls="swePlayerAccountMenu"><span id="swePlayerAvatar" aria-hidden="true">●</span><span id="swePlayerName">Mon compte</span><span aria-hidden="true">⌄</span></button><div id="swePlayerAccountMenu" class="swe-player-account-menu hidden"><button type="button" data-player-panel="profile">Mon profil</button><button type="button" data-player-panel="preferences">Mes préférences</button><button type="button" id="swePlayerSwitchToggle" aria-expanded="false" aria-controls="swePlayerProfiles">⇄ Changer de profil</button><div id="swePlayerProfiles" class="hidden"></div><button type="button" id="swePlayerLogout">Se déconnecter</button></div></div>');
  view.prepend(header);
  header.querySelector('a').onclick=e=>{e.preventDefault();choose('home')};
  E('swePlayerLogout').onclick=()=>E('logout')?.click();
  E('swePlayerAccountToggle').onclick=e=>{e.stopPropagation();const open=!E('swePlayerAccountMenu').classList.contains('hidden');closeAccount();if(!open){E('swePlayerAccountMenu').classList.remove('hidden');e.currentTarget.setAttribute('aria-expanded','true')}};
  E('swePlayerSwitchToggle').onclick=e=>{e.stopPropagation();const open=E('swePlayerProfiles').classList.toggle('hidden')===false;e.currentTarget.setAttribute('aria-expanded',String(open))};
- const hero=node('section','swePlayerQuick','<div><span class="swe-player-kicker">LE FOOT PLUS SIMPLE, ENTRE NOUS</span><h2>Un SWÉ, et c’est parti.</h2><p>Crée un match rapide ou rejoins tes amis.</p><div class="swe-player-actions"><button type="button" id="swePlayerCreateQuick">＋ Créer un SWÉ rapide</button><button type="button" data-player-panel="discover">Découvrir les SWÉs publics</button></div><small>Match rapide · Sans abonnement organisateur</small></div>');
- view.append(hero);E('swePlayerCreateQuick').onclick=creator;
- const overview=node('section','swePlayerHomeOverview','<div class="swe-dashboard-kicker">TABLEAU DE BORD</div><h2>Tout ton SWÉ en un coup d’œil</h2><div class="swe-dashboard-actions"><button type="button" data-player-panel="mine">📋 Mes SWÉ et inscriptions</button><button type="button" data-player-panel="stats">📈 Mes statistiques</button><button type="button" id="swePlayerHomeAlerts">🔔 Notifications</button></div>');
- overview.className='card';view.append(overview);
- E('swePlayerHomeAlerts').onclick=()=>{const notifications=E('sweOrganizerNotificationsV54');if(notifications){notifications.scrollIntoView({behavior:'smooth',block:'center'});notifications.querySelector('button')?.focus({preventScroll:true})}else{document.dispatchEvent(new Event('swe:rendered'));}};
-
+ const hero=node('section','swePlayerQuick',`
+ <div class="simpleTitle"><h1 id="simpleWelcome"></h1><button id="swePlayerCreateQuick">＋ Créer un SWÉ</button></div>
+ <div class="simplePair"><article id="simpleNext"></article>
+ <aside id="simpleProfile"><button data-player-panel="profile"><span id="simpleAvatar"></span><span><strong id="simpleNick"></strong>Mon profil</span></button>
+ <button data-player-panel="stats" id="simpleMetrics"></button><button id="simpleCard">Ma carte de joueur →</button></aside></div>
+ <div class="simpleTitle"><h2>SWÉ à rejoindre</h2><button data-player-panel="discover">Tout voir →</button></div>
+ <div class="simpleFormats">${formats.slice(1).map(([k,l],i)=>'<button data-player-panel="discover" data-format="'+k+'" style="--photo:url(assets/simple/field-'+(i+1)+'.webp)"><span>'+l+'</span><b>Voir les matchs →</b></button>').join('')}</div>`);
+ view.append(hero);E('swePlayerCreateQuick').onclick=creator;E('simpleCard').onclick=openPlayerCard;
+ E('swePlayerHomeAlerts').onclick=()=>{
+  const notifications=E('sweOrganizerNotificationsV54');
+  if(notifications&&view.contains(notifications)){choose('mine');notifications.scrollIntoView({behavior:'smooth',block:'center'})}
+  else if(E('view-notifications')&&['admin','coorganizer'].includes(state()?.workspace?.role))nativeView('notifications');
+  else choose('mine',true);
+ };
+ const filters=node('section','simpleFilters','<h2>SWÉ à rejoindre</h2>'+formats.map(([k,l])=>'<button data-format="'+k+'" data-player-panel="discover">'+l+'</button>').join('')+'<p id="simpleEmpty" role="status"></p>');
+ view.append(filters);group(filters,'discover',3);
+ const block=node('section','sweIndependentDiscovery','<div id="sweIndependentDiscoveryRows"></div>');
+ view.append(block);group(block,'discover',19);
+ E('myPlayerRefresh')?.addEventListener('click',()=>{discoveryLoadedAt=0;loadPublicDiscovery()});
+ if(E('myPlayerOpportunities'))new MutationObserver(filterDiscovery).observe(E('myPlayerOpportunities'),{childList:true});
  const mine=node('section','swePlayerMine','<div class="swe-player-section-head"><h3>SWÉ que j’organise</h3><button type="button" data-player-panel="mine">Tout voir →</button></div><div id="swePlayerMineRows" aria-live="polite"></div><div class="swe-player-actions"><button type="button" id="swePlayerManage">＋ Créer un SWÉ rapide</button><button type="button" id="swePlayerMineRefresh">Actualiser</button></div>');
  mine.className='swe-player-created-block';view.append(mine);
  E('swePlayerManage').onclick=()=>{creator();E('swe4351Mine')?.scrollIntoView({behavior:'smooth',block:'center'})};
  E('swePlayerMineRefresh').onclick=()=>loadCommunity(true);
- const commercial=node('section','swePlayerCommercial','<div><span class="swe-player-kicker">TON GROUPE EST DÉJÀ SUR WHATSAPP ?</span><h2>Garde la discussion. Confie l’organisation à SWÉ.</h2><p>Inscriptions, équipes, scores, classements et rappels réunis au même endroit — WhatsApp reste votre vestiaire.</p></div><button type="button" id="swePlayerOffers">Organiser mon groupe avec SWÉ →</button>');
+ const commercial=node('section','swePlayerCommercial','<div><span class="swe-player-kicker">ESPACE ORGANISATEUR</span><h2>Organise tes tournois avec SWÉ</h2><p>Compare les formules payantes Standard et Pro pour gérer ton groupe, tes équipes et tes classements.</p></div><button type="button" id="swePlayerOffers">Découvrir les formules →</button>');
  view.append(commercial);E('swePlayerOffers').onclick=()=>choose('organizer',true);
- view.addEventListener('click',e=>{const b=e.target.closest('[data-player-panel]');if(!b||!view.contains(b))return;e.preventDefault();choose(b.dataset.playerPanel,true);closeAccount()});
+ view.addEventListener('click',e=>{const b=e.target.closest('[data-player-panel]');if(!b||b===view||!view.contains(b))return;e.preventDefault();if(b.dataset.playerPanel==='discover')filter=b.dataset.format||'all';choose(b.dataset.playerPanel,true);if(!b.closest('#simpleFilters'))window.scrollTo({top:0});closeAccount()});
  header.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAccount();E('swePlayerAccountToggle').focus()}});
  document.addEventListener('click',e=>{const account=E('swePlayerAccount');if(account&&!account.contains(e.target))closeAccount()});
  document.addEventListener('click',e=>{const summary=e.target.closest?.('.swe-profile-fold>summary');if(!summary)return;e.preventDefault();const details=summary.parentElement;details.open=!details.open;summary.setAttribute('aria-expanded',String(details.open))},true);
@@ -636,19 +697,19 @@ function more(n,panel){
 }
 function decorate(view){
  group(E('swePlayerQuick'),'home',0);
- group(E('swePlayerHomeOverview'),'home',2);
+
  group(view.querySelector('.player-hub-hero'),'profile',1);
  group(E('myPlayerCreateCard'),'home profile',1);
- const stats=card('myPlayerStats');group(stats,'home stats',10);more(stats,'stats');
+ const stats=card('myPlayerStats');group(stats,'stats',10);more(stats,'stats');
  const title=stats?.querySelector('.sectiontitle');if(title)title.textContent='Mes stats';
  if(stats&&!E('swePlayerCardShortcut')){const b=document.createElement('button');b.id='swePlayerCardShortcut';b.type='button';b.textContent='⭐ Ma carte de joueur';b.onclick=openPlayerCard;(stats.querySelector('.swe4338-stats-head')||title?.parentElement||stats).appendChild(b)}
- const regs=card('myPlayerMySwes');group(regs,'home mine',20);more(regs,'mine');
+ const regs=card('myPlayerMySwes');group(regs,'mine',20);more(regs,'mine');
  const regTitle=regs?.querySelector('.sectiontitle');if(regTitle)regTitle.textContent='Mes SWÉ et inscriptions';
  // Move the user's created SWÉs inside the native registrations card: one unified destination.
  const created=E('swePlayerMine');if(regs&&created&&created.parentNode!==regs)regs.append(created);
- group(created,'home mine',21);
- const publicCard=card('myPlayerOpportunities');group(publicCard,'home discover',18);more(publicCard,'discover');
- const publicTitle=publicCard?.querySelector('.sectiontitle');if(publicTitle)publicTitle.textContent='SWÉs publics à rejoindre';
+ group(created,'mine',21);
+ const publicCard=card('myPlayerOpportunities');group(publicCard,'discover',18);
+ const publicTitle=publicCard?.querySelector('.sectiontitle');if(publicTitle)publicTitle.textContent='Inscriptions';
  group(card('myPlayerPublic'),'profile',30);
  group(shell(E('swe4338Health')),'profile',40);
  group(shell(view.querySelector('.swe-history-link-card')),'stats',40);
@@ -656,7 +717,7 @@ function decorate(view){
  group(shell(E('sweMyReliability')),'stats',45);
  group(card('myPlayerGroups'),'profile group',50);
  group(card('myPlayerInvites'),'home mine',31);
- group(E('swePlayerCommercial'),'home mine',70);
+ group(E('swePlayerCommercial'),'home mine',6);
  // Keep native invitation nodes and handlers; restore their original location outside player view.
  const inv=E('inviteBox');if(inv&&!new URLSearchParams(location.search).has('invite')){if(!inviteAnchor){inviteAnchor=document.createComment('player-invite-home');inv.before(inviteAnchor)}if(inv.parentNode!==view)view.append(inv);group(inv,'home mine',-10);let refresh=E('swePlayerInviteRefresh');if(!refresh){refresh=document.createElement('button');refresh.id='swePlayerInviteRefresh';refresh.type='button';refresh.textContent='Actualiser';refresh.onclick=async()=>{refresh.disabled=true;try{if(typeof loadInvites==='function')await loadInvites()}finally{refresh.disabled=false}};inv.querySelector('.sectiontitle')?.after(refresh)}}
  const originalCta=shell(E('playerOrganizerCta'));if(originalCta)group(originalCta,'profile',55);
@@ -666,6 +727,7 @@ function decorate(view){
  E('myPlayerStats')?.querySelectorAll(':scope > div').forEach(n=>{const text=n.querySelector('small')?.textContent||'';n.dataset.playerMetric=/joués|victoires|buts|passes/i.test(text)?'overview':'detail'});
 }
 function renderCommunity(){
+ drawHome();
  const out=E('swePlayerMineRows');if(!out)return;
  if(!community){E('swePlayerCommunityRegistrations')?.replaceChildren();out.innerHTML=loadError?'<p class="muted" role="status">Tes SWÉs ne sont pas disponibles pour le moment. Tu peux réessayer.</p>':'<p class="muted" role="status">Chargement de tes SWÉs…</p>';return}
  const all=Array.isArray(community.created)?community.created:[];
@@ -693,28 +755,33 @@ function syncMode(){
 }
 let discoveryLoading=false,discoveryLoadedAt=0;
 async function loadPublicDiscovery(){
- const view=E('view-myplayer');if(!view||discoveryLoading||Date.now()-discoveryLoadedAt<30000)return;
+ const view=E('view-myplayer');if(selected!=='discover'||!view||discoveryLoading||Date.now()-discoveryLoadedAt<30000)return;
  discoveryLoading=true;
- let block=E('sweIndependentDiscovery');
- if(!block){block=node('section','sweIndependentDiscovery','<h2>🏆 SWÉs publics à rejoindre</h2><div id="sweIndependentDiscoveryRows" aria-live="polite">Chargement…</div>');block.className='card';view.append(block);}
- group(block,'home discover',19);
- block.classList.toggle('swe-player-filtered',selected!=='home'&&selected!=='discover');
+ const uid=userId;
+ discoveryError=false;filterDiscovery();
  const out=E('sweIndependentDiscoveryRows');
  try{
-  const [{data,error},{data:details},{data:statuses}] = await Promise.all([sb.rpc('list_swe_discovery_public',{p_limit:60}),sb.rpc('swe_discovery_details_v1'),sb.rpc('my_swe_discovery_status_v1')]);
+  const [{data,error},{data:details},{data:statuses},quick] = await Promise.all([sb.rpc('list_swe_discovery_public',{p_limit:60}),sb.rpc('swe_discovery_details_v1'),sb.rpc('my_swe_discovery_status_v1'),sb.rpc('simple_open_games_v1')]);
+  if(uid!==userId)return;
+  discoveryError=!!quick.error;
   if(error)throw error;
   const extra=new Map((Array.isArray(details)?details:[]).map(x=>[String(x.tournament_id),x]));
+  sizes=new Map([...extra].map(([id,x])=>[id,x.team_size]));
   const saved=new Map((Array.isArray(statuses)?statuses:[]).map(x=>[String(x.tournament_id),x.status]));
   const records=Array.isArray(data)?data:[];
-  const rows=records.filter(t=>t.registration_open&&Number(t.remaining_places)>=0);
+  const rows=records.filter(t=>t.registration_open&&Number(t.remaining_places)>0);
   out.replaceChildren();
-  if(!rows.length){out.textContent='Aucun SWÉ public ouvert actuellement.';return}
+  for(const x of Array.isArray(quick.data)?quick.data:[]){
+   const el=document.createElement('article');el.className='swe-player-public-row';el.dataset.game='simple-'+x.id;el.dataset.kind=category(Number(x.max_players)/2);
+   el.innerHTML='<strong>'+esc(x.title)+'</strong><p>'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</p><p>'+esc(x.remaining)+' place(s) sur '+esc(x.max_players)+'</p><a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">Voir le match →</a>';out.append(el);
+  }
   for(const t of rows){
    const card=document.createElement('article');card.className='swe-player-public-row';
    const title=document.createElement('strong');title.textContent=(t.tournament_name||'SWÉ')+' · '+(t.workspace_name||'');
    const info=extra.get(String(t.tournament_id))||{};
    const details=document.createElement('p');details.textContent=[t.tournament_date,t.start_time?String(t.start_time).slice(0,5):'',t.venue||'Lieu à confirmer',String(t.remaining_places)+' place(s) restante(s)'].filter(Boolean).join(' · ');
    const facts=document.createElement('p');facts.className='swe-player-discovery-facts';
+   card.dataset.game=String(t.tournament_id);card.dataset.kind=category(info.team_size);
    const format={classic:'Classique',conquest:'Conquête',fast_conquest:'Fast Conquête',king_of_pitch:'Roi du terrain'}[info.format]||'Tournoi';
    const fee=Number(t.entry_fee_cents||0), onsite=Number(info.onsite_entry_fee_cents||0);
    facts.textContent=[format,info.team_size?info.team_size+' joueurs par équipe':'',fee?'Participation : '+(fee/100).toFixed(2)+' €':'',onsite?'Sur place : '+(onsite/100).toFixed(2)+' €':'',info.match_duration_minutes?'Matchs de '+info.match_duration_minutes+' min':'',info.registration_deadline?'Fin des inscriptions : '+new Date(info.registration_deadline).toLocaleString('fr-FR'):''].filter(Boolean).join(' · ');
@@ -741,20 +808,21 @@ async function loadPublicDiscovery(){
    card.append(title,details,facts,place,briefing,button,status);out.append(card);
   }
   discoveryLoadedAt=Date.now();
- }catch(e){out.textContent='Impossible de charger les SWÉs publics. Réessaie dans quelques instants.';console.warn('Public SWÉ discovery',e)}
+ }catch(e){discoveryError=true;console.warn('Public SWÉ discovery',e)}
  finally{
-   discoveryLoading=false;
+   if(uid!==userId)return;
+   discoveryLoading=false;filterDiscovery();
    // A failed or unavailable discovery request must not flood the server on every rerender.
    discoveryLoadedAt=Date.now();
  }
 }
 function paint(){
  const active=syncMode(),s=state(),view=E('view-myplayer');if(!active||!view)return;
- const uid=s.session.user.id;if(uid!==userId){userId=uid;selected='home';community=null;busy=false;loadedAt=0;generation++}
+ const uid=s.session.user.id;if(uid!==userId){userId=uid;selected=new URLSearchParams(location.search).has('joinSwe')?'discover':'home';filter='all';discoveryLoadedAt=0;discoveryLoading=false;sizes.clear();E('sweIndependentDiscoveryRows')?.replaceChildren();community=null;busy=false;loadedAt=0;generation++}
  ensure(view);updateAccount();decorate(view);if(!E('workspaceSetup')?.classList.contains('hidden'))offerMode(true);view.dataset.playerPanel=selected;
  view.querySelectorAll('[data-player-sections]').forEach(n=>n.classList.toggle('swe-player-filtered',!n.dataset.playerSections.split(' ').includes(selected)));
  view.querySelectorAll('#swePlayerNav button').forEach(b=>{const yes=b.dataset.playerPanel===selected;b.setAttribute('aria-current',yes?'page':'false')});
- renderCommunity();loadCommunity();loadPublicDiscovery();
+ renderCommunity();loadCommunity();filterDiscovery();loadPublicDiscovery();
 }
 function schedule(){syncMode();clearTimeout(timer);timer=setTimeout(paint,260)}
 ['swe:rendered','swe:page-view','swe:player-ui-ready','swe:player-profile-updated'].forEach(e=>document.addEventListener(e,schedule));
