@@ -509,3 +509,8 @@ html.swe-player-home-active #view-myplayer[data-player-panel="profile"]>#sweProf
 #view-myplayer #sweUnifiedAvatar img{width:100%!important;height:100%!important;max-width:100%!important;object-fit:cover!important;display:block!important;border-radius:50%!important}
 #sweUnifiedId{font-size:12px;margin:5px 0 0}
 @media(max-width:600px){.swe-unified-avatar{width:66px;height:66px;flex-basis:66px}}
+
+/* Disabled notification state and consistent invitation pictogram. */
+#sweOrganizerNotificationsV54 #sweEnableNotificationsV54:disabled{background:#e5e9e7!important;color:#56645e!important;border:1px solid #d0d8d4!important;box-shadow:none!important;opacity:1!important;cursor:default!important}
+#view-myplayer .swe-invitation-heading{display:flex;align-items:center;gap:8px}
+#view-myplayer .swe-invitation-heading svg{width:21px;height:21px;flex:0 0 21px;color:#005f43}

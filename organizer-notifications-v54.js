@@ -20,8 +20,10 @@ async function enablePush(){
  }
  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
  const json=sub.toJSON();
+ const uid=state()?.session?.user?.id;
  const result=await sb.rpc('swe_save_push_subscription',{p_endpoint:json.endpoint,p_p256dh:json.keys.p256dh,p_auth:json.keys.auth});
  if(result.error)throw Error(result.error.message);
+ try{localStorage.setItem('swe_push_enabled_device_v1','1');localStorage.setItem('swe_push_enabled_owner_v1',uid||'')}catch(_){}
 }
 
 
@@ -73,6 +75,19 @@ async function offerPushOnLogin(){
 function schedulePushOffer(){offerPushOnLogin().catch(e=>console.warn('SWÉ push opt-in',e))}
 
 window.SWEEnablePushNotifications=enablePush;
+async function updatePushButton(button,uid){
+ if(button.dataset.activating==='1')return;
+ const supported='PushManager'in window&&'Notification'in window&&'serviceWorker'in navigator;
+ if(!supported){button.disabled=true;button.textContent='Notifications push non prises en charge';return}
+ if(Notification.permission==='denied'){button.disabled=true;button.textContent='Notifications bloquées dans les réglages';return}
+ const reg=await navigator.serviceWorker.getRegistration().catch(()=>null);
+ const sub=await reg?.pushManager.getSubscription().catch(()=>null);
+ if(button.dataset.activating==='1'||state()?.session?.user?.id!==uid)return;
+ let marked=false,owner='';try{marked=localStorage.getItem('swe_push_enabled_device_v1')==='1';owner=localStorage.getItem('swe_push_enabled_owner_v1')||''}catch(_){}
+ const enabled=Notification.permission==='granted'&&!!sub&&marked&&(!owner||owner===uid);
+ button.disabled=enabled;button.classList.toggle('swe-push-enabled',enabled);
+ button.textContent=enabled?'✓ Notifications push activées':Notification.permission==='granted'?'Activer les notifications push':'Autoriser les notifications sur cet appareil';
+}
 
 async function check(force=false){
 const s=state();if(!s?.session?.user?.id||s.publicMode||busy)return;
@@ -101,8 +116,8 @@ try{
  else{delete card.dataset.playerSections;card.style.removeProperty('--player-order');card.classList.remove('swe-player-filtered');}
  let heading=card.querySelector('h2');if(!heading&&!manager){heading=document.createElement('h2');heading.textContent='Mes notifications SWÉ';card.prepend(heading)}
  if(heading&&manager)heading.remove();
- let button=E('sweEnableNotificationsV54');if(!button){button=document.createElement('button');button.type='button';button.id='sweEnableNotificationsV54';card.append(button);button.onclick=async()=>{button.disabled=true;button.textContent='Activation…';try{await enablePush();button.textContent='✓ Notifications push activées';localStorage.setItem('swe_push_enabled_device_v1','1')}catch(e){button.textContent=e.message||'Activation impossible'}finally{button.disabled=false}};}
- button.textContent=!('PushManager'in window)?'Notifications push non prises en charge':(Notification.permission==='granted'&&localStorage.getItem('swe_push_enabled_device_v1')==='1')?'✓ Notifications push activées':Notification.permission==='granted'?'Activer les notifications push':'Autoriser les notifications sur cet appareil';
+ let button=E('sweEnableNotificationsV54');if(!button){button=document.createElement('button');button.type='button';button.id='sweEnableNotificationsV54';button.disabled=true;button.textContent='Vérification des notifications…';card.append(button);button.onclick=async()=>{if(button.disabled)return;button.dataset.activating='1';button.disabled=true;button.textContent='Activation…';try{await enablePush();button.classList.add('swe-push-enabled');button.textContent='✓ Notifications push activées';button.disabled=true}catch(e){button.classList.remove('swe-push-enabled');button.textContent=e.message||'Activation impossible';button.disabled=Notification.permission==='denied'}finally{delete button.dataset.activating}};}
+ await updatePushButton(button,uid);
  let box=E('sweOrganizerNotificationsListV54');if(!box){box=document.createElement('div');box.id='sweOrganizerNotificationsListV54';card.append(box)}
  box.replaceChildren();
  for(const n of allItems.slice(-12).reverse()){const p=document.createElement('p');p.className='swe-notification-entry';const title=document.createElement('strong');title.textContent=n.title||'Notification SWÉ';const body=document.createElement('span');body.textContent=n.body||'';p.append(title,body);if(n.has_review){const a=document.createElement('a');a.href='/bilan.html?id='+encodeURIComponent(n.id);a.textContent='Donner mon avis →';p.append(a)}else if(n.community_id){const a=document.createElement('a');a.href='/swe-public.html?swe='+encodeURIComponent(n.community_id);a.textContent='Voir le SWÉ →';p.append(a)}box.append(p)}
