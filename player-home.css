@@ -317,3 +317,24 @@ html.swe-player-home-active #view-myplayer .statsPanel .sectiontitle{font-size:c
  #statsBanner p{font-size:15px;max-width:75%}
  #view-myplayer .statsPanel #swe4338StatsScope{width:100%!important;min-width:0!important}
 }
+
+/* Explorer */
+html.swe-player-home-active body:has(#view-myplayer[data-player-panel=discover]){
+ padding-bottom:0!important;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;box-sizing:border-box
+}
+html.swe-player-home-active body:has(#view-myplayer[data-player-panel=discover])>.app{flex:1 0 auto;padding-top:max(14px,env(safe-area-inset-top))!important;padding-bottom:24px!important}
+html.swe-player-home-active body:has(#view-myplayer[data-player-panel=discover]) #platformFooter{margin-top:0;width:100%;box-sizing:border-box}
+#simpleEmpty{margin:10px 0 0;color:#415950}
+#simpleEmpty:empty,#sweIndependentDiscovery:has(#sweIndependentDiscoveryRows:empty){display:none}
+#explorePrompt{background:linear-gradient(90deg,#02191ff7,#001815aa 48%,#0018150a 98%),url(assets/simple/field-1.webp) center 56%/cover;color:white;padding:clamp(24px,4vw,54px);border-radius:20px;min-height:clamp(280px,35vh,410px);box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+#explorePrompt strong{font-size:14px;letter-spacing:.1em;color:#ffcf19}
+#explorePrompt h2{color:white;font-weight:950;letter-spacing:-.04em;font-size:clamp(30px,3.5vw,50px);max-width:18ch;line-height:1.07;margin:12px 0}
+#explorePrompt p{color:white;font-size:17px;margin:0 0 24px}
+#exploreCreate{border:0;border-radius:10px;color:#07191c;background:#ffcf19;font-size:16px;font-weight:850;min-height:48px;padding:12px 18px;cursor:pointer}
+#exploreCreate:hover{background:#ffdf60}
+@media(max-width:760px){
+ html.swe-player-home-active body:has(#view-myplayer[data-player-panel=discover]) #platformFooter{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+ #explorePrompt{background-position:63% center;padding:22px;background-image:linear-gradient(90deg,#02191ff2,#00181568),url(assets/simple/field-1.webp)}
+ #explorePrompt p{font-size:15px;max-width:26ch}
+ #view-myplayer #simpleFilters button{font-size:clamp(11px,3.3vw,14px);padding:8px 2vw;margin-right:4px}
+}

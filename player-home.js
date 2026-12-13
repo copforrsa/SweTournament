@@ -96,6 +96,10 @@ function filterDiscovery(){
  });
  for(const row of listing.children)show(row,row.dataset.game,row.dataset.kind,true);
  E('simpleEmpty').textContent=discoveryLoading?'Recherche des matchs…':discoveryError?'Certains matchs sont indisponibles. Actualise la liste.':count?'':'Aucun match disponible dans ce format pour le moment.';
+ const prompt=E('explorePrompt');
+ prompt.style.setProperty('--player-order',count?25:5);
+ E('exploreLead').textContent=count?'Envie de jouer à un autre moment ?':'Et si tu lançais le prochain match ?';
+ E('exploreCreate').textContent=filter==='5'?'＋ Créer un SWÉ 5V5':filter==='11'?'＋ Créer un SWÉ 11V11':'＋ Créer mon SWÉ';
  E('simpleFilters').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(filter===b.dataset.format)));
 }
 
@@ -124,6 +128,13 @@ function ensure(view){
  };
  const filters=node('section','simpleFilters','<h2>SWÉ à rejoindre</h2>'+formats.map(([k,l])=>'<button data-format="'+k+'" data-player-panel="discover">'+l+'</button>').join('')+'<p id="simpleEmpty" role="status"></p>');
  view.append(filters);group(filters,'discover',3);
+ const prompt=node('section','explorePrompt','<strong>SWÉ SIMPLE</strong><h2 id="exploreLead"></h2><p>Choisis ton terrain, fixe l’heure et invite tes amis.</p><button type="button" id="exploreCreate"></button>');
+ view.append(prompt);group(prompt,'discover',5);
+ E('exploreCreate').onclick=()=>{
+  const cap=({5:'10',11:'22',custom:'custom'})[filter];
+  creator();
+  if(cap)document.querySelector('#view-simple-swe [data-simple-cap="'+cap+'"]')?.click();
+ };
  const block=node('section','sweIndependentDiscovery','<div id="sweIndependentDiscoveryRows"></div>');
  view.append(block);group(block,'discover',19);
  E('myPlayerRefresh')?.addEventListener('click',()=>{discoveryLoadedAt=0;loadPublicDiscovery()});
