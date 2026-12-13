@@ -32,7 +32,7 @@ test('opening the tournament tab starts at top; clicking the same tab preserves 
  const dom=new JSDOM('<div class="view active" id="view-matches"></div><div class="view" id="view-tournaments"></div><nav><button class="tab" data-view="tournaments"></button></nav>',{runScripts:'outside-only'});
  const w=dom.window;
  w.S={lastView:'matches',workspaceFeatures:{tournaments_enabled:true},publicMode:true};
- w.isCoorg=()=>false;w.matchMedia=()=>({matches:true});
+ w.sweWrappedPreviewButton=()=>{};w.renderSeasonScorerSummary=async()=>{};w.isCoorg=()=>false;w.matchMedia=()=>({matches:true});
  w.scrollTo=({top})=>{w.scrollY=top};w.scrollY=900;
  const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
  w.eval(app.slice(app.indexOf('function setView(v){'),app.indexOf('// `start` is an entry intent')));
@@ -151,4 +151,20 @@ test('finishing selects the next unplayed match and opens history after the fina
  const {w,dom}=setup();w.S.tournaments[0].name='Conquête';w.S.matches=Array.from({length:3},(_,i)=>({id:'m'+i,tournament_id:'t',home_team_id:'h',away_team_id:'a',match_order:i+1,rotation_role:'championship',round_label:'Tour 1 · '+['Carrefour','Mercedes','Boulogne'][i],status:i===0?'finished':'scheduled',home_score:0,away_score:0}));
  w.SWE_MATCH_COMMON_4302.selectNextMatch(w.S.matches[0]);w.SWE_RENDER_MATCHES_4302(false);assert.match(w.document.querySelector('[role=tab][aria-selected=true]').textContent,/Mercedes/);
  w.S.matches.forEach(m=>m.status='finished');w.SWE_MATCH_COMMON_4302.selectNextMatch(w.S.matches[2]);w.SWE_RENDER_MATCHES_4302(false);assert.ok(w.document.querySelector('.swe4300-finished-tab.active'));dom.window.close();
+});
+
+test('scheduled qualification respects substitutions and individual cancellation',async()=>{
+ const {w,dom,calls}=setup(),m=w.S.matches[0],ui=w.SWE_QUICK_MATCH_UI;
+ Object.assign(m,{status:'scheduled',competition_type:'championship_qualification',format_stage:'qualification',substitutions:[{team_id:'h',out_id:'p',in_id:'r'}]});
+ w.S.matchAssignments=[['h','r'],['h','q'],['a','x'],[null,'p']].map(([team_id,player_id])=>({match_id:'m',team_id,player_id}));
+ const panel=w.document.createElement('div');ui.render(panel,m);
+ assert.deepEqual([...ui.roster(m,'h')].sort(),['q','r']);
+ const undo=[...panel.querySelectorAll('button')].find(b=>b.textContent==='Annuler le remplacement');
+ undo.click();await new Promise(r=>setTimeout(r,5));
+ assert.equal(calls.at(-1).args.p_action,'cancel_substitution');
+ assert.equal(calls.at(-1).args.p_payload.index,0);
+ m.substitutions[0].cancelled_at='now';w.S.matchAssignments=[];w.S.goals[0].scorer_player_id='r';
+ ui.render(panel,m);assert.deepEqual([...ui.roster(m,'h')],['p','q']);
+ assert.ok(ui.roster(m,'h',true).includes('r'));assert.doesNotMatch(panel.textContent,/Annuler le remplacement/);
+ dom.window.close();
 });

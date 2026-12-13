@@ -56,10 +56,21 @@ function roster(m,tid,history=false){
   ));
   // Do not let stale pre-calendar assignments hide a side of an upcoming qualification match.
   let ids=scheduledQualification&&!assignmentsMatchOfficial?official:(assignments.length?assignments.filter(a=>eq(a.team_id,tid)).map(a=>a.player_id):official);
-  if(history){ids.push(...(S.teamPlayers||[]).filter(a=>eq(a.team_id,tid)).map(a=>a.player_id));for(const r of m.substitutions||[])if(eq(r.team_id,tid))ids.push(r.in_id,r.out_id)}
+  // Replay only active changes on the original team when the qualification fallback is used.
+  if(!assignments.length||(scheduledQualification&&!assignmentsMatchOfficial)){
+    ids=official.slice();
+    for(const r of m.substitutions||[])if(!r.cancelled_at&&eq(r.team_id,tid)){
+      ids=ids.map(id=>eq(id,r.out_id)?r.in_id:id);
+    }
+  }
+  if(history){
+    ids.push(...official);
+    for(const r of m.substitutions||[])if(eq(r.team_id,tid)&&!r.cancelled_at)ids.push(r.in_id,r.out_id);
+    for(const g of rows(m))if(eq(g.team_id,tid))ids.push(g.scorer_player_id,g.assister_player_id);
+  }
   return [...new Set(ids)].filter(id=>player(id));
 }
-const isSub=(m,id)=>(m.substitutions||[]).some(s=>eq(s.in_id,id))||(S.tPlayers||[]).some(p=>eq(p.tournament_id,m.tournament_id)&&eq(p.player_id,id)&&p.is_substitute);
+const isSub=(m,id)=>(m.substitutions||[]).some(s=>!s.cancelled_at&&eq(s.in_id,id))||(S.tPlayers||[]).some(p=>eq(p.tournament_id,m.tournament_id)&&eq(p.player_id,id)&&p.is_substitute);
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
 function button(text,fn,disabled=false){const b=node('button',text);b.type='button';b.disabled=disabled;b.onclick=fn;return b}
 function choose(label,options,value,change){
@@ -91,9 +102,19 @@ async function action(m,type,payload,success){
   finally{pending.delete(String(m.id));redraw()}
 }
 function summary(m,root){
-  for(const r of m.substitutions||[]){
+  for(const [index,r] of (m.substitutions||[]).entries()){
+    if(r.cancelled_at)continue;
     const g=rows(m),goals=g.filter(x=>eq(x.scorer_player_id,r.in_id)).length,assists=g.filter(x=>eq(x.assister_player_id,r.in_id)).length;
-    root.append(node('p','🔁 '+name(r.in_id)+' remplace '+name(r.out_id)+' · '+teamName(r.team_id)+' · '+goals+' but(s), '+assists+' passe(s)','swe4460-sub'));
+    const line=node('div','🔁 '+name(r.in_id)+' remplace '+name(r.out_id)+' · '+teamName(r.team_id)+' · '+goals+' but(s), '+assists+' passe(s)','swe4460-sub');
+    if(editable(m)){
+      const undo=button('Annuler le remplacement',()=>{
+        if(!confirm('Réintégrer '+name(r.out_id)+' à la place de '+name(r.in_id)+' pour ce match ? Les buts et passes enregistrés seront conservés.'))return;
+        action(m,'cancel_substitution',{index,out_id:r.out_id,in_id:r.in_id},()=>drafts.delete(key(m,'sub')));
+      },pending.has(String(m.id)));
+      undo.style.cssText='display:block;margin-top:8px;background:white;color:#773600;border:1px solid #bc853e';
+      line.append(undo);
+    }
+    root.append(line);
   }
 }
 function render(panel,m){
