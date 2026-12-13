@@ -51,7 +51,7 @@
       btn.disabled=true;
       try{
         const {error}=await write();if(error)throw error;
-        reload();
+        reload();document.dispatchEvent(new Event('swe:overview-update'));
       }catch(error){btn.disabled=false;toast(error.message||'Vérification impossible. Actualise la liste.');}
     }
     function entryAction(entry,total,label){

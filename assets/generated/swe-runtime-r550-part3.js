@@ -1700,7 +1700,7 @@ async function render(force=false){
   const intro=document.createElement('p');intro.textContent='Joueurs SWÉ extérieurs au groupe. Une acceptation crée leur inscription au tournoi, sous réserve des règles de places et de paiement.';box.append(intro);
   window.SWERefreshHomeActionCenter?.();
   for(const r of rows){
-    const item=document.createElement('article');item.className='swe-organizer-request';
+    const item=document.createElement('article');item.className='swe-organizer-request';item.dataset.overviewTour=r.tournament_id;
     const top=document.createElement('div');top.className='swe-request-top';
     const avatar=document.createElement('div');avatar.className='swe-request-avatar';avatar.textContent=String(r.display_name||'J').trim().charAt(0).toUpperCase();
     const content=document.createElement('div');content.className='swe-request-main';
@@ -1725,7 +1725,7 @@ async function render(force=false){
        if(error){feedback.textContent=error.message;action.querySelectorAll('button').forEach(b=>b.disabled=false);return}
        feedback.textContent=accept?(result?.payment_required?'Acceptée — paiement du joueur en attente':'Demande acceptée — inscription créée'):'Demande refusée';
        stamp=0;s.playerRequestsRead=null;
-       s.playerRequests=(s.playerRequests||[]).filter(x=>x.request_id!==r.request_id);item.remove();
+       s.playerRequests=(s.playerRequests||[]).filter(x=>x.request_id!==r.request_id);item.remove();document.dispatchEvent(new Event('swe:overview-update'));
        if(!box.querySelector('.swe-organizer-request'))box.remove();
        window.SWERefreshHomeActionCenter?.();
       };action.append(btn);
@@ -1738,6 +1738,7 @@ async function render(force=false){
 document.addEventListener('DOMContentLoaded',()=>render(true));
 document.addEventListener('swe:rendered',()=>render());
 document.addEventListener('swe:page-view',()=>render());
+document.addEventListener('swe:requests-refresh',()=>render(true));
 window.addEventListener('pageshow',()=>render(true));
 setInterval(()=>{if(document.visibilityState==='visible')render()},60000);
 })();
