@@ -106,3 +106,5 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 .location-actions a{display:flex;align-items:center;justify-content:center;text-align:center;border-radius:10px;background:white;border:1px solid #c5e1d3;min-height:44px;padding:8px;font-size:14px;text-decoration:none}
 .location-actions a:last-child{background:#005f43;color:white}
 @media(max-width:350px){.share-grid,.location-actions{grid-template-columns:1fr}}
+
+.share-grid .share-link{gap:9px;justify-content:center}.swe-share-icon{display:inline-block;flex:0 0 21px;width:21px;height:21px;vertical-align:middle}.share-grid .share-link span{min-width:0}

@@ -10,8 +10,9 @@ function detail(label,value){const p=document.createElement('div');const b=docum
 function invitationUrl(){const url=new URL('/swe-public.html',location.origin);url.searchParams.set('swe',id);return url.href}
 function shareText(){return '⚽ Rejoins notre SWÉ : '+(event?.title||'SWÉ public')+' !'}
 function setShare(data,registered){
- const section=$('shareInvitation');section.hidden=!registered;
- if(!registered)return;
+ const section=$('shareInvitation');section.hidden=!data?.available;
+ if(section.hidden)return;
+ $('shareTitle').textContent=registered?'Invite tes amis à jouer':'Partager cette invitation';
  const url=invitationUrl(),text=shareText();
  $('shareWhatsApp').href='https://wa.me/?text='+encodeURIComponent(text+'\n'+url);
  $('shareTelegram').href='https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(text);
