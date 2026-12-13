@@ -40,3 +40,14 @@
 #pickList button:disabled,#coolerEditor #supplies button:disabled{opacity:.6}
 #coolerInvite #coolerJoin{background:white!important;color:#085841!important}
 #coolerEditor #suggestions button{width:auto;flex:0 0 auto;min-height:40px}#coolerEditor #supplies button{width:40px}
+#coolerEditor #suggestions{display:grid;grid-template-columns:1fr;gap:10px}
+#coolerEditor #suggestions section,#pickList>div{display:flex;flex-wrap:wrap;gap:5px;width:100%;margin:0;padding:0;border:0;box-shadow:none;background:none}
+#coolerEditor #suggestions b,#pickList b{width:100%;font-size:14px;color:#073a31}
+#coolerEditor #suggestions button{min-height:36px;padding:7px 10px}
+#coolerEditor #addFood{display:block;width:100%;background:#f6fbf9;border:1.5px dashed #609985;text-decoration:none;margin:14px 0;padding:13px;font-size:15px}
+#coolerEditor #addFood:hover,#coolerEditor #addFood:focus-visible{background:#dff5e7}
+#coolerEditor #supplies label{display:flex;gap:8px;align-items:center;grid-column:1/-1;margin:0;font-size:13px}
+#coolerEditor #supplies input[type=checkbox]{width:18px;height:18px;accent-color:#006348}
+#coolerEditor #supplies:not(:empty)::before{content:"Article  ·  Nombre de joueurs";font-weight:750;font-size:14px}
+#coolerEditor #supplies input[readonly]{background:#f4f7f6}
+#coolerEditor #transfer summary::after{content:none}

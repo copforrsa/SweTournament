@@ -13,9 +13,9 @@ async function openCooler(id,client,verify=false){
  <details id="coolerTest" hidden><summary>Carte de test Stripe · Aucun débit</summary>
  Visa <b>4242 4242 4242 4242</b><br>Expiration <b>12/34</b> · CVC <b>123</b></details>
  <h3>Qui apporte quoi ?</h3>
- <p>Ajoute des boissons ou de quoi grignoter. Indique le nombre de joueurs à prévoir par article.</p>
- <div id="suggestions"></div><div id="supplies"></div>
- <button type="button" id="addFood">＋ Autre article</button>
+ <p>Choisis les articles, puis indique combien de joueurs doivent apporter chacun d’eux.</p>
+ <div id="suggestions"></div>
+ <button type="button" id="addFood">＋ Ajouter un autre article</button><div id="supplies"></div>
  <details id="transfer"><summary>Proposer un virement · facultatif</summary>
  <label>Montant par joueur (€)<input name="amount" type="number" step="0.01" min="0" max="9999.99" inputmode="decimal" placeholder="Ex. 3,00"></label>
  <label>Lien de la glacière<input name="cooler" type="url" maxlength="2048" placeholder="https://…"></label>
@@ -55,17 +55,30 @@ async function openCooler(id,client,verify=false){
    row.innerHTML='<input aria-label="Article" placeholder="Ex. 1 paquet de chips" required maxlength="60"><input aria-label="Nombre de joueurs" type="number" min="1" max="99" required><button type="button" aria-label="Retirer cet article">×</button>';
    const [label,num,remove]=row.children;
    label.value=name;num.value=qty;num.min=taken||1;
-   label.readOnly=remove.disabled=!!taken;
+   remove.disabled=!!taken;label.readOnly=!!taken||!!d.alcohol?.includes(name)||['Bières','Rhum'].includes(name);
    remove.onclick=()=>row.remove();rows.append(row);
-   if(!name)label.focus();
+   if(!name){
+    label.focus();row.scrollIntoView({block:'center'});
+    if(d.adult){
+     const flag=document.createElement('label');flag.innerHTML='<input type="checkbox"> Boisson alcoolisée · +18 ans';
+     row.append(flag);label.maxLength=51;
+    }
+   }
   }
   for(const [k,v] of Object.entries(d.items||{}))add(k,v,d.taken?.[k]);
-  for(const item of ['Eau','Jus','Glaçons','Chips','Fruits']){
-   const b=document.createElement('button');b.type='button';b.textContent='+ '+item;
-   b.onclick=()=>{
-    const row=[...rows.children].find(r=>r.firstChild.value===item);
-    if(row)row.children[1].stepUp();else add(item);
-   };byId('suggestions').append(b);
+  byId('addFood').onclick=()=>add();
+  const categories=[['Softs',['Eau','Jus','Sodas']],['À grignoter',['Chips','Fruits','Citron']],['Matériel',['Glaçons','Sacs poubelle']]];
+  if(d.adult)categories.push(['Alcool · +18 ans',['Bières','Rhum']]);
+  for(const [title,options] of categories){
+   const section=document.createElement('section'),heading=document.createElement('b');
+   heading.textContent=title;section.append(heading);byId('suggestions').append(section);
+   for(const item of options){
+    const b=document.createElement('button');b.type='button';b.textContent='+ '+item;
+    b.onclick=()=>{
+     const row=[...rows.children].find(r=>r.firstChild.value===item);
+     if(row)row.children[1].stepUp();else add(item);
+    };section.append(b);
+   }
   }
   if(d.active){
    const list=byId('coolerList');
@@ -87,7 +100,8 @@ async function openCooler(id,client,verify=false){
     const settings={cents:fields.amount.value===''?null:Math.round(fields.amount.valueAsNumber*100),items:Object.create(null),cooler:fields.cooler.value.trim()};
     if(settings.cooler&&!settings.cents){transfer.open=true;throw Error('Indique le montant du virement.');}
     for(const row of rows.children){
-     const key=row.firstChild.value.trim();
+     const value=row.firstChild.value.trim();
+     const key=value&&row.querySelector('input:checked')?'Alcool · '+value:value;
      if(!key||key==='@pay'||Object.hasOwn(settings.items,key))throw Error('Donne un nom différent à chaque article.');
      settings.items[key]=row.children[1].valueAsNumber;
     }

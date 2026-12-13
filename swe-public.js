@@ -103,12 +103,19 @@ async function refresh(){
     return pick?'Choix enregistré.':'Participation retirée.';
    });
   }
+  const categories=new Map();
   for(const [name,n] of items){
+   const category=cooler.alcohol?.includes(name)?'Alcool · +18 ans':['Eau','Jus','Sodas'].includes(name)?'Softs':['Chips','Fruits','Citron'].includes(name)?'À grignoter':['Glaçons','Sacs poubelle'].includes(name)?'Matériel':'Autres articles';
+   if(!categories.has(category)){
+    const section=document.createElement('div'),heading=document.createElement('b');
+    heading.textContent=category;section.append(heading);categories.set(category,section);
+   }
    const left=n-(cooler.taken?.[name]||0),b=document.createElement('button');
    b.type='button';b.textContent=name+' · '+(mine===name?'✓ Mon choix':left?left+' restant'+(left>1?'s':''):'Complet');
    b.disabled=!registered||left<=0||mine===name;
-   choose(b,name);group.append(b);
+   choose(b,name);categories.get(category).append(b);
   }
+  for(const title of ['Softs','À grignoter','Matériel','Autres articles','Alcool · +18 ans'])if(categories.has(title))group.append(categories.get(title));
   if(registered&&cooler.url)try{
    const u=new URL(cooler.url);
    if(u.protocol==='https:'&&!u.username&&!u.password){
