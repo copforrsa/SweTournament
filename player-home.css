@@ -553,3 +553,20 @@ html[data-swe-theme=dark] #view-myplayer .swe-unified-fields :is(input,select),h
 html[data-swe-theme=dark] #workspaceSetup :is(#swe4337Recap,#swe4337DebitDate){background:#16263b!important;color:#e8f0fa!important;border-color:#40536a!important}
 html[data-swe-theme=dark] #workspaceSetup #swe4337Recap strong,html[data-swe-theme=dark] #workspaceSetup #swe4337Edit{color:#8ce5b5!important}
 html[data-swe-theme=dark] #workspaceSetup #swe4337Secure{color:#bdcde0!important}
+/* Explorer — hiérarchie et actions des rencontres */
+#view-myplayer #sweIndependentDiscoveryRows article.swe-player-public-row{
+ display:flex;flex-direction:column;align-items:stretch;container-type:inline-size;gap:8px;
+}
+#view-myplayer #sweIndependentDiscoveryRows article>strong{font-size:clamp(22px,2vw,28px);font-weight:850;line-height:1.2;letter-spacing:-.03em}
+#view-myplayer #sweIndependentDiscoveryRows article>p{font-size:16px;line-height:1.45;font-weight:700;margin:0}
+#view-myplayer #sweIndependentDiscoveryRows article>p:empty{display:none}
+#view-myplayer #sweIndependentDiscoveryRows article>button{margin-top:auto;min-height:46px;font-weight:800}
+#sweIndependentDiscoveryRows .matchActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:auto;padding-top:12px;border-top:1px solid #81998e42}
+#view-myplayer #sweIndependentDiscoveryRows .matchActions :is(a,span){display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:46px;padding:10px 16px;border-radius:12px;box-sizing:border-box;font-size:15px;line-height:1.25;font-weight:800;white-space:normal;margin:0}
+#view-myplayer #sweIndependentDiscoveryRows .matchActions [hidden]{display:none}
+#view-myplayer #sweIndependentDiscoveryRows .matchActions a{margin-left:auto;background:#006348;color:white}
+#view-myplayer #sweIndependentDiscoveryRows .matchActions a:hover{background:#004e39}
+#view-myplayer #sweIndependentDiscoveryRows .matchActions span{background:#def5e9;color:#005638;font-size:14px}
+@container(max-width:370px){
+ #view-myplayer #sweIndependentDiscoveryRows .matchActions :is(a,span){width:100%}
+}

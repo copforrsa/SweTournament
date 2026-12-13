@@ -896,7 +896,7 @@ let discoveryLoading=false,discoveryLoadedAt=0;
 function simpleDiscoveryCard(x,owned=false){
  const el=document.createElement('article');el.className='swe-player-public-row';el.dataset.game='simple-'+x.id;el.dataset.kind=category(Number(x.max_players)/2);
  const remaining=Math.max(0,Number(x.remaining??(Number(x.max_players)-Number(x.confirmed||0))));
- el.innerHTML='<strong>'+esc(x.title||'SWÉ')+'</strong><p>'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</p><p>'+esc(remaining)+' place(s) sur '+esc(x.max_players)+'</p><span class="swe-player-pill" data-own-discovery hidden>Ton SWÉ · Organisateur</span><a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">Voir le match →</a>';
+ el.innerHTML='<strong>'+esc(x.title||'SWÉ')+'</strong><p>'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</p><p>'+esc(remaining)+(remaining===1?' place disponible sur ':' places disponibles sur ')+esc(x.max_players)+'</p><div class="matchActions"><span class="swe-player-pill" data-own-discovery hidden>Ton SWÉ · Organisateur</span><a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">Voir le match →</a></div>';
  if(owned)el.querySelector('[data-own-discovery]').hidden=false;
  return el;
 }
