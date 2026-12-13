@@ -1,0 +1,32 @@
+#managerNav,html.mnReady body #main nav.tabs,html.mnReady:not(.mnOpen) #main>header.top,html.mnReady:not(.mnOpen) body #sweSpaceBar,#managerNav [hidden],#managerNav div:empty{display:none!important}
+html.mnReady body{background:#f3f6f4!important;color:#081d21}
+html.mnReady body .app{max-width:1260px!important;margin:auto!important;padding:14px clamp(10px,2vw,24px) 48px!important;width:100%!important;box-sizing:border-box}
+html.mnReady #managerNav{display:block!important;position:relative;margin:0 0 16px;font-family:system-ui,sans-serif}
+#managerNav>div,#mnMain{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#managerNav .mnTop,#managerNav #mnAccount,#managerNav #mnChoice{background:white;border-radius:17px;padding:12px 16px;box-shadow:0 5px 22px #052d2010}
+#managerNav strong{color:#006143;font-size:26px;font-style:italic;letter-spacing:-1px;font-weight:950;margin-right:auto}
+#managerNav small{color:#0a2022;font-size:15px;letter-spacing:-.4px}
+#managerNav button{background:transparent!important;color:#10352e!important;font:750 14px system-ui!important;min-height:44px;width:auto!important;box-shadow:none!important;border:none!important;border-radius:11px;padding:9px 13px!important;margin:0}
+#managerNav button:hover,#managerNav #mnProfile,#managerNav #mnSub button{background:#e2f2eb!important}
+#managerNav #mnSub{margin-top:12px}
+#managerNav #mnSub button[aria-current],#managerNav button[aria-current]{background:#006044!important;color:white!important}
+#managerNav #mnSub button.mnCreate{margin-left:auto;background:#ffcf19!important;color:#081e1e!important}
+#managerNav #mnAccount{justify-content:flex-end}
+#managerNav #mnChoice{margin-top:10px}
+html.mnReady #view-home #homeNextTournamentCard{background:linear-gradient(95deg,#031e1efc,#03261cc4 43%,#062c201a),url('/assets/simple/field-0.webp') center 43%/cover!important;color:white!important;padding:clamp(20px,4vw,48px);border:0;border-radius:20px}
+html.mnReady #homeNextTournamentCard :is(.sectiontitle,.muted,.swe-next-tour-name){color:white!important}
+html.mnReady #homeNextTournamentCard .swe-next-tour-name{font:900 clamp(28px,4vw,48px)/1.12 system-ui;letter-spacing:-1px}
+html.mnReady #homeNextTournamentCard .swe-home-kicker{color:#ffda35}
+html.mnReady #homeNextTournamentCard button[data-go]{background:white!important;color:#052f28!important;border:none!important;font-weight:800}
+html.mnReady #homeNextTournamentCard button[data-go=tournaments]{background:#ffcf19!important}
+html.mnReady #view-home .swe-home-shortcuts-card [data-go]{background:#e4f5ee!important;color:#004e39!important;border:none!important}
+@media(max-width:930px){
+ #managerNav #mnMain{order:5;width:100%;justify-content:space-between}
+ #managerNav .mnTop{padding:9px;gap:2px}
+ #managerNav button{font-size:13px!important;padding:8px!important}
+ #managerNav small{display:none}
+ #managerNav #mnMain{gap:0}
+ #managerNav #mnMain button{flex:1;padding:6px 3px!important}
+ #managerNav #mnSub{gap:3px}
+ #managerNav #mnSub button{flex:auto}
+}

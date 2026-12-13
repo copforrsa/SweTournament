@@ -1,0 +1,94 @@
+(()=>{
+'use strict';
+const by=id=>document.getElementById(id),root=document.documentElement;
+const tab=v=>document.querySelector('.tabs .tab[data-view="'+v+'"]');
+const nav=document.createElement('div');
+nav.id='managerNav';
+nav.innerHTML='<div class="mnTop"><strong>SWÉ <small>Gestionnaire</small></strong><div id="mnMain"></div><button id="mnAlerts" aria-label="Notifications">Notifications</button><button id="mnProfile" aria-expanded="false" aria-controls="mnAccount">Profil ▾</button></div><div id="mnAccount" hidden></div><div id="mnSub"></div><div id="mnChoice" hidden></div>';
+const main=by('main');
+main.prepend(nav);
+const labels={'simple-swe':'Créer un SWÉ',home:'Accueil',players:'Joueurs / Notes',ranking:'Classement',tournaments:'Tournois',league:'Ligue',teams:'Équipes',matches:'Matchs',cooler:'Glacière',permissions:'Autorisations',coorganizers:'Co-gestionnaires'};
+const allowed=v=>{
+ const el=tab(v);
+ return el&&el.getAttribute('aria-disabled')!=='true'&&!el.classList.contains('swe-mobile-right-denied')&&!el.disabled&&!el.hidden&&!el.classList.contains('hidden')&&!el.classList.contains('disabled-tab')&&el.style.display!=='none'&&(!['permissions','coorganizers'].includes(v)||S.workspace.role==='admin');
+};
+function menu(open){
+ by('mnAccount').hidden=!open;
+ by('mnProfile').setAttribute('aria-expanded',String(open));
+ root.classList.toggle('mnOpen',open);
+}
+function button(parent,label,click,selected=false){
+ const el=document.createElement('button');el.type='button';el.textContent=label;el.onclick=click;
+ if(selected)el.setAttribute('aria-current','page');
+ parent.append(el);return el;
+}
+function go(v){
+ menu(false);by('mnChoice').hidden=true;
+ if(allowed(v))tab(v).click();
+}
+function competition(v,league){
+ const candidates=S.tournaments.filter(t=>(t.format==='league')===league&&(v!=='matches'||t.status!=='finished'));
+ if(candidates.some(t=>t.id===S.activeTour))return go(v);
+ const area=by('mnChoice');area.hidden=false;area.replaceChildren();
+ const label=document.createElement('b');
+ label.textContent=candidates.length?(league?'Choisis un SWÉ de ligue':'Choisis un tournoi'):'Aucune compétition disponible pour cet onglet.';
+ area.append(label);
+ for(const t of candidates){
+  button(area,[t.name,t.tournament_date].filter(Boolean).join(' · '),async()=>{
+   if(!allowed(v)||area.inert)return;
+   const previous=S.activeTour;
+   area.inert=true;
+   try{
+    S.activeTour=t.id;
+    await loadTournament();
+    if(S.activeTour===t.id){renderAll();go(v)}
+   }catch(e){if(S.activeTour===t.id)S.activeTour=previous;toast('Impossible de charger la compétition.')}
+   finally{area.inert=false}
+  });
+ }
+ button(area,'Fermer',()=>area.hidden=true);
+}
+let key='';
+function update(){
+ const s=typeof S==='undefined'?null:S;
+ const active=!!(s?.session&&s.spacesReady&&!s.publicMode&&!s.isSuperAdmin&&document.body.classList.contains('swe-management-space')&&['admin','coorganizer'].includes(s.workspace?.role)&&!main.classList.contains('hidden'));
+ root.classList.toggle('mnReady',active);
+ if(!active){key='';menu(false);if(s?.spacesReady||s?.publicMode||s?.isSuperAdmin)root.classList.remove('mnLoad');return}
+ const v=document.querySelector('.view.active')?.id.slice(5)||s.lastView;
+ const league=s.tournaments?.find(t=>t.id===s.activeTour)?.format==='league';
+ const section=['teams','matches'].includes(v)?(league?'league':'tournaments'):v==='ranking'?'players':v==='cooler'?'tournaments':v;
+ const badge=id=>by(id)?.classList.contains('hidden')?'':by(id)?.textContent.trim()||'';
+ const unread=badge('sweNotificationsUnreadBadge'),accepted=badge('coorgAcceptedBadge');
+ const signature=JSON.stringify([s.workspace.id,v,league,s.activeTour,unread,accepted,Object.keys(labels).filter(allowed),allowed('notifications'),by('newTournamentToggle')?.className]);
+ if(key!==signature){
+  key=signature;
+  by('mnChoice').hidden=true;
+  const top=by('mnMain'),sub=by('mnSub'),account=by('mnAccount');
+  top.replaceChildren();sub.replaceChildren();account.replaceChildren();
+  for(const name of ['home','tournaments','league','players']){
+   const target=name==='players'&&!allowed(name)?'ranking':name;
+   if(allowed(target))button(top,name==='players'?'Joueurs':labels[name],()=>go(target),name===section);
+  }
+  const options=section==='players'?['players','ranking']:section==='league'?['league','teams','matches','cooler']:section==='tournaments'?['tournaments','teams','matches','cooler']:[];
+  for(const name of options)if(allowed(name))button(sub,labels[name],()=>['teams','matches'].includes(name)?competition(name,section==='league'):go(name),name===v);
+  for(const name of ['coorganizers','permissions'])if(allowed(name))button(account,labels[name]+(name==='coorganizers'&&accepted?' · '+accepted:''),()=>go(name),name===v);
+  if(allowed('simple-swe')&&s.workspace.role==='admin')button(account,'Créer un SWÉ',()=>go('simple-swe'));
+  button(account,'Mon profil joueur',()=>{menu(false);window.SWE_SPACES.switchSpace('player')});
+  by('mnAlerts').hidden=!allowed('notifications');
+  by('mnAlerts').textContent='Notifications'+(unread?' · '+unread:'');
+  if(v==='home'&&allowed('tournaments')&&!by('newTournamentToggle')?.classList.contains('hidden'))button(sub,'＋ Créer un tournoi',()=>{go('tournaments');by('newTournamentToggle')?.click()}).className='mnCreate';
+ }
+ root.classList.remove('mnLoad');
+}
+by('mnProfile').onclick=()=>menu(by('mnAccount').hidden);
+by('mnAlerts').onclick=()=>go('notifications');
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){menu(false);by('mnChoice').hidden=true}});
+document.addEventListener('click',e=>{if(!e.target.closest('#managerNav,#main>header,#sweSpaceBar'))menu(false)});
+const watch=new MutationObserver(update);
+for(const el of [document.body,main,...document.querySelectorAll('.view,.tabs .tab,#newTournamentToggle')])watch.observe(el,{attributes:true,attributeFilter:['class','style','disabled']});
+if(document.querySelector('nav.tabs'))watch.observe(document.querySelector('nav.tabs'),{childList:true});
+for(const id of ['sweNotificationsUnreadBadge','coorgAcceptedBadge'])if(by(id))watch.observe(by(id),{childList:true,subtree:true,attributes:true,characterData:true});
+for(const type of ['swe:page-view','swe:rendered','DOMContentLoaded'])document.addEventListener(type,update);
+document.addEventListener('change',e=>{if(['matchCompetitionSelect','teamCompetitionSelect'].includes(e.target.id))queueMicrotask(update)});
+update();
+})();

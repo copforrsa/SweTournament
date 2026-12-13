@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="fr">
 <head>
+<style>html.mnLoad body .app{visibility:hidden!important}html.mnLoad body::before{content:"SWÉ";display:grid;place-items:center;position:fixed;inset:0;background:#f3f6f4;color:#006044;font:italic 950 36px system-ui;z-index:2147483646}</style>
 <script>
 (function(){try{
  var q=new URLSearchParams(location.search),special=['public','tournament','s','pay','paydesk','paydesk_session','invite','signup','reset','recovery','coolerReturn','joinSwe','payment_desk','desk','test_tournament','coorg_session_id'].some(function(k){return q.has(k)})||location.hash.indexOf('access_token')>=0||location.hash.indexOf('type=recovery')>=0;
- if(!special&&!sessionStorage.getItem('swe_auth_app_return_v53')){location.replace('/connexion.html'+location.search+location.hash)}
+ if(!special&&localStorage.getItem('sb-fbppesfxkvledwjemwsn-auth-token')){document.documentElement.classList.add('mnLoad');setTimeout(()=>document.documentElement.classList.remove('mnLoad'),8000)}
+ if(!special&&!document.documentElement.classList.contains('mnLoad')&&!sessionStorage.getItem('swe_auth_app_return_v53')){location.replace('/connexion.html'+location.search+location.hash)}
 }catch(e){}})();
 </script>
   <script src="/auth-first-paint-v5210.js?v=5211"></script>
@@ -52,7 +54,7 @@
 div:has(> :is(#sweFinalTotal,#sweRevolutTotal)){flex-direction:column;align-items:center;gap:4px;text-align:center;background:#edf6f1;color:#173d35;padding:14px;border-radius:12px}
 #sweFinalTotal,#sweRevolutTotal{font-size:clamp(36px,10vw,44px)!important;font-weight:850;line-height:1.15;color:#126447;text-align:center}
 </style>
-<link rel="stylesheet" href="/cooler.css?v=21"><script defer src="/cooler.js?v=21"></script></head>
+<link rel="stylesheet" href="/cooler.css?v=21"><script defer src="/cooler.js?v=21"></script><link rel="stylesheet" href="/manager-nav.css?v=23"><script defer src="/manager-nav.js?v=23"></script></head>
 <body>
 <div id="toast" class="toast"></div>
 <div id="consentGate" class="consent-gate hidden" role="dialog" aria-modal="true" aria-labelledby="consentGateTitle">
