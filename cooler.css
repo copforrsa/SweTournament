@@ -28,3 +28,15 @@
 #coolerEditor [hidden],#coolerNotice:empty{display:none!important}
 #coolerEditor .coolerPrimary{min-height:50px}
 #coolerEditor #coolerTest summary::after{content:none}
+#coolerEditor #suggestions,#pickList{display:flex;gap:6px;flex-wrap:wrap}
+#coolerEditor #suggestions button,#coolerEditor #addFood,#coolerEditor #supplies button{font:700 14px system-ui;color:#006348;background:#e6f5ee;border:0;border-radius:12px;padding:10px;cursor:pointer;margin:0}
+#coolerEditor #supplies>div{display:grid;grid-template-columns:minmax(0,1fr) 64px 40px;gap:6px;margin:9px 0;align-items:center}
+#coolerEditor #supplies input{margin:0}
+#coolerEditor #addFood{background:white;text-decoration:underline}
+#coolerEditor #transfer{border:1px solid #d5e5dd;border-radius:12px;padding:12px;font-size:14px;margin:10px 0}
+#coolerEditor .coolerPrimary{position:sticky;bottom:6px;box-shadow:0 6px 0 6px white}
+#coolerEditor #coolerList:not(:empty){font-weight:750;padding:10px;background:#effaf4;border-radius:12px}
+#pickList button,#coolerInvite #coolerPay{width:100%;margin:2px 0;overflow-wrap:anywhere}
+#pickList button:disabled,#coolerEditor #supplies button:disabled{opacity:.6}
+#coolerInvite #coolerJoin{background:white!important;color:#085841!important}
+#coolerEditor #suggestions button{width:auto;flex:0 0 auto;min-height:40px}#coolerEditor #supplies button{width:40px}

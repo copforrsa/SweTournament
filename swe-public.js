@@ -89,24 +89,46 @@ async function refresh(){
  const cooler=data.cooler;
  $('coolerInvite').hidden=!cooler;
  if(cooler){
-  $('coolerAmount').textContent=cooler.cents>0?(cooler.cents/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+' par personne':'Participation libre';
-  $('coolerHint').textContent=!registered?'Inscris-toi au match pour confirmer ta présence à la 3ᵉ mitan.':cooler.joined?'Ta participation est confirmée.':'Tu restes après le match ?';
-  const btn=$('coolerJoin');btn.hidden=!registered;
-  btn.textContent=cooler.joined?'Retirer ma participation':'Je participe à la 3ᵉ mitan';
-  btn.onclick=()=>action(btn,async()=>{
-   const r=await client.rpc('swe_cooler_join',{p_id:id,p_join:!cooler.joined,p_token:token});
-   if(r.error)throw r.error;
-   return r.data?'Participation à la glacière confirmée.':'Participation retirée.';
-  });
+  const items=Object.entries(cooler.items||{}),mine=cooler.mine;
+  const price=cooler.cents>0?(cooler.cents/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}):'';
+  $('coolerAmount').textContent=items.length?'Qu’est-ce que tu apportes ?':price||'Participation libre';
+  $('coolerHint').textContent=!registered?'Inscris-toi pour choisir ta participation.':mine==='@pay'?'Virement choisi · Termine le paiement via le lien ci-dessous.':mine?'Tu apportes ∙ '+mine:cooler.joined?'Présence confirmée.':'Choisis ce que tu apportes pour la 3ᵉ mitan.';
+  const group=$('pickList');group.replaceChildren();
   const a=$('coolerPay');a.hidden=true;a.removeAttribute('href');
-  $('coolerPayment').textContent=cooler.cents>0?'Glacière · Règlement sur place.':'';
-  if(cooler.url)try{
+  $('coolerPayment').textContent=!cooler.url&&price?'Sur place · '+price:'';
+  function choose(button,pick){
+   button.onclick=()=>action(button,async()=>{
+    const r=await client.rpc('swe_cooler_choose',{p_id:id,p_token:token,p_pick:pick});
+    if(r.error){await refresh();throw r.error}
+    return pick?'Choix enregistré.':'Participation retirée.';
+   });
+  }
+  for(const [name,n] of items){
+   const left=n-(cooler.taken?.[name]||0),b=document.createElement('button');
+   b.type='button';b.textContent=name+' · '+(mine===name?'✓ Mon choix':left?left+' restant'+(left>1?'s':''):'Complet');
+   b.disabled=!registered||left<=0||mine===name;
+   choose(b,name);group.append(b);
+  }
+  if(registered&&cooler.url)try{
    const u=new URL(cooler.url);
    if(u.protocol==='https:'&&!u.username&&!u.password){
-    a.href=u.href;a.hidden=false;a.textContent='Payer la glacière ↗';
-    $('coolerPayment').textContent='Paiement externe · '+u.hostname+' · Confirme aussi ta participation ci-dessus.';
+    if(mine==='@pay'){
+     a.href=u.href;a.hidden=false;a.textContent='Faire le virement · '+price+' ↗';
+     $('coolerPayment').textContent='Paiement externe · '+u.hostname+' · À vérifier par l’organisateur.';
+    }else{
+     const b=document.createElement('button');b.type='button';b.textContent='Je choisis le virement · '+price;
+     choose(b,'@pay');group.append(b);
+    }
    }
   }catch(_){}
+  const btn=$('coolerJoin');btn.hidden=!registered||(!cooler.joined&&!!(items.length||cooler.url));
+  btn.textContent=cooler.joined?'Retirer ma participation':'Je participe à la 3ᵉ mitan';
+  if(cooler.joined)choose(btn,null);
+  else btn.onclick=()=>action(btn,async()=>{
+   const r=await client.rpc('swe_cooler_join',{p_id:id,p_join:true,p_token:token});
+   if(r.error)throw r.error;
+   return 'Participation confirmée.';
+  });
  }
  $('players').replaceChildren();
  for(const name of data.players||[]){
@@ -128,11 +150,12 @@ async function refresh(){
 }
 async function action(button,operation){
  if(!event?.available||button.disabled)return;
+ const fromCooler=!!button.closest('#coolerInvite');
  button.disabled=true;
  try{
   const result=await operation();
   try{await refresh()}catch(_){$('join').classList.add('hidden');message(result+' Recharge la page pour actualiser la liste.');return}
-  message(result);$('feedback').scrollIntoView({block:'nearest'});
+  if(fromCooler){$('coolerInvite').scrollIntoView({block:'nearest'});return}message(result);$('feedback').scrollIntoView({block:'nearest'});
  }catch(err){message(err.message||'Action impossible, réessaie.',true);$('feedback').scrollIntoView({block:'nearest'})}
  finally{button.disabled=false}
 }

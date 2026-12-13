@@ -12,12 +12,14 @@ async function openCooler(id,client,verify=false){
  <p id="coolerOffer"></p>
  <details id="coolerTest" hidden><summary>Carte de test Stripe · Aucun débit</summary>
  Visa <b>4242 4242 4242 4242</b><br>Expiration <b>12/34</b> · CVC <b>123</b></details>
- <h3>La glacière</h3>
+ <h3>Qui apporte quoi ?</h3>
+ <p>Ajoute des boissons ou de quoi grignoter. Indique le nombre de joueurs à prévoir par article.</p>
+ <div id="suggestions"></div><div id="supplies"></div>
+ <button type="button" id="addFood">＋ Autre article</button>
+ <details id="transfer"><summary>Proposer un virement · facultatif</summary>
  <label>Montant par joueur (€)<input name="amount" type="number" step="0.01" min="0" max="9999.99" inputmode="decimal" placeholder="Ex. 3,00"></label>
- <label>Lien de la glacière · facultatif<input name="cooler" type="url" maxlength="2048" placeholder="https://…"></label>
- <p>Utilise un lien Revolut, Wero ou autre du même montant.</p>
- <label>Lien du match · facultatif<input name="match" type="url" maxlength="2048" placeholder="https://…"></label>
- <p>Un lien distinct par règlement. Sans lien, règlement sur place et aucun bouton de paiement.<span id="externalWarning" hidden> Les liens externes peuvent débiter réellement.</span></p>
+ <label>Lien de la glacière<input name="cooler" type="url" maxlength="2048" placeholder="https://…"></label>
+ <p>Revolut, Wero… Sans lien, aucun bouton de virement.<span id="externalWarning" hidden> Un lien externe peut débiter réellement.</span></p></details>
  <div id="coolerList"></div>
  <button type="submit" class="coolerPrimary"></button></div></form>`;
  document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
@@ -44,9 +46,35 @@ async function openCooler(id,client,verify=false){
   notice.textContent=state.unavailable?'Le paiement de 1,50 € est temporairement indisponible. Aucun débit.':verify&&!d.active?'Paiement en attente de confirmation. Réouvre ce volet dans quelques instants.':'';
   byId('coolerMatch').textContent=d.title;
   byId('coolerOffer').textContent=d.active?(testMode?'✓ Test validé · 3ᵉ mitan activée':'Option activée pour ce match.'):d.included?'Inclus dans ton abonnement.':'1,50 € · À ta charge pour ce SWÉ, sans abonnement.';
-  fields.amount.value=d.cents==null?'':d.cents/100;fields.match.value=d.match||'';fields.cooler.value=d.cooler||'';
-  if(d.active)byId('coolerList').textContent='Participants à la glacière ('+d.names.length+') · '+(d.names.join(', ')||'Aucune confirmation')+'. Les paiements externes sont à vérifier auprès de ton prestataire.';
-  submit.textContent=d.active?'Enregistrer les modifications':d.included?'Activer la 3ᵉ mitan':testMode?'Tester le paiement · 1,50 € →':'Activer et payer 1,50 € →';
+  fields.amount.value=d.cents==null?'':d.cents/100;fields.cooler.value=d.cooler||'';
+  const transfer=byId('transfer'),rows=byId('supplies');
+  transfer.open=!!(d.cooler||d.cents);
+  transfer.addEventListener('invalid',()=>transfer.open=true,true);
+  function add(name='',qty=1,taken=0){
+   const row=document.createElement('div');
+   row.innerHTML='<input aria-label="Article" placeholder="Ex. 1 paquet de chips" required maxlength="60"><input aria-label="Nombre de joueurs" type="number" min="1" max="99" required><button type="button" aria-label="Retirer cet article">×</button>';
+   const [label,num,remove]=row.children;
+   label.value=name;num.value=qty;num.min=taken||1;
+   label.readOnly=remove.disabled=!!taken;
+   remove.onclick=()=>row.remove();rows.append(row);
+   if(!name)label.focus();
+  }
+  for(const [k,v] of Object.entries(d.items||{}))add(k,v,d.taken?.[k]);
+  for(const item of ['Eau','Jus','Glaçons','Chips','Fruits']){
+   const b=document.createElement('button');b.type='button';b.textContent='+ '+item;
+   b.onclick=()=>{
+    const row=[...rows.children].find(r=>r.firstChild.value===item);
+    if(row)row.children[1].stepUp();else add(item);
+   };byId('suggestions').append(b);
+  }
+  if(d.active){
+   const list=byId('coolerList');
+   list.textContent='Participations · '+(d.roster||[]).length;
+   for(const r of d.roster||[]){
+    const line=document.createElement('p');line.textContent=r.player+' · '+(r.item==='@pay'?'Virement à vérifier':r.item||'Présent');list.append(line);
+   }
+  }
+    submit.textContent=d.active?'Enregistrer les modifications':d.included?'Activer la 3ᵉ mitan':testMode?'Tester le paiement · 1,50 € →':'Activer et payer 1,50 € →';
   if(blocked){
    submit.disabled=true;submit.textContent=state.pending?'Paiement en attente':'Paiement indisponible';
    for(const input of form.querySelectorAll('input'))input.disabled=true;
@@ -56,9 +84,13 @@ async function openCooler(id,client,verify=false){
    e.preventDefault();if(busy||blocked)return;
    busy=true;submit.disabled=true;notice.textContent='Enregistrement…';
    try{
-    const settings={cents:fields.amount.value===''?null:Math.round(fields.amount.valueAsNumber*100),match:fields.match.value.trim(),cooler:fields.cooler.value.trim()};
-    if(settings.cooler&&!settings.cents)throw Error('Indique le montant du lien de la glacière.');
-    if(settings.cooler&&settings.cooler===settings.match)throw Error('Les deux liens doivent être différents.');
+    const settings={cents:fields.amount.value===''?null:Math.round(fields.amount.valueAsNumber*100),items:Object.create(null),cooler:fields.cooler.value.trim()};
+    if(settings.cooler&&!settings.cents){transfer.open=true;throw Error('Indique le montant du virement.');}
+    for(const row of rows.children){
+     const key=row.firstChild.value.trim();
+     if(!key||key==='@pay'||Object.hasOwn(settings.items,key))throw Error('Donne un nom différent à chaque article.');
+     settings.items[key]=row.children[1].valueAsNumber;
+    }
     const saved=await client.rpc('swe_cooler_manage',{p_id:id,p_settings:settings});
     if(saved.error)throw saved.error;
     if(!saved.data.active){
@@ -66,6 +98,7 @@ async function openCooler(id,client,verify=false){
      if(result.url&&new URL(result.url).origin==='https://checkout.stripe.com'){location.assign(result.url);return}
      if(!result.active)throw Error('Confirmation en attente. Réouvre le volet dans Mes SWÉ.');
     }
+    notice.scrollIntoView({block:'nearest'});
     notice.textContent='3ᵉ mitan activée · Invitation mise à jour.';
     submit.textContent='Enregistrer les modifications';
     if(dialog.open)byId('coolerOffer').textContent='Option activée pour ce match.';
