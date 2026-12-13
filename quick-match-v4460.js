@@ -49,13 +49,22 @@ function finishControl(m,can,busy){
 function roster(m,tid,history=false){
   const assignments=(S.matchAssignments||[]).filter(a=>eq(a.match_id,m.id));
   const official=(S.teamPlayers||[]).filter(a=>eq(a.team_id,tid)).map(a=>a.player_id);
+  const replacements=Array.isArray(m.substitutions)?m.substitutions:[];
+  // The calendar baseline is not authoritative after a deliberate replacement.
+  const projected=official.slice();
+  for(const r of replacements)if(!r.cancelled_at&&eq(r.team_id,tid)){
+    const slot=projected.findIndex(id=>eq(id,r.out_id));
+    if(slot>=0)projected.splice(slot,1,r.in_id);
+    else if(!projected.some(id=>eq(id,r.in_id)))projected.push(r.in_id);
+  }
   const scheduledQualification=m.competition_type==='championship_qualification'&&m.format_stage==='qualification'&&m.status==='scheduled';
   const assignmentsMatchOfficial=scheduledQualification&&[m.home_team_id,m.away_team_id].every(sideId=>sameRoster(
     assignments.filter(a=>eq(a.team_id,sideId)).map(a=>a.player_id),
     (S.teamPlayers||[]).filter(a=>eq(a.team_id,sideId)).map(a=>a.player_id)
   ));
   // Do not let stale pre-calendar assignments hide a side of an upcoming qualification match.
-  let ids=scheduledQualification&&!assignmentsMatchOfficial?official:(assignments.length?assignments.filter(a=>eq(a.team_id,tid)).map(a=>a.player_id):official);
+  const assigned=assignments.filter(a=>eq(a.team_id,tid)).map(a=>a.player_id);
+  let ids=scheduledQualification&&replacements.length?(sameRoster(assigned,projected)?assigned:projected):scheduledQualification&&!assignmentsMatchOfficial?official:(assignments.length?assigned:projected);
   if(history){ids.push(...(S.teamPlayers||[]).filter(a=>eq(a.team_id,tid)).map(a=>a.player_id));for(const r of m.substitutions||[])if(eq(r.team_id,tid))ids.push(r.in_id,r.out_id)}
   return [...new Set(ids)].filter(id=>player(id));
 }
@@ -90,11 +99,20 @@ async function action(m,type,payload,success){
   }catch(e){toast(e.message||'Enregistrement impossible. Ta saisie est conservée.')}
   finally{pending.delete(String(m.id));redraw()}
 }
-function summary(m,root){
-  for(const r of m.substitutions||[]){
+function summary(m,root,can,busy){
+  const replacements=m.substitutions||[];
+  replacements.forEach((r,index)=>{
     const g=rows(m),goals=g.filter(x=>eq(x.scorer_player_id,r.in_id)).length,assists=g.filter(x=>eq(x.assister_player_id,r.in_id)).length;
-    root.append(node('p','🔁 '+name(r.in_id)+' remplace '+name(r.out_id)+' · '+teamName(r.team_id)+' · '+goals+' but(s), '+assists+' passe(s)','swe4460-sub'));
-  }
+    const line=node('div',undefined,'swe4460-sub');
+    line.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0';
+    line.append(node('span',(r.cancelled_at?'↩ Remplacement annulé : ':'🔁 ')+name(r.in_id)+' remplace '+name(r.out_id)+' · '+teamName(r.team_id)+' · '+goals+' but(s), '+assists+' passe(s)'));
+    const dependent=replacements.slice(index+1).some(next=>!next.cancelled_at&&[next.in_id,next.out_id].some(id=>eq(id,r.in_id)||eq(id,r.out_id)));
+    if(can&&!r.cancelled_at&&!dependent){
+      const cancel=button('Annuler le remplacement',()=>{if(confirm('Réintégrer '+name(r.out_id)+' et retirer '+name(r.in_id)+' de ce match ? Les buts, passes et scores enregistrés seront conservés.'))return action(m,'cancel_substitution',{index,out_id:r.out_id,in_id:r.in_id})},busy);
+      cancel.className='ghost smallbtn';line.append(cancel);
+    }else if(can&&!r.cancelled_at&&dependent)line.append(node('small','Annuler d’abord le remplacement suivant.'));
+    root.append(line);
+  });
 }
 function render(panel,m){
   panel.replaceChildren();panel.classList.add('swe4460');
@@ -152,7 +170,7 @@ function render(panel,m){
     }
     panel.append(line);
   }
-  summary(m,panel);
+  summary(m,panel,can,busy);
   if(can){
     const d=draft(m,'score',{open:false,home:m.home_score,away:m.away_score});
     const det=node('details');det.open=d.open;det.append(node('summary','Corriger le score'));det.ontoggle=()=>{d.open=det.open};
