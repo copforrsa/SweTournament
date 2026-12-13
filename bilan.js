@@ -2,6 +2,73 @@
 'use strict';
 const el=id=>document.getElementById(id),params=new URLSearchParams(location.search);
 const demo=params.get('demo')==='1',id=params.get('id'),status=el('status'),form=el('form');
+// Local copy for the offline demo, grouped by score from 1 to 5.
+const samples={
+ "spirit": [
+  [
+   "Merci de le signaler. Au prochain SWÉ, un mot sympa après un duel peut changer l’ambiance.",
+   "Ton avis compte. On peut tous commencer par applaudir une belle action, même en face.",
+   "Un geste simple pour le prochain match ? Tendre la main à l’adversaire après un duel."
+  ],
+  [
+   "Un peu plus d’encouragements et chacun pourra prendre plaisir à jouer.",
+   "Au prochain SWÉ, un « bien joué » après une bonne passe peut donner le ton.",
+   "Une idée pour souder le groupe ? Encourager celui qui vient de rater une occasion."
+  ],
+  [
+   "L’esprit d’équipe se construit aussi entre les actions. Un petit mot à un coéquipier, et ça repart !",
+   "Une bonne base pour le prochain SWÉ. Gardons le plaisir de jouer ensemble au centre du match.",
+   "Le petit plus pour la prochaine fois ? Fêter la passe autant que le but !"
+  ],
+  [
+   "Belle ambiance d’après ta note ! Voilà qui donne envie de remettre les crampons.",
+   "De la compétition et du respect, c’est un beau mélange pour un SWÉ.",
+   "Un beau 4 sur 5 pour l’esprit du match. Ça mérite une tournée de checks !"
+  ],
+  [
+   "Le fair-play remporte la coupe aujourd’hui !",
+   "Esprit au top ! C’est pour des matchs comme celui-là qu’on aime se retrouver.",
+   "Note parfaite pour l’ambiance. Les deux équipes peuvent faire le tour d’honneur !"
+  ]
+ ],
+ "level": [
+  [
+   "Le bon terrain pour prendre confiance, une passe après l’autre.",
+   "À ce rythme, chacun peut prendre ses repères et tenter un premier dribble.",
+   "Les automatismes commencent par des gestes simples. Vive les petites passes qui font avancer le jeu !"
+  ],
+  [
+   "Un bon défi pour la prochaine fois ? Réussir un joli une-deux avec un coéquipier.",
+   "De quoi prendre ses marques et oser un peu plus à chaque ballon.",
+   "Quand le jeu se construit, chaque passe réussie donne confiance pour la suivante."
+  ],
+  [
+   "Un niveau intermédiaire, idéal pour tester de nouvelles combinaisons.",
+   "Assez de rythme pour se challenger et de la place pour tenter un beau geste !",
+   "Le prochain défi collectif ? Enchaîner trois passes et une frappe !"
+  ],
+  [
+   "Ça joue fort ! À ce niveau, un bon appel peut faire toute la différence.",
+   "Un beau niveau de jeu. Le genre de match qui pousse à lever la tête avant de recevoir le ballon.",
+   "Du beau football d’après ta note ! Il fallait sûrement avoir les yeux partout."
+  ],
+  [
+   "Du très haut niveau ! Il ne manquait que les caméras pour le résumé du soir.",
+   "Cinq sur cinq pour le jeu. On aurait dû vendre des places en tribune !",
+   "À ce niveau, le prochain SWÉ mérite son propre commentateur !"
+  ]
+ ]
+};
+function remark(topic,score,phrases){
+ const pool=phrases?.[topic]?.length?phrases[topic]:samples[topic][Number(score)-1];
+ const key='swe:remark:'+topic+':'+score;
+ let last;
+ try{last=sessionStorage.getItem(key)}catch{}
+ const choices=pool.filter(x=>x!==last);
+ const text=choices[Math.floor(Math.random()*choices.length)]||pool[0];
+ try{sessionStorage.setItem(key,text)}catch{}
+ return text;
+}
 let client;
 async function review(answers=null){
  const {data,error}=await client.rpc('swe_review_v1',{p_notification:id,p_answers:answers});
@@ -67,8 +134,8 @@ try{
    }
    const injury={no:'Non, tout va bien',skip:'Je préfère ne pas répondre',injured_playable:'Blessé, mais disponible',injured_unavailable:'Blessé et indisponible'};
    const vote=key=>answers[key]?el(key).selectedOptions[0].textContent:'Vote passé';
-   const rows=[['Esprit sur le terrain',answers.spirit+' / 5','note'],
-    ['Niveau de jeu',answers.level+' / 5','note'],
+   const rows=[['Esprit sur le terrain',answers.spirit+' / 5','note','spirit'],
+    ['Niveau de jeu',answers.level+' / 5','note','level'],
     ['Mon homme du match',vote('mvp'),'vote'],
     ['Meilleur gardien de mon équipe',vote('keeper'),'vote'],
     ['Blessure',injury[answers.injury]]];
@@ -77,10 +144,15 @@ try{
     if(answers.days!=='unknown')rows.push(['Reprise prévue',new Date(Date.now()+Number(answers.days)*86400000).toLocaleDateString('fr-FR',{timeZone:'America/Martinique'})]);
    }
    status.textContent='Envoi en cours…';
-   if(!demo&&!(await review(answers))?.done)throw Error('Enregistrement non confirmé. Réessaie.');
-   el('responses').replaceChildren(...rows.map(([label,value,kind])=>{
+   const result=demo?{done:true}:await review(answers);
+   if(!result?.done)throw Error('Enregistrement non confirmé. Réessaie.');
+   el('responses').replaceChildren(...rows.map(([label,value,kind,key])=>{
     const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
-    row.className=kind||'';dt.textContent=label;dd.textContent=value;row.append(dt,dd);return row;
+    row.className=kind||'';dt.textContent=label;dd.textContent=value;
+    if(kind==='note'){
+     const hint=document.createElement('small');hint.textContent=remark(key,answers[key],result.phrases);dt.append(hint);
+    }
+    row.append(dt,dd);return row;
    }));
    status.textContent='';form.hidden=true;
    el('receipt').hidden=false;el('receipt').focus({preventScroll:true});window.scrollTo(0,0);
