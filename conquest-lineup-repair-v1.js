@@ -20,6 +20,8 @@
     if(matches.length!==15||(state.teamPlayers||[]).length===0)return [];
     const repairs=[];
     for(const match of matches){
+      // A match with a replacement history has its own deliberate roster.
+      if(Array.isArray(match.substitutions)&&match.substitutions.length)continue;
       const teamIds=[match.home_team_id,match.away_team_id];
       const wanted=(state.teamPlayers||[]).filter(row=>teamIds.some(teamId=>eq(row.team_id,teamId)));
       if(!wanted.length)continue;
@@ -54,6 +56,12 @@
     syncing=true;
     try{
       for(const {match,wanted} of repairs){
+        const current=(appState()?.matches||[]).find(row=>eq(row.id,match.id));
+        if(!current||current.status!=='scheduled'||current.substitutions?.length)continue;
+        // Recheck the stored match before any legacy calendar repair.
+        const latest=await client.from('matches').select('status,substitutions').eq('id',match.id).maybeSingle();
+        if(latest.error)throw latest.error;
+        if(!latest.data||latest.data.status!=='scheduled'||latest.data.substitutions?.length)continue;
         const removed=await client.from('match_player_assignments').delete().eq('match_id',match.id);
         if(removed.error)throw removed.error;
         const added=await client.from('match_player_assignments').insert(wanted.map(row=>({
