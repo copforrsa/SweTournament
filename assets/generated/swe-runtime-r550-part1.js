@@ -34,7 +34,14 @@ function playersForTeam(teamId,matchId=null){
     assignments.filter(a=>String(a.team_id)===String(sideId)).map(a=>a.player_id),
     (state.teamPlayers||[]).filter(tp=>String(tp.team_id)===String(sideId)).map(tp=>tp.player_id)
   ));
-  const ids=scheduledQualification&&!assignmentsMatchOfficial?official:(assignments.length?assignments:official);
+  const projected=official.slice();
+  for(const r of match?.substitutions||[])if(!r.cancelled_at&&String(r.team_id)===String(teamId)){
+    const slot=projected.findIndex(id=>String(id)===String(r.out_id));
+    if(slot>=0)projected.splice(slot,1,r.in_id);
+    else if(!projected.some(id=>String(id)===String(r.in_id)))projected.push(r.in_id);
+  }
+  const assigned=assignments.filter(a=>String(a.team_id)===String(teamId)).map(a=>a.player_id);
+  const ids=scheduledQualification&&match?.substitutions?.length?projected:scheduledQualification&&!assignmentsMatchOfficial?official:(assignments.length?assigned:projected);
   return ids.map(playerById).filter(Boolean).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
 }
 function canEditScores(){if(context)return !!context.canEditScores();try{return typeof canEditCurrentMatches==='function'?!!canEditCurrentMatches():false}catch(_){return false}}
