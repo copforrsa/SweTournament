@@ -1934,7 +1934,7 @@ async function render(){
  if(error||!data?.exists||s.session?.user?.id!==user)return;
  // Preserve live controls and unsaved changes when background refresh runs.
  if(E('swePlayerPreferencesTab52')?.dataset.uid===user&&E('sweProfileCatalog52')&&E('sweProfileNotifications52')){stamp=Date.now();return;}
- E('swePlayerPreferencesTab52')?.remove();
+ E('swePlayerPreferencesTab52')?.remove();E('slotCard')?.remove();
  stamp=Date.now();
  let section=E('sweProfileIdentity52');if(!section){section=document.createElement('section');section.id='sweProfileIdentity52';section.className='card';view.append(section)}
  section.dataset.playerSections='profile';section.style.setProperty('--player-order','2');
@@ -1943,7 +1943,7 @@ async function render(){
  const title=document.createElement('h2');title.textContent='Mes informations personnelles';section.append(title);
  const row=document.createElement('div');row.className='swe-profile-id-row';
  if(data.avatar_url){const img=document.createElement('img');img.src=data.avatar_url;img.alt='Ma photo de profil';img.width=112;img.height=112;row.append(img)}
- const text=document.createElement('div');for(const [label,val] of [['Prénom',data.first_name],['Nom',data.last_name],['Surnom',data.nickname],['Date de naissance',data.birth_date],['Niveau déclaré',data.skill_level?data.skill_level+'/5':null]]){const p=document.createElement('p');p.textContent=label+' : '+(val||'Non renseigné');text.append(p)}row.append(text);section.append(row);
+ const text=document.createElement('div');for(const [label,val] of [['Prénom',data.first_name],['Nom',data.last_name],['Surnom',data.nickname],['Date de naissance',data.birth_date?.slice(0,10).split('-').reverse().join('/')],['Niveau déclaré',data.skill_level?data.skill_level+'/5':null]]){const p=document.createElement('p');p.textContent=label+' : '+(val||'Non renseigné');text.append(p)}row.append(text);section.append(row);
  const prefs=document.createElement('div');prefs.className='swe-profile-preferences';
  prefs.innerHTML='<div class="swe-pref-heading"><span class="swe-pref-badge">⚙️</span><div><h2>Mes préférences</h2><p>Personnalise ton expérience SWÉ Tournament selon tes envies.</p></div></div><div class="swe-pref-panel"><h3>👤 Visibilité et communications</h3><p>Ton profil est privé par défaut. Choisis les informations que tu souhaites partager.</p><label class="swe-pref-setting"><input id="sweProfileCatalog52" type="checkbox"><span><strong>Rendre mon profil public et visible dans le catalogue</strong><small>Les autres joueurs pourront découvrir ton profil.</small></span></label><label class="swe-pref-setting"><input id="sweProfileNotifications52" type="checkbox"><span><strong>Recevoir les informations sur les SWÉs</strong><small>Actualités et communications de la communauté.</small></span></label></div><div class="swe-pref-panel"><h3>Notifications sur cet appareil</h3><p>Sois prévenu des matchs, équipes et tournois même lorsque ton téléphone est verrouillé.</p><div class="swe-pref-setting"><span class="swe-pref-push-status" id="sweProfilePushStatus52">Vérification des notifications…</span><button type="button" id="sweProfilePushEnable52" class="swe-pref-push-button">Activer les notifications</button></div></div><button type="button" class="primary" id="sweProfilePrefsSave52">Enregistrer mes préférences</button><span id="sweProfilePrefsFeedback52" role="status"></span>';
  section.append(prefs);
@@ -1953,8 +1953,12 @@ async function render(){
  theme.addEventListener('change',e=>{if(e.target.name!=='sweProfileTheme52')return;const mode=e.target.value;try{localStorage.setItem('swe-theme',mode)}catch(_){}if(document.documentElement.dataset.sweTheme!==mode){const toggle=document.getElementById('sweThemeToggle');if(toggle)toggle.click();else document.documentElement.dataset.sweTheme=mode;}});
  const panel=document.createElement('section');
  panel.className='swe-pref-panel slotsPanel';
- panel.innerHTML='<h3>Mes disponibilités</h3><p>Quand peux-tu jouer chaque semaine ? Indique les heures de début qui te conviennent, à l’heure de Martinique. Tes créneaux restent privés.</p><div id="weeklySlots"></div><button type="button" id="addSlot" disabled>+ Ajouter un créneau</button><p id="slotStatus" role="status">Chargement…</p><small>Active « Recevoir les informations sur les SWÉs » pour recevoir les invitations. Tu restes libre de participer. Supprime tous tes créneaux pour arrêter les invitations ciblées.</small>';
- prefs.insertBefore(panel,theme);
+ panel.innerHTML='<h3>Mes disponibilités</h3><p>Choisis tes créneaux chaque semaine, à l’heure de Martinique. Ils restent privés.</p><div id="weeklySlots"></div><button type="button" id="addSlot" disabled>+ Ajouter un créneau</button><p id="slotStatus" role="status">Chargement…</p><small>Les invitations dépendent de tes préférences. Tu restes libre de participer.</small>';
+ panel.id='slotCard';panel.dataset.playerSections='profile preferences';panel.style.setProperty('--player-order','1');
+ panel.classList.toggle('swe-player-filtered',!['profile','preferences'].includes(view.dataset.playerPanel));
+ panel.insertAdjacentHTML('beforeend','<button type="button" id="saveWeekly" disabled>Enregistrer mes disponibilités</button>');
+ view.insertBefore(panel,section);
+ E('saveWeekly').onclick=async()=>{if(!loaded)return;const b=E('saveWeekly');b.disabled=true;try{await saveSlots();status.textContent=E('sweProfileNotifications52').checked?'Disponibilités enregistrées.':'Disponibilités enregistrées. Active les alertes dans Mes préférences pour recevoir les invitations.'}catch(e){status.textContent=e.message}finally{b.disabled=false}};
  const slots=E('weeklySlots'),status=E('slotStatus'),add=E('addSlot');
  let loaded=false,dirty=false;
  function addRow(x){
@@ -1969,11 +1973,11 @@ async function render(){
  async function loadSlots(){
   const {data,error}=await sb.rpc('swe_slots_v1');
   if(error||!Array.isArray(data)){status.textContent='Créneaux indisponibles.';add.disabled=false;add.textContent='Réessayer';add.onclick=()=>{add.disabled=true;loadSlots()};return}
-  status.textContent='';loaded=true;add.disabled=false;add.textContent='+ Ajouter un créneau';
+  status.textContent='';loaded=true;E('saveWeekly').disabled=false;add.disabled=false;add.textContent='+ Ajouter un créneau';
   add.onclick=()=>{dirty=true;addRow({d:7,s:'08:00',e:'12:00'})};data.forEach(addRow);
  }
- const observe=new MutationObserver(()=>{if(!view.contains(panel))observe.disconnect();else if(view.dataset.playerPanel==='preferences'){observe.disconnect();loadSlots()}});
- if(view.dataset.playerPanel==='preferences')loadSlots();else observe.observe(view,{attributes:true,attributeFilter:['data-player-panel']});
+ const observe=new MutationObserver(()=>{if(!view.contains(panel))observe.disconnect();else if(['profile','preferences'].includes(view.dataset.playerPanel)){observe.disconnect();loadSlots()}});
+ if(['profile','preferences'].includes(view.dataset.playerPanel))loadSlots();else observe.observe(view,{attributes:true,attributeFilter:['data-player-panel']});
  async function saveSlots(){
   if(!loaded||!dirty)return;
   const rows=Array.from(slots.children,row=>{const [d,s,e]=row.children;return {d:+d.value,s:s.value,e:e.value}});
@@ -2227,7 +2231,7 @@ try{
  button.textContent=!('PushManager'in window)?'Notifications push non prises en charge':(Notification.permission==='granted'&&localStorage.getItem('swe_push_enabled_device_v1')==='1')?'✓ Notifications push activées':Notification.permission==='granted'?'Activer les notifications push':'Autoriser les notifications sur cet appareil';
  let box=E('sweOrganizerNotificationsListV54');if(!box){box=document.createElement('div');box.id='sweOrganizerNotificationsListV54';card.append(box)}
  box.replaceChildren();
- for(const n of allItems.slice(-12).reverse()){const p=document.createElement('p');p.className='swe-notification-entry';const title=document.createElement('strong');title.textContent=n.title||'Notification SWÉ';const body=document.createElement('span');body.textContent=n.body||'';p.append(title,body);if(n.community_id){const a=document.createElement('a');a.href='/swe-public.html?swe='+encodeURIComponent(n.community_id);a.textContent='Voir le SWÉ →';p.append(a)}box.append(p)}
+ for(const n of allItems.slice(-12).reverse()){const p=document.createElement('p');p.className='swe-notification-entry';const title=document.createElement('strong');title.textContent=n.title||'Notification SWÉ';const body=document.createElement('span');body.textContent=n.body||'';p.append(title,body);if(n.has_review){const a=document.createElement('a');a.href='/bilan.html?id='+encodeURIComponent(n.id);a.textContent='Donner mon avis →';p.append(a)}else if(n.community_id){const a=document.createElement('a');a.href='/swe-public.html?swe='+encodeURIComponent(n.community_id);a.textContent='Voir le SWÉ →';p.append(a)}box.append(p)}
  // Recent withdrawals are private player-management information, not homepage content.
  E('sweHomeLateWithdrawalsV1')?.remove();
 

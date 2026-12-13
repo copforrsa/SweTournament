@@ -140,7 +140,7 @@ function ensure(view){
  if(E('swePlayerHeader'))return;
  const header=node('header','swePlayerHeader','<a class="swe-player-brand" href="?start=player" aria-label="Accueil joueur SWÉ"><i>SWÉ</i> Simple</a><nav id="swePlayerNav" aria-label="Rubriques de mon espace joueur">'+navPanels.map((p,i)=>'<button type="button" data-player-panel="'+p+'">'+navLabels[i]+'</button>').join('')+'</nav><button id="swePlayerHomeAlerts" aria-label="Notifications"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18h16l-2-4V9a6 6 0 0 0-12 0v5zM10 21q2 2 4 0"/></svg></button><div id="swePlayerAccount"><button type="button" id="swePlayerAccountToggle" aria-expanded="false" aria-controls="swePlayerAccountMenu"><span id="swePlayerAvatar" aria-hidden="true">●</span><span id="swePlayerName">Mon compte</span><span aria-hidden="true">⌄</span></button><div id="swePlayerAccountMenu" class="swe-player-account-menu hidden"><button type="button" data-player-panel="profile">Mon profil</button><button type="button" data-player-panel="preferences">Mes préférences</button><button type="button" id="swePlayerSwitchToggle" aria-expanded="false" aria-controls="swePlayerProfiles">⇄ Changer de profil</button><div id="swePlayerProfiles" class="hidden"></div><button type="button" id="swePlayerLogout">Se déconnecter</button></div></div>');
  view.prepend(header);
- const profileBanner=node('section','playerProfileBanner','<small>SWÉ SIMPLE</small><h2>Mon profil</h2><button type="button" data-player-panel="preferences">Mes disponibilités et préférences →</button>');
+ const profileBanner=node('section','playerProfileBanner','<small>SWÉ SIMPLE</small><h2>Mon profil</h2><button type="button" data-player-panel="preferences">Mes préférences →</button>');
  group(profileBanner,'profile preferences',0);view.append(profileBanner);
  view.addEventListener('click',async e=>{
  const b=e.target.closest('[data-call-slot]');if(!b||b.disabled)return;
@@ -286,8 +286,6 @@ function decorate(view){
  const publicCard=card('myPlayerOpportunities');group(publicCard,'discover',18);
  const publicTitle=publicCard?.querySelector('.sectiontitle');if(publicTitle)publicTitle.textContent='Inscriptions';
  group(card('myPlayerPublic'),'profile',30);
- const privacy=E('sweCompact-privacy');
- if(privacy&&!E('openMySlots')){const link=node('button','openMySlots','Gérer mes disponibilités →');link.type='button';link.className='slotCall';link.dataset.playerPanel='preferences';privacy.querySelector('summary')?.after(link)}
  group(shell(E('swe4338Health')),'profile',40);
  group(shell(view.querySelector('.swe-history-link-card')),'stats',40);
  group(card('myPlayerRequests'),'home mine',35);
@@ -412,7 +410,7 @@ function paint(){
  if(history.state?.swePlayer?.user!==uid)recordPanel(selected,true);
  else if(history.state.swePlayer.panel==='creator')recordPanel(selected);
  ensure(view);updateAccount();decorate(view);if(!E('workspaceSetup')?.classList.contains('hidden'))offerMode(true);view.dataset.playerPanel=selected;
- const hero=E('playerProfileBanner');if(hero){const pref=selected==='preferences';hero.querySelector('h2').textContent=pref?'Mes préférences':'Mon profil';const link=hero.querySelector('button');link.dataset.playerPanel=pref?'profile':'preferences';link.textContent=pref?'← Mon profil':'Disponibilités et préférences →'}
+ const hero=E('playerProfileBanner');if(hero){const pref=selected==='preferences';hero.querySelector('h2').textContent=pref?'Mes préférences':'Mon profil';const link=hero.querySelector('button');link.dataset.playerPanel=pref?'profile':'preferences';link.textContent=pref?'← Mon profil':'Mes préférences →'}
  view.querySelectorAll('[data-player-sections]').forEach(n=>n.classList.toggle('swe-player-filtered',!n.dataset.playerSections.split(' ').includes(selected)));
  view.querySelectorAll('#swePlayerNav button').forEach(b=>{const yes=b.dataset.playerPanel===selected;b.setAttribute('aria-current',yes?'page':'false')});
  renderCommunity();loadCommunity();filterDiscovery();loadPublicDiscovery();

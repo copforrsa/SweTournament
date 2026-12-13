@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#063931"><title>Mon bilan • SWÉ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f4;color:#091f21;font:16px/1.5 system-ui,sans-serif}main{max-width:870px;margin:auto;padding:16px 14px 52px}header,section,nav{background:white;border-radius:20px;margin-bottom:16px;padding:clamp(16px,4vw,32px);box-shadow:0 6px 26px #002d2010}nav{display:flex;justify-content:space-between;align-items:center;padding:12px 20px}a{color:#006449;font-weight:800;text-decoration:none}nav a{font-size:23px;font-weight:1000;font-style:italic;letter-spacing:-1px}header{background:linear-gradient(90deg,#021d20 0%,#021d20bf 55%,#03201b40),url(/assets/simple/field-0.webp) 70% 40%/cover;color:white;padding-block:40px}header small{font-weight:850;letter-spacing:2px;color:#ffd326}h1{font-size:clamp(30px,5vw,46px);margin:8px 0;letter-spacing:-1.6px;line-height:1.1}h2{font-size:21px;margin:0 0 15px;letter-spacing:-.6px}p{margin:6px 0 12px;color:#45605a;font-size:14px}#name{overflow-wrap:anywhere}#notice{background:#fff1b7;border-radius:12px;padding:12px;color:#473409;font-weight:650}fieldset{border:0;padding:0;min-width:0;margin:0}fieldset+fieldset{margin-top:22px}legend,label{font-weight:750}legend{padding:0;margin-bottom:8px}.options,.score{display:flex;gap:8px}.options{flex-wrap:wrap}.options label,.score label{position:relative;flex:1}.options label{min-width:140px}input{position:absolute;opacity:0}span,select,button{display:block;width:100%;border:1px solid #cbdbd5;background:#f6faf8;border-radius:12px;padding:12px 6px;font:inherit;color:inherit}span{height:100%;text-align:center;cursor:pointer}input:checked+span{background:#006449;color:white;border-color:#006449}input:focus-visible+span{outline:3px solid #e8ad00}select{font-weight:500;margin:6px 0 16px;padding:12px}button{font-weight:850;background:#ffd123;border:0;cursor:pointer;padding:16px}button:disabled{opacity:.55}#status{text-align:center;font-weight:700;color:#00583d}#status:empty{display:none}[hidden]{display:none!important}@media(max-width:550px){.options{display:grid;grid-template-columns:1fr}.options span{text-align:left;padding-left:14px}nav a{font-size:20px}}
+</style></head>
+<body><main><nav><a href="/?start=player">SWÉ Simple</a><a href="/?start=player" style="font:700 14px system-ui;letter-spacing:0">Accueil →</a></nav>
+<header><small>APRÈS LE MATCH</small><h1>Ton bilan du jour</h1><div id="name"></div></header>
+<p id="notice" hidden>Mode démo · Aucune réponse ne sera enregistrée.</p>
+<form id="form" hidden>
+<section><h2>Comment tu te sens ?</h2><fieldset><legend>As-tu été blessé pendant le jeu ?</legend><div class="options">
+<label><input required name="injury" type="radio" value="no"><span>Non, tout va bien</span></label>
+<label><input name="injury" type="radio" value="injured_playable"><span>Oui, je peux jouer</span></label>
+<label><input name="injury" type="radio" value="injured_unavailable"><span>Oui, indisponible</span></label>
+<label><input name="injury" type="radio" value="skip"><span>Je préfère ne pas répondre</span></label></div></fieldset>
+<p>Si tu réponds oui, ton état physique sera mis à jour sur ton profil. « Indisponible » suspend les invitations jusqu’à ton retour.</p></section>
+<section><h2>Comment c’était sur le terrain ?</h2><fieldset><legend>Esprit sur le terrain</legend><div class="score" id="spirit"></div><p>1 · Peu de fair-play &nbsp; — &nbsp; 5 · Excellent esprit</p></fieldset>
+<fieldset><legend>Niveau de jeu</legend><div class="score" id="level"></div><p>1 · Débutant &nbsp; — &nbsp; 5 · Très élevé</p></fieldset></section>
+<section><h2>À toi de décerner les trophées</h2>
+<label>Mon homme du match<select name="mvp" id="mvp"><option value="">Je passe mon vote</option></select></label>
+<label>Meilleur gardien de mon équipe<select name="keeper" id="keeper"><option value="">Je passe mon vote</option></select></label>
+<p id="hint">Les deux votes sont facultatifs.</p></section>
+<button id="send">Envoyer mon bilan →</button></form>
+<p id="status" role="status">Chargement…</p>
+</main><script src="bilan.js" defer></script></body></html>

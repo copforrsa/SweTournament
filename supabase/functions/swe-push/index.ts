@@ -32,7 +32,7 @@ Deno.serve(async request=>{
  // Never replay hours-old notifications when the dispatcher runs late or a device joins.
  // The in-app history remains available even after this push delivery window expires.
  const cutoff=new Date(Date.now()-15*60*1000).toISOString();
- const {data:events,error}=await db.from("swe_organizer_notifications_v54").select("id,recipient_user_id,title,body,created_at,community_id").gte("created_at",cutoff).order("id",{ascending:false}).limit(500);
+ const {data:events,error}=await db.from("swe_organizer_notifications_v54").select("id,recipient_user_id,title,body,created_at,community_id,has_review").gte("created_at",cutoff).order("id",{ascending:false}).limit(500);
  if(error)return reply({error:error.message},500);
  let sent=0,expired=0,failed=0,maxId=0;
  // Fetch subscriptions once instead of issuing a database query for every event.
@@ -66,7 +66,7 @@ Deno.serve(async request=>{
    }
    try{
     await webpush.sendNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth_key}},
-      JSON.stringify({title:event.title,body:event.body,url:event.community_id?"/swe-public.html?swe="+event.community_id:"/?start=home",id:event.id}),{TTL:300});
+      JSON.stringify({title:event.title,body:event.body,url:event.has_review?"/bilan.html?id="+event.id:event.community_id?"/swe-public.html?swe="+event.community_id:"/?start=home",id:event.id}),{TTL:300});
     sent++;
     delivered.add(key);
    }catch(err){

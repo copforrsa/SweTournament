@@ -445,3 +445,27 @@ html:not([data-swe-theme=dark]) #view-myplayer :is(.player-hub-hero,#sweProfileI
  #view-myplayer .swe-profile-id-row{flex-wrap:wrap}
  #view-myplayer #playerProfileBanner{background-position:72% center}
 }
+/* Profil, disponibilité et état physique */
+#view-myplayer:is([data-player-panel=profile],[data-player-panel=preferences]) :is(.card,.swe-profile-fold,#slotCard,.player-hub-hero) :is(p,label,button,summary,small,input,select,h2,h3,strong,span){font-family:inherit!important;letter-spacing:normal}
+#view-myplayer #sweProfileIdentity52 .swe-profile-id-row p{font-size:16px;line-height:1.55;margin:5px 0;font-weight:500;overflow-wrap:anywhere}
+#view-myplayer #slotCard{padding:clamp(16px,3vw,28px);border:1px solid #afd7c4;border-radius:20px;background:#edf8f2;color:#0a3028;box-sizing:border-box}
+#view-myplayer #slotCard h3{margin:0;font-size:23px;letter-spacing:-.6px}
+#view-myplayer #slotCard p{margin:6px 0 12px}
+#view-myplayer #slotCard small{margin-bottom:14px}
+#view-myplayer #slotCard #slotStatus:empty{display:none}
+#view-myplayer #slotCard #slotStatus{font-weight:750}
+#view-myplayer #slotCard #saveWeekly,#view-myplayer #playerOrganizerCta #becomeOrganizer,#view-myplayer #swe4338Health #swe4338SaveHealth,#view-myplayer #sweCompact-privacy button,#view-myplayer #sweCompact-identity button.primary{background:#ffcf19!important;color:#091e1d!important;border:none!important;box-shadow:none!important;border-radius:12px!important;font-weight:800!important;min-height:46px;padding:12px 18px;font-size:16px;white-space:normal}
+#view-myplayer #playerOrganizerCta{background:linear-gradient(110deg,#042321,#006349)!important;border:0!important;padding:24px!important;border-radius:16px!important}
+#view-myplayer #playerOrganizerCta :is(h3,p,small){color:white!important}
+#view-myplayer #playerOrganizerCta .organizer-conversion-kicker{color:#ffda35!important}
+#view-myplayer .swe-profile-fold>summary{padding:18px;font-size:16px;font-weight:780;flex-wrap:wrap}
+#view-myplayer .swe-profile-fold>summary:after{color:#006449}
+#view-myplayer #swe4338Health,#view-myplayer #sweCompact-privacy .card{padding:18px!important;margin:0!important;border:none!important;background:#f0f8f4!important;color:#092e24!important}
+#view-myplayer #swe4338Health .swe4338-health-choice,#view-myplayer #sweCompact-privacy label{border:1px solid #c5dbd2!important;background:white!important;color:#0b3028!important;padding:16px;border-radius:14px}
+#view-myplayer #swe4338Health .swe4338-health-choice:has(:checked),#view-myplayer #sweCompact-privacy label:has(:checked){border-color:#006449!important;box-shadow:inset 0 0 0 1px #006449}
+#view-myplayer :is(#sweCompact-privacy,#swe4338Health) input{accent-color:#006449}
+@media(max-width:680px){
+ #view-myplayer #swe4338Health .swe4338-health-options{grid-template-columns:1fr}
+ #view-myplayer #playerOrganizerCta{display:grid!important;grid-template-columns:1fr}
+ #view-myplayer :is(#slotCard,#playerOrganizerCta,#swe4338Health) button:not([aria-label]){width:100%}
+}

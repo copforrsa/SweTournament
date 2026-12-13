@@ -105,7 +105,7 @@ try{
  button.textContent=!('PushManager'in window)?'Notifications push non prises en charge':(Notification.permission==='granted'&&localStorage.getItem('swe_push_enabled_device_v1')==='1')?'✓ Notifications push activées':Notification.permission==='granted'?'Activer les notifications push':'Autoriser les notifications sur cet appareil';
  let box=E('sweOrganizerNotificationsListV54');if(!box){box=document.createElement('div');box.id='sweOrganizerNotificationsListV54';card.append(box)}
  box.replaceChildren();
- for(const n of allItems.slice(-12).reverse()){const p=document.createElement('p');p.className='swe-notification-entry';const title=document.createElement('strong');title.textContent=n.title||'Notification SWÉ';const body=document.createElement('span');body.textContent=n.body||'';p.append(title,body);if(n.community_id){const a=document.createElement('a');a.href='/swe-public.html?swe='+encodeURIComponent(n.community_id);a.textContent='Voir le SWÉ →';p.append(a)}box.append(p)}
+ for(const n of allItems.slice(-12).reverse()){const p=document.createElement('p');p.className='swe-notification-entry';const title=document.createElement('strong');title.textContent=n.title||'Notification SWÉ';const body=document.createElement('span');body.textContent=n.body||'';p.append(title,body);if(n.has_review){const a=document.createElement('a');a.href='/bilan.html?id='+encodeURIComponent(n.id);a.textContent='Donner mon avis →';p.append(a)}else if(n.community_id){const a=document.createElement('a');a.href='/swe-public.html?swe='+encodeURIComponent(n.community_id);a.textContent='Voir le SWÉ →';p.append(a)}box.append(p)}
  // Recent withdrawals are private player-management information, not homepage content.
  E('sweHomeLateWithdrawalsV1')?.remove();
 
