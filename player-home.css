@@ -275,3 +275,16 @@ html.swe-player-home-active #view-myplayer #sweOrganizerNotificationsV54.swe-pla
 #view-myplayer #simpleFilters button{min-height:44px}
 #view-myplayer #sweIndependentDiscoveryRows article p{margin:8px 0;text-align:left}
 #view-myplayer #sweIndependentDiscoveryRows article a{margin-top:5px}
+
+/* The match banner and the format cards share the same outside edges. */
+#swePlayerQuick .simplePair{grid-template-columns:minmax(0,1fr)}
+#swePlayerQuick #simpleNext{grid-column:1/-1;width:100%;box-sizing:border-box;background-position:center 40%}
+@media(min-width:761px){
+ #swePlayerQuick #simpleProfile{display:grid!important;grid-template-columns:minmax(170px,1fr) 2fr auto;align-items:center}
+ #swePlayerQuick #simpleProfile button{padding:14px;font-size:14px}
+ #swePlayerQuick #simpleAvatar{width:48px;height:48px;font-size:22px}
+ #swePlayerQuick #simpleProfile strong{font-size:21px}
+ #swePlayerQuick #simpleMetrics{grid-template-columns:repeat(4,minmax(0,1fr));border:0;border-inline:1px solid #e0e8e6;padding:0}
+ #swePlayerQuick #simpleMetrics span{border:0;padding:4px 0;font-size:13px}
+ #swePlayerQuick #simpleMetrics span+span{border-left:1px solid #e0e8e6}
+}
