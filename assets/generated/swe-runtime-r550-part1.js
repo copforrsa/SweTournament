@@ -859,7 +859,7 @@ function decorate(view){
  E('myPlayerStats')?.querySelectorAll(':scope > div').forEach(n=>{const text=n.querySelector('small')?.textContent||'';n.dataset.playerMetric=/joués|victoires|buts|passes/i.test(text)?'overview':'detail'});
 }
 function organizerRoster(x){
- const invite=selected==='mine'&&x.visibility==='public'&&x.status==='open'&&new Date(x.start_at)>new Date()&&Number(x.confirmed||0)<Number(x.max_players)?'<button type="button" class="slotCall" data-call-slot="'+esc(x.id)+'">Inviter les joueurs disponibles</button><small role="status"></small>':'';
+ const invite=community?.can_invite_available===true&&selected==='mine'&&x.visibility==='public'&&x.status==='open'&&new Date(x.start_at)>new Date()&&Number(x.confirmed||0)<Number(x.max_players)?'<button type="button" class="slotCall" data-call-slot="'+esc(x.id)+'">Inviter les joueurs disponibles</button><small role="status"></small>':'';
  const rows=(x.roster||[]).map(p=>'<li>'+esc(p.name)+(p.status==='requested'?' · Demande en attente':'')+' · '+Number(p.late||0)+' désistement(s) tardif(s)</li>');
  for(const guest of x.guest_names||[])rows.push('<li>'+esc(guest)+' · Sans compte</li>');
  return invite+(rows.length?'<details class="hostRoster"><summary>Joueurs et fiabilité</summary><ul>'+rows.join('')+'</ul></details>':'');
