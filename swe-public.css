@@ -42,3 +42,6 @@ summary,a{color:#005f43;font-weight:750;cursor:pointer}
  #details>div{padding:7px 0;font-size:15px}
  h2{margin-bottom:10px}
 }
+#organizer:not(:empty){margin-top:12px;font-weight:750;color:#ffdc54;max-width:80%}
+footer{color:#36594e}
+footer a{display:block;text-align:center;background:#005f43;color:white;border-radius:11px;text-decoration:none;padding:12px;margin-bottom:8px;font-size:16px}

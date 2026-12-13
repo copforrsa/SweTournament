@@ -7,8 +7,7 @@ async function resolveVenue(){
   if(typeof sb==='undefined')return null;
   const tour=window.__swePublicCompositionContext?.tournament;
   if(!tour)return null;
-  const venues=await sb.rpc('get_sports_venues');
-  const complexes=Array.isArray(venues.data?.complexes)?venues.data.complexes:[];
+  const complexes=typeof S!=='undefined'&&Array.isArray(S.sportsComplexes)?S.sportsComplexes:[];
   const c=complexes.find(x=>String(x.id)===String(tour.complex_id));
   return {tour,complex:c||null};
 }
