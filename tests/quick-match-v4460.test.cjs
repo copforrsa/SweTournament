@@ -152,3 +152,29 @@ test('finishing selects the next unplayed match and opens history after the fina
  w.SWE_MATCH_COMMON_4302.selectNextMatch(w.S.matches[0]);w.SWE_RENDER_MATCHES_4302(false);assert.match(w.document.querySelector('[role=tab][aria-selected=true]').textContent,/Mercedes/);
  w.S.matches.forEach(m=>m.status='finished');w.SWE_MATCH_COMMON_4302.selectNextMatch(w.S.matches[2]);w.SWE_RENDER_MATCHES_4302(false);assert.ok(w.document.querySelector('.swe4300-finished-tab.active'));dom.window.close();
 });
+
+
+test('scheduled qualification honours replacements and cancellation even if old official assignments are loaded',async()=>{
+ const {w,dom,calls}=setup(),m=w.S.matches[0];
+ Object.assign(m,{status:'scheduled',competition_type:'championship_qualification',format_stage:'qualification',substitutions:[{out_id:'p',in_id:'r',team_id:'h'}]});
+ w.S.matchAssignments=[{match_id:'m',player_id:'p',team_id:'h'},{match_id:'m',player_id:'q',team_id:'h'},{match_id:'m',player_id:'x',team_id:'a'}];
+ w.SWE_RENDER_MATCHES_4302(false);
+ const scorers=()=>[...w.document.querySelectorAll('.swe4460-scorer')].map(b=>b.textContent);
+ assert.ok(scorers().some(x=>x.includes('Rémi · Remplaçant')));
+ assert.ok(!scorers().some(x=>x.includes('Baptiste')));
+ const cancel=[...w.document.querySelectorAll('button')].find(b=>b.textContent==='Annuler le remplacement');
+ assert.ok(cancel);
+ w.sb.rpc=async(method,args)=>{calls.push({method,args});return {data:{match:{...m,substitutions:[{...m.substitutions[0],cancelled_at:'2026-12-13T00:00:00Z'}]},goals:w.S.goals,assignments:w.S.matchAssignments},error:null}};
+ await cancel.onclick();await new Promise(r=>setTimeout(r,0));
+ assert.equal(calls[0].args.p_action,'cancel_substitution');
+ assert.equal(calls[0].args.p_payload.out_id,'p');
+ assert.ok(scorers().some(x=>x.includes('Baptiste')));
+ assert.ok(!scorers().some(x=>x.includes('Rémi')));
+ assert.match(w.document.body.textContent,/Remplacement annulé/);
+ assert.equal(w.S.goals[0].scorer_player_id,'p');
+ dom.window.close();
+});
+test('calendar repair skips matches with substitution history',()=>{
+ const script=fs.readFileSync(path.join(root,'conquest-lineup-repair-v1.js'),'utf8');
+ assert.match(script,/match\.substitutions\)\&\&match\.substitutions\.length\)continue/);
+});
