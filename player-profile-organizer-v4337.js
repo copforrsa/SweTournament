@@ -28,6 +28,7 @@ function css(){if(E('swe4337Style'))return;const style=document.createElement('s
 #swe4337Review #cancelWorkspaceSetup{min-height:44px}
 #swe4337Error{margin:10px 0;color:#a52a21;font-size:14px}
 #swe4337Secure{font-size:12px;text-align:center;color:#536862;margin:12px 0}
+#workspaceSetup #sweOrganizerOffers52,#workspaceSetup .plansSummary{display:none!important}
 #swe4337Edit{border:0;background:transparent;color:#005f43;text-decoration:underline;padding:4px 0;font-weight:750}
 @media(max-width:600px){#swe4337Progress{gap:5px}#swe4337Progress li{font-size:11px}#swe4337Review .row>button{width:100%}}
 `;document.head.append(style)}
@@ -43,9 +44,29 @@ function summarize(){
  E('swe4337ChosenPrice').textContent=fmt(selection.amount)+' / '+(selection.billing==='annual'?'an':'mois');
  E('swe4337FirstDebit').textContent=firstDebitDate();
 }
+const genericNames=new Set(['','Mon groupe SWÉ','Mon organisation SWÉ']);
+function cleanName(value){return typeof value==='string'?value.trim().replace(/\s+/g,' '):''}
+function ownerFullName(p){return [cleanName(p?.first_name||p?.given_name),cleanName(p?.last_name||p?.family_name)].filter(Boolean).join(' ')}
+function setDefaultGroupName(){
+ const input=E('newWorkspace');if(!input||!genericNames.has(input.value.trim()))return;
+ let user,profile;try{user=S.session?.user;profile=S.playerDashboard?.profile}catch(_){}
+ const metadata=user?.user_metadata||{};
+ const name=ownerFullName(profile)||ownerFullName(metadata)||cleanName(metadata.full_name||metadata.name);
+ if(name){input.value=('Groupe de SWÉ – '+name).slice(0,120);return}
+ // Prefer the actual owner identity rather than a generic group name.
+ input.value='';input.placeholder='Groupe de SWÉ – ton prénom et nom';
+ const c=api();if(!c?.rpc||!user?.id)return;
+ c.rpc('my_player_identity_form_v52').then(({data,error})=>{
+  let current;try{current=S.session?.user?.id}catch(_){}
+  if(error||current!==user.id||!genericNames.has(input.value.trim()))return;
+  const identity=Array.isArray(data)?data[0]:data;
+  const owner=ownerFullName(identity)||cleanName(profile?.display_name||profile?.nickname);
+  if(owner)input.value=('Groupe de SWÉ – '+owner).slice(0,120);
+ }).catch(()=>{});
+}
 function advance(){
  if(!selection||busy)return;pending=null;summarize();
- const input=E('newWorkspace');if(!input.value.trim())input.value=selection.code==='pro'?'Mon organisation SWÉ':'Mon groupe SWÉ';
+ setDefaultGroupName();
  E('createWorkspace').disabled=false;step(2);E('swe4337Error').textContent='';E('swe4337Review').scrollIntoView({behavior:'smooth',block:'start'});E('swe4337ReviewTitle').focus({preventScroll:true});
 }
 function prepare(code,billing){if(!['standard','pro'].includes(code))return;pending={code,billing:billing==='annual'?'annual':'monthly'};try{localStorage.setItem('swe_selected_offer',code);localStorage.setItem('swe_selected_billing',pending.billing)}catch(_){}const wrap=E('swe4337Plans');if(wrap?.sweSelectOffer)wrap.sweSelectOffer(code,pending.billing==='annual')}
