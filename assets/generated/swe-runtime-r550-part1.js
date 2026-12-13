@@ -563,10 +563,29 @@ function group(n,sections,order,half=false){
 }
 function shell(n){return n?.closest('.swe-profile-fold')||n}
 function card(id){return shell(E(id)?.closest('.card'))}
+async function profilePlaces(){
+ const card=E('personalPlaces'),client=api();
+ if(!card||!client)return;
+ card.hidden=true;
+ try{
+  const {data,error}=await client.rpc('get_community_swe_venues');
+  if(error||!data?.can_create)return;
+  card.innerHTML='<h2>Mes lieux</h2>';
+  for(const x of data.venues.filter(x=>x.mine)){
+   const row=document.createElement('p'),link=document.createElement('a');
+   link.href='https://www.google.com/maps/search/?api=1&query='+Number(x.latitude)+','+Number(x.longitude);
+   link.target='_blank';link.rel='noopener noreferrer';link.textContent=x.name+' · '+x.address+' ↗';
+   row.append(link,' · '+(!x.shared?'Privé':x.status==='active'?'Publié':'En attente'));card.append(row);
+  }
+  const add=document.createElement('button');add.className='btn';add.textContent='＋ Ajouter un lieu';
+  add.onclick=()=>{creator();const places=E('simplePlaces');if(places)places.open=true;document.addEventListener('simple:places-ready',()=>places?.scrollIntoView({block:'center'}),{once:true})};
+  card.append(add);card.hidden=false;
+ }catch(_){card.hidden=true}
+}
 function choose(panel,focus=false){
  // Ancient links to Mes inscriptions now lead to the unified Mes SWÉ view.
  if(panel==='registrations')panel='mine';
- if(!panels.includes(panel))return;selected=panel;paint();if(panel==='organizer'){if(window.SWEOrganizerOffers52?.mount)window.SWEOrganizerOffers52.mount();else openOffers();}
+ if(!panels.includes(panel))return;selected=panel;paint();if(panel==='profile')profilePlaces();if(panel==='organizer'){if(window.SWEOrganizerOffers52?.mount)window.SWEOrganizerOffers52.mount();else openOffers();}
  if(focus){const target=E('view-myplayer').querySelector('[data-player-sections]:not(.swe-player-filtered) h2');if(target){target.tabIndex=-1;target.focus({preventScroll:true})}}
 }
 function nativeView(view){
@@ -626,6 +645,7 @@ function ensure(view){
  if(E('swePlayerHeader'))return;
  const header=node('header','swePlayerHeader','<a class="swe-player-brand" href="?start=player" aria-label="Accueil joueur SWÉ"><i>SWÉ</i> Simple</a><nav id="swePlayerNav" aria-label="Rubriques de mon espace joueur">'+navPanels.map((p,i)=>'<button type="button" data-player-panel="'+p+'">'+navLabels[i]+'</button>').join('')+'</nav><button id="swePlayerHomeAlerts" aria-label="Notifications"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18h16l-2-4V9a6 6 0 0 0-12 0v5zM10 21q2 2 4 0"/></svg></button><div id="swePlayerAccount"><button type="button" id="swePlayerAccountToggle" aria-expanded="false" aria-controls="swePlayerAccountMenu"><span id="swePlayerAvatar" aria-hidden="true">●</span><span id="swePlayerName">Mon compte</span><span aria-hidden="true">⌄</span></button><div id="swePlayerAccountMenu" class="swe-player-account-menu hidden"><button type="button" data-player-panel="profile">Mon profil</button><button type="button" data-player-panel="preferences">Mes préférences</button><button type="button" id="swePlayerSwitchToggle" aria-expanded="false" aria-controls="swePlayerProfiles">⇄ Changer de profil</button><div id="swePlayerProfiles" class="hidden"></div><button type="button" id="swePlayerLogout">Se déconnecter</button></div></div>');
  view.prepend(header);
+ const places=node('section','personalPlaces','');places.hidden=true;places.className='card';view.append(places);group(places,'profile',25);
  header.querySelector('a').onclick=e=>{e.preventDefault();choose('home')};
  E('swePlayerLogout').onclick=()=>E('logout')?.click();
  E('swePlayerAccountToggle').onclick=e=>{e.stopPropagation();const open=!E('swePlayerAccountMenu').classList.contains('hidden');closeAccount();if(!open){E('swePlayerAccountMenu').classList.remove('hidden');e.currentTarget.setAttribute('aria-expanded','true')}};

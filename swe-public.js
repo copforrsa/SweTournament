@@ -13,11 +13,12 @@ async function refresh(){
  event=data;$('details').replaceChildren();
  if(!data?.available){$('title').textContent='Match indisponible';message('Ce SWÉ est terminé, privé ou n’accepte plus d’inscriptions.',true);$('join').classList.add('hidden');return}
  $('title').textContent=data.title||'SWÉ public';
- detail('Date',dateText(data.start_at));detail('Complexe',data.venue_name||'À préciser');
+ detail('Date',dateText(data.start_at));detail(data.venue_kind==='complex'?'Complexe':'Lieu',data.venue_name||'À préciser');
  if(data.terrain_label)detail('Terrain',data.terrain_label);
  if(data.venue_address)detail('Adresse',data.venue_address);
  detail('Places restantes',String(data.remaining)+' / '+data.max_players);
- detail('Tarif sur place',Number(data.onsite_entry_fee_cents)>0?(Number(data.onsite_entry_fee_cents)/100).toLocaleString('fr-FR')+' €':'À confirmer');
+ document.querySelector('footer').hidden=data.venue_kind!=='complex';
+ if(data.venue_kind==='complex')detail('Tarif sur place',Number(data.onsite_entry_fee_cents)>0?(Number(data.onsite_entry_fee_cents)/100).toLocaleString('fr-FR')+' €':'À confirmer');
  const {data:{session:current}}=await client.auth.getSession();session=current;
  $('member').classList.toggle('hidden',!session);$('visitor').classList.toggle('hidden',!!session);
  $('join').classList.toggle('hidden',data.remaining<=0);

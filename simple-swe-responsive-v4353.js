@@ -11,10 +11,6 @@ function css(){
 html[data-simple-swe-premium="1"],html[data-simple-swe-premium="1"] body{width:100%!important;max-width:none!important;overflow-x:hidden!important}
 html[data-simple-swe-premium="1"] .app,html[data-simple-swe-premium="1"] #main,html[data-simple-swe-premium="1"] #view-simple-swe{width:100%!important;max-width:none!important;margin:0!important;padding-left:0!important;padding-right:0!important}
 html[data-simple-swe-premium="1"] #main{display:block!important}
-html[data-simple-swe-premium="1"] .swe4351-sitebar{padding-left:max(24px,calc((100vw - 1500px)/2))!important;padding-right:max(24px,calc((100vw - 1500px)/2))!important}
-html[data-simple-swe-premium="1"] .swe4351-hero{padding-left:max(24px,calc((100vw - 1500px)/2))!important;padding-right:max(24px,calc((100vw - 1500px)/2))!important}
-html[data-simple-swe-premium="1"] .swe4351-wrap{width:min(1500px,calc(100vw - 40px))!important;max-width:1500px!important;margin:-14px auto 0!important;padding-left:0!important;padding-right:0!important}
-html[data-simple-swe-premium="1"] .swe4351-history{width:min(1500px,calc(100vw - 40px))!important;max-width:1500px!important;margin:0 auto!important;padding-left:0!important;padding-right:0!important}
 html[data-simple-swe-premium="1"] .swe4351-columns{grid-template-columns:minmax(0,2.25fr) minmax(330px,.75fr)!important;gap:20px!important}
 html[data-simple-swe-premium="1"] .swe4351-card{border-radius:22px!important;box-shadow:0 12px 34px rgba(11,43,84,.09)!important}
 html[data-simple-swe-premium="1"] .swe4351-summary{top:84px!important}
@@ -36,7 +32,6 @@ html[data-simple-swe-premium="1"] .swe4351-groupgrid{grid-template-columns:repea
 .swe4353-page-lock{margin:18px auto;width:min(900px,calc(100% - 28px));padding:18px;border-radius:16px;background:#fff8df;border:1px solid #ead390;color:#6f5611;font-weight:800;box-shadow:0 10px 28px rgba(90,69,14,.08)}
 
 @media(max-width:1180px){
- html[data-simple-swe-premium="1"] .swe4351-wrap,html[data-simple-swe-premium="1"] .swe4351-history{width:min(1120px,calc(100vw - 32px))!important}
  html[data-simple-swe-premium="1"] .swe4351-columns{grid-template-columns:minmax(0,1.65fr) minmax(300px,.85fr)!important;gap:16px!important}
  html[data-simple-swe-premium="1"] .swe4351-grid4{grid-template-columns:1.2fr 1fr 1fr!important}
  html[data-simple-swe-premium="1"] .swe4351-grid4 label:last-child{grid-column:1/-1!important}
@@ -49,7 +44,6 @@ html[data-simple-swe-premium="1"] .swe4351-groupgrid{grid-template-columns:repea
  html[data-simple-swe-premium="1"] .swe4351-account{margin-left:auto!important}
  html[data-simple-swe-premium="1"] .swe4351-hero{padding:24px 16px 28px!important;min-height:auto!important}
  html[data-simple-swe-premium="1"] .swe4351-hero h1{font-size:36px!important}
- html[data-simple-swe-premium="1"] .swe4351-wrap,html[data-simple-swe-premium="1"] .swe4351-history{width:calc(100vw - 24px)!important;margin-left:auto!important;margin-right:auto!important}
  html[data-simple-swe-premium="1"] .swe4351-columns{grid-template-columns:1fr!important;gap:0!important}
  html[data-simple-swe-premium="1"] .swe4351-summary{position:static!important;top:auto!important}
  html[data-simple-swe-premium="1"] .swe4351-summary-col{display:grid!important;grid-template-columns:1fr 1fr!important;gap:14px!important;align-items:start!important}
@@ -73,7 +67,7 @@ html[data-simple-swe-premium="1"] .swe4351-groupgrid{grid-template-columns:repea
  html[data-simple-swe-premium="1"] .swe4351-publicgrid,html[data-simple-swe-premium="1"] .swe4351-groupgrid,html[data-simple-swe-premium="1"] .swe4351-matches{grid-template-columns:1fr!important}
  html[data-simple-swe-premium="1"] .swe4351-summary-col{grid-template-columns:1fr!important}
  html[data-simple-swe-premium="1"] .swe4351-summary-row{grid-template-columns:1fr 1fr!important}
- html[data-simple-swe-premium="1"] .swe4351-caprow{display:grid!important;grid-template-columns:repeat(3,1fr)!important}
+ html[data-simple-swe-premium="1"] .swe4351-caprow{display:grid!important;grid-template-columns:1fr 1fr minmax(118px,1.5fr)!important}
  html[data-simple-swe-premium="1"] .swe4351-cap{min-width:0!important;width:100%!important}
  .swe4353-coorg-note{font-size:11px!important}
 }
