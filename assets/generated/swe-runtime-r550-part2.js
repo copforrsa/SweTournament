@@ -206,7 +206,7 @@ async function boot(){
  // ne doivent pas être relancés avec une autre URL de version.
  applyBuild();purgeLegacyClient();loadCss('/desktop-layout-v4328.css?v=4377','desktop-layout-v4328');document.documentElement.dataset.sweMatchClient=mobileClient()?'mobile':'desktop';
  queue('/hotfix-v4269-rating-update.js?v=4400','v4269-rating-update-v4400');
- queue('/player-experience-v4349.js?v=manager-reads-1','player-experience-v4349-v4400');
+ queue('/player-experience-v4349.js?v=absence9','player-experience-v4349-v4400');
  queue('/hotfix-v4278-rating-cooler-president.js?v=cooler-receipts','v4278-rating-cooler-president-v4401');
  queue('/brand-refresh-v4347.js?v=4377','brand-refresh-v4347');
  queue('/version-notice-v4346.js?v=5000','version-notice-v4346');

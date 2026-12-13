@@ -34,10 +34,38 @@ try{
  }
  if(el('keeper').length===1){el('keeper').disabled=true;el('hint').textContent='Aucun coéquipier identifié pour le vote du gardien.'}
  status.textContent='';form.hidden=false;
+ const duration=el('duration'),custom=el('customDays');
+ function days(){return duration.value==='custom'?custom.value:duration.value}
+ function preview(){
+  const show=duration.value==='custom'&&!duration.disabled;
+  custom.hidden=custom.disabled=!show;custom.required=show;
+  const n=days();
+  let msg='';
+  if(n==='unknown')msg='Invitations suspendues jusqu’à ce que tu signales ton retour.';
+  else if(n==='0')msg='Tu restes disponible pour les prochains SWÉ.';
+  else if(Number.isInteger(+n)&&+n>0&&+n<=365){
+   const date=new Date(Date.now()+Number(n)*86400000);
+   msg='Reprise prévue le '+date.toLocaleDateString('fr-FR',{timeZone:'America/Martinique'})+'. Les invitations seront suspendues jusque-là.';
+  }
+  el('returnDate').textContent=msg;
+ }
+ form.querySelectorAll('[name=injury]').forEach(r=>r.onchange=()=>{
+  const playing=r.value==='injured_playable',off=r.value==='injured_unavailable';
+  el('absence').hidden=duration.disabled=!(playing||off);
+  duration.required=off||playing;
+  duration.options[1].disabled=!playing;duration.options[1].hidden=!playing;
+  duration.value=playing?'0':'';custom.value='';preview();
+ });
+ duration.onchange=preview;custom.oninput=preview;
  form.onsubmit=async e=>{
   e.preventDefault();el('send').disabled=true;
   try{
-   if(!demo)await review(Object.fromEntries(new FormData(form)));
+   const answers=Object.fromEntries(new FormData(form));
+   if(!duration.disabled){
+    answers.days=days();
+    answers.injury=answers.days==='0'?'injured_playable':'injured_unavailable';
+   }
+   if(!demo)await review(answers);
    status.textContent=demo?'Test réussi. Aucune donnée enregistrée.':'Merci pour ton bilan !';
    if(!demo)form.hidden=true;
   }catch(err){status.textContent=err.message}finally{el('send').disabled=false}

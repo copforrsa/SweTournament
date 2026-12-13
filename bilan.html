@@ -2,23 +2,43 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#063931"><title>Mon bilan • SWÉ</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f6f4;color:#091f21;font:16px/1.5 system-ui,sans-serif}main{max-width:870px;margin:auto;padding:16px 14px 52px}header,section,nav{background:white;border-radius:20px;margin-bottom:16px;padding:clamp(16px,4vw,32px);box-shadow:0 6px 26px #002d2010}nav{display:flex;justify-content:space-between;align-items:center;padding:12px 20px}a{color:#006449;font-weight:800;text-decoration:none}nav a{font-size:23px;font-weight:1000;font-style:italic;letter-spacing:-1px}header{background:linear-gradient(90deg,#021d20 0%,#021d20bf 55%,#03201b40),url(/assets/simple/field-0.webp) 70% 40%/cover;color:white;padding-block:40px}header small{font-weight:850;letter-spacing:2px;color:#ffd326}h1{font-size:clamp(30px,5vw,46px);margin:8px 0;letter-spacing:-1.6px;line-height:1.1}h2{font-size:21px;margin:0 0 15px;letter-spacing:-.6px}p{margin:6px 0 12px;color:#45605a;font-size:14px}#name{overflow-wrap:anywhere}#notice{background:#fff1b7;border-radius:12px;padding:12px;color:#473409;font-weight:650}fieldset{border:0;padding:0;min-width:0;margin:0}fieldset+fieldset{margin-top:22px}legend,label{font-weight:750}legend{padding:0;margin-bottom:8px}.options,.score{display:flex;gap:8px}.options{flex-wrap:wrap}.options label,.score label{position:relative;flex:1}.options label{min-width:140px}input{position:absolute;opacity:0}span,select,button{display:block;width:100%;border:1px solid #cbdbd5;background:#f6faf8;border-radius:12px;padding:12px 6px;font:inherit;color:inherit}span{height:100%;text-align:center;cursor:pointer}input:checked+span{background:#006449;color:white;border-color:#006449}input:focus-visible+span{outline:3px solid #e8ad00}select{font-weight:500;margin:6px 0 16px;padding:12px}button{font-weight:850;background:#ffd123;border:0;cursor:pointer;padding:16px}button:disabled{opacity:.55}#status{text-align:center;font-weight:700;color:#00583d}#status:empty{display:none}[hidden]{display:none!important}@media(max-width:550px){.options{display:grid;grid-template-columns:1fr}.options span{text-align:left;padding-left:14px}nav a{font-size:20px}}
+body{background:radial-gradient(ellipse at 10% 12%,#d1f6e8,transparent 46%),radial-gradient(ellipse at 94% 60%,#fff0cc,transparent 44%),#edf4f4}
+section{--accent:#007455;--tint:#d5f7ea;background:linear-gradient(115deg,var(--tint),#fff 48%);border:1px solid #fff;box-shadow:0 10px 24px #172f3110}
+section:nth-of-type(2){--accent:#4146b0;--tint:#e1e4ff}
+section:nth-of-type(3){--accent:#894000;--tint:#ffe4a8}
+h2{display:flex;align-items:center;gap:12px;line-height:1.2}
+h2:before{content:attr(data-step);font:850 15px system-ui;color:white;background:var(--accent);border-radius:12px;min-width:40px;height:40px;display:grid;place-items:center;transform:rotate(-5deg)}
+.options span,select{background:#ffffffdb}
+.options label:nth-child(2){--accent:#976000}.options label:nth-child(3){--accent:#ad323f}.options label:nth-child(4){--accent:#42516a}
+.score label{--accent:#ba353b}.score label:nth-child(2){--accent:#b8430a}.score label:nth-child(3){--accent:#906100}.score label:nth-child(4){--accent:#06765d}.score label:nth-child(5){--accent:#005643}
+.score span{background:white;border:2px solid var(--accent);color:var(--accent);font-size:20px;font-weight:900}
+input:checked+span{background:var(--accent);border-color:var(--accent);color:white;box-shadow:0 4px 10px #09242526;transform:translateY(-2px)}
+#absence{background:#fff5da;border:1px solid #f3cf75;border-radius:14px;padding:14px;margin:16px 0;color:#532d00}
+#absence[hidden]{display:none}#absence select{margin-bottom:6px}#returnDate{color:#653512;font-weight:750;margin:4px 0}
+#customDays{position:static;opacity:1;width:100%;box-sizing:border-box;font:inherit;border:1px solid #b68635;border-radius:9px;padding:10px}
+#customDays[hidden]{display:none}button{box-shadow:0 6px 16px #ab80142b}
+@media(min-width:551px){.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body><main><nav><a href="/?start=player">SWÉ Simple</a><a href="/?start=player" style="font:700 14px system-ui;letter-spacing:0">Accueil →</a></nav>
 <header><small>APRÈS LE MATCH</small><h1>Ton bilan du jour</h1><div id="name"></div></header>
 <p id="notice" hidden>Mode démo · Aucune réponse ne sera enregistrée.</p>
 <form id="form" hidden>
-<section><h2>Comment tu te sens ?</h2><fieldset><legend>As-tu été blessé pendant le jeu ?</legend><div class="options">
+<section><h2 data-step="01">Comment tu te sens ?</h2><fieldset><legend>As-tu été blessé pendant le jeu ?</legend><div class="options">
 <label><input required name="injury" type="radio" value="no"><span>Non, tout va bien</span></label>
 <label><input name="injury" type="radio" value="injured_playable"><span>Oui, je peux jouer</span></label>
 <label><input name="injury" type="radio" value="injured_unavailable"><span>Oui, indisponible</span></label>
 <label><input name="injury" type="radio" value="skip"><span>Je préfère ne pas répondre</span></label></div></fieldset>
-<p>Si tu réponds oui, ton état physique sera mis à jour sur ton profil. « Indisponible » suspend les invitations jusqu’à ton retour.</p></section>
-<section><h2>Comment c’était sur le terrain ?</h2><fieldset><legend>Esprit sur le terrain</legend><div class="score" id="spirit"></div><p>1 · Peu de fair-play &nbsp; — &nbsp; 5 · Excellent esprit</p></fieldset>
+<div id="absence" hidden><label>Combien de temps penses-tu être indisponible ?
+<select id="duration" disabled><option value="">Choisir une durée</option><option value="0">Je peux jouer dès maintenant</option><option value="1">Aujourd’hui seulement</option><option value="3">3 jours</option><option value="7">1 semaine</option><option value="14">2 semaines</option><option value="30">30 jours</option><option value="custom">Autre durée</option><option value="unknown">Je ne sais pas encore</option></select></label>
+<input type="number" inputmode="numeric" id="customDays" aria-label="Nombre de jours d’absence" placeholder="De 1 à 365 jours" min="1" max="365" hidden disabled>
+<p id="returnDate" aria-live="polite"></p></div>
+<p>Si tu signales une blessure, ton profil joueur sera mis à jour si tu en as un. Tu peux modifier ton état à tout moment dans ton profil.</p></section>
+<section><h2 data-step="02">Comment c’était sur le terrain ?</h2><fieldset><legend>Esprit sur le terrain</legend><div class="score" id="spirit"></div><p>1 · Peu de fair-play &nbsp; — &nbsp; 5 · Excellent esprit</p></fieldset>
 <fieldset><legend>Niveau de jeu</legend><div class="score" id="level"></div><p>1 · Débutant &nbsp; — &nbsp; 5 · Très élevé</p></fieldset></section>
-<section><h2>À toi de décerner les trophées</h2>
+<section><h2 data-step="03">À toi de décerner les trophées</h2>
 <label>Mon homme du match<select name="mvp" id="mvp"><option value="">Je passe mon vote</option></select></label>
 <label>Meilleur gardien de mon équipe<select name="keeper" id="keeper"><option value="">Je passe mon vote</option></select></label>
 <p id="hint">Les deux votes sont facultatifs.</p></section>
 <button id="send">Envoyer mon bilan →</button></form>
 <p id="status" role="status">Chargement…</p>
-</main><script src="bilan.js" defer></script></body></html>
+</main><script src="bilan.js?v=absence9" defer></script></body></html>

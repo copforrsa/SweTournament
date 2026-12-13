@@ -1,4 +1,4 @@
-const SW_BUILD='bilan8-checkout-flow3';
+const SW_BUILD='absence9';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
 const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png'];
 
