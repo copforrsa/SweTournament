@@ -47,6 +47,7 @@ async function openCooler(id,client,verify=false){
   byId('coolerMatch').textContent=d.title;
   byId('coolerOffer').textContent=d.active?(testMode?'✓ Test validé · 3ᵉ mitan activée':'Option activée pour ce match.'):d.included?'Inclus dans ton abonnement.':'1,50 € · À ta charge pour ce SWÉ, sans abonnement.';
   fields.amount.value=d.cents==null?'':d.cents/100;fields.cooler.value=d.cooler||'';
+  if((d.taken?.['@pay']||0)>0||(d.transfers||[]).length){fields.amount.readOnly=true;fields.cooler.readOnly=true;const lock=document.createElement('p');lock.textContent='Montant et lien verrouillés : des joueurs ont choisi le virement.';byId('transfer').append(lock)}
   const transfer=byId('transfer'),rows=byId('supplies');
   transfer.open=!!(d.cooler||d.cents);
   transfer.addEventListener('invalid',()=>transfer.open=true,true);
@@ -80,13 +81,39 @@ async function openCooler(id,client,verify=false){
     };section.append(b);
    }
   }
-  if(d.active){
-   const list=byId('coolerList');
-   list.textContent='Participations · '+(d.roster||[]).length;
-   for(const r of d.roster||[]){
-    const line=document.createElement('p');line.textContent=r.player+' · '+(r.item==='@pay'?'Virement à vérifier':r.item||'Présent');list.append(line);
+  function renderTransfers(data){
+   const list=byId('coolerList');if(!list)return;
+   list.replaceChildren();
+   const heading=document.createElement('h3');heading.textContent='Participations · '+(data.roster||[]).length;list.append(heading);
+   for(const r of data.roster||[]){
+    const line=document.createElement('p');const name=document.createElement('b');name.textContent=r.player;line.append(name,document.createTextNode(' · '+(r.item==='@pay'?'Virement choisi':r.item||'Présent')));list.append(line);
+   }
+   const transfers=data.transfers||[];
+   const title=document.createElement('h3');title.textContent='Suivi des virements';list.append(title);
+   const count=document.createElement('p');const total=transfers.filter(t=>t.status==='received').reduce((n,t)=>n+Number(t.cents||0),0);
+   count.textContent=transfers.filter(t=>t.status==='declared').length+' à vérifier · '+(total/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+' reçus et validés';list.append(count);
+   if(!transfers.length){const empty=document.createElement('p');empty.textContent='Aucun virement déclaré pour le moment.';list.append(empty)}
+   for(const t of transfers){
+    const row=document.createElement('div');row.className='coolerTransferRow';
+    const name=document.createElement('b');name.textContent=t.player+' · '+(Number(t.cents)/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+    const ref=document.createElement('p');ref.textContent='Libellé : '+t.reference;
+    const state=document.createElement('span');state.className='coolerTransferState '+(t.status==='received'?'received':'declared');state.textContent=t.status==='received'?'✓ Reçu et validé':'Déclaré · à vérifier';
+    row.append(name,ref,state);
+    if(t.status==='declared'){
+     const btn=document.createElement('button');btn.type='button';btn.className='coolerReceive';btn.textContent='Confirmer la réception';
+     btn.onclick=async()=>{if(!window.confirm('Confirme uniquement si tu as retrouvé ce virement sur ton compte bancaire : '+t.reference))return;
+      btn.disabled=true;
+      try{const result=await client.rpc('swe_cooler_receive_transfer',{p_id:id,p_reference:t.reference});if(result.error)throw result.error;
+       const fresh=await client.rpc('swe_cooler_manage',{p_id:id});if(fresh.error)throw fresh.error;
+       if(dialog.open){renderTransfers(fresh.data);notice.textContent='Réception du virement validée.'}
+       document.dispatchEvent(new Event('swe:cooler-updated'));
+      }catch(err){notice.textContent=err.message||'Validation impossible.';btn.disabled=false}
+     };row.append(btn);
+    }
+    list.append(row);
    }
   }
+  if(d.active)renderTransfers(d);
     submit.textContent=d.active?'Enregistrer les modifications':d.included?'Activer la 3ᵉ mitan':testMode?'Tester le paiement · 1,50 € →':'Activer et payer 1,50 € →';
   if(blocked){
    submit.disabled=true;submit.textContent=state.pending?'Paiement en attente':'Paiement indisponible';
@@ -117,6 +144,7 @@ async function openCooler(id,client,verify=false){
     submit.textContent='Enregistrer les modifications';
     if(dialog.open)byId('coolerOffer').textContent='Option activée pour ce match.';
     document.dispatchEvent(new Event('swe:cooler-updated'));
+    if(dialog.open)dialog.close();
    }catch(err){notice.textContent=err.message;notice.scrollIntoView({block:'nearest'})}
    finally{submit.disabled=false;busy=false}
   };

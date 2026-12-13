@@ -89,13 +89,15 @@ async function refresh(){
  const cooler=data.cooler;
  $('coolerInvite').hidden=!cooler;
  if(cooler){
-  const items=Object.entries(cooler.items||{}),mine=cooler.mine;
+  const items=Object.entries(cooler.items||{}),mine=cooler.mine,transfer=cooler.transfer;
+  const transferLocked=transfer?.status==='declared'||transfer?.status==='received';
   const price=cooler.cents>0?(cooler.cents/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}):'';
   $('coolerAmount').textContent=items.length?'Qu’est-ce que tu apportes ?':price||'Participation libre';
-  $('coolerHint').textContent=!registered?'Inscris-toi pour choisir ta participation.':mine==='@pay'?'Virement choisi · Termine le paiement via le lien ci-dessous.':mine?'Tu apportes ∙ '+mine:cooler.joined?'Présence confirmée.':'Choisis ce que tu apportes pour la 3ᵉ mitan.';
+  $('coolerHint').textContent=!registered?'Inscris-toi pour choisir ta participation.':transfer?.status==='received'?'✓ Virement reçu et validé par l’organisateur.':transfer?.status==='declared'?'Virement déclaré · En attente de validation par l’organisateur.':mine==='@pay'?'Virement choisi · Utilise le libellé indiqué, puis confirme ton envoi.':mine?'Tu apportes ∙ '+mine:cooler.joined?'Présence confirmée.':'Choisis ce que tu apportes pour la 3ᵉ mitan.';
   const group=$('pickList');group.replaceChildren();
   const a=$('coolerPay');a.hidden=true;a.removeAttribute('href');
   $('coolerPayment').textContent=!cooler.url&&price?'Sur place · '+price:'';
+  const transferBox=$('coolerTransfer');transferBox.replaceChildren();transferBox.hidden=true;
   function choose(button,pick){
    button.onclick=()=>action(button,async()=>{
     const r=await client.rpc('swe_cooler_choose',{p_id:id,p_token:token,p_pick:pick});
@@ -112,23 +114,37 @@ async function refresh(){
    }
    const left=n-(cooler.taken?.[name]||0),b=document.createElement('button');
    b.type='button';b.textContent=name+' · '+(mine===name?'✓ Mon choix':left?left+' restant'+(left>1?'s':''):'Complet');
-   b.disabled=!registered||left<=0||mine===name;
+   b.disabled=!registered||left<=0||mine===name||transferLocked;
    choose(b,name);categories.get(category).append(b);
   }
   for(const title of ['Softs','À grignoter','Matériel','Autres articles','Alcool · +18 ans'])if(categories.has(title))group.append(categories.get(title));
   if(registered&&cooler.url)try{
    const u=new URL(cooler.url);
    if(u.protocol==='https:'&&!u.username&&!u.password){
-    if(mine==='@pay'){
-     a.href=u.href;a.hidden=false;a.textContent='Faire le virement · '+price+' ↗';
-     $('coolerPayment').textContent='Paiement externe · '+u.hostname+' · À vérifier par l’organisateur.';
+    if(mine==='@pay'||transferLocked){
+     if(!transferLocked){a.href=u.href;a.hidden=false;a.textContent='Faire le virement · '+price+' ↗'}
+     $('coolerPayment').textContent='Paiement externe · '+u.hostname+' · Vérification manuelle par l’organisateur.';
+     if(transfer?.reference){
+      transferBox.hidden=false;
+      const title=document.createElement('b');title.textContent='Libellé à saisir dans ton virement';
+      const code=document.createElement('code');code.textContent=transfer.reference;
+      const copy=document.createElement('button');copy.type='button';copy.className='coolerCopyRef';copy.textContent='Copier le libellé';
+      copy.onclick=async()=>{try{await navigator.clipboard.writeText(transfer.reference);copy.textContent='✓ Libellé copié'}catch(_){window.prompt('Copie ce libellé :',transfer.reference)}};
+      transferBox.append(title,code,copy);
+      if(!transferLocked){
+       const note=document.createElement('p');note.textContent='Effectue le virement depuis ton application bancaire, puis reviens ici pour confirmer ton envoi. Ne paie pas une seconde fois.';
+       const confirm=document.createElement('button');confirm.type='button';confirm.className='coolerDeclare';confirm.textContent='J’ai effectué le virement';
+       confirm.onclick=()=>{if(!window.confirm('Confirmes-tu avoir réellement effectué ce virement ? L’organisateur devra vérifier sa réception.'))return;action(confirm,async()=>{const r=await client.rpc('swe_cooler_declare_transfer',{p_id:id,p_token:token});if(r.error)throw r.error;return 'Virement déclaré.'})};
+       transferBox.append(note,confirm);
+      }
+     }
     }else{
      const b=document.createElement('button');b.type='button';b.textContent='Je choisis le virement · '+price;
      choose(b,'@pay');group.append(b);
     }
    }
   }catch(_){}
-  const btn=$('coolerJoin');btn.hidden=!registered||(!cooler.joined&&!!(items.length||cooler.url));
+  const btn=$('coolerJoin');btn.hidden=!registered||transferLocked||(!cooler.joined&&!!(items.length||cooler.url));
   btn.textContent=cooler.joined?'Retirer ma participation':'Je participe à la 3ᵉ mitan';
   if(cooler.joined)choose(btn,null);
   else btn.onclick=()=>action(btn,async()=>{

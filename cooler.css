@@ -51,3 +51,15 @@
 #coolerEditor #supplies:not(:empty)::before{content:"Article  ·  Nombre de joueurs";font-weight:750;font-size:14px}
 #coolerEditor #supplies input[readonly]{background:#f4f7f6}
 #coolerEditor #transfer summary::after{content:none}
+
+#coolerTransfer:not([hidden]){display:grid;gap:8px;margin-top:12px;padding:12px;background:#fff;border:1px solid #bfddd0;border-radius:12px;color:#093b2d}
+#coolerTransfer code{font:800 16px system-ui;overflow-wrap:anywhere;letter-spacing:.5px;color:#005f43}
+#coolerTransfer button{width:100%;margin:0}
+#coolerTransfer .coolerCopyRef{background:#e8f5ee!important;color:#005f43!important}
+#coolerTransfer .coolerDeclare{background:#006348!important;color:white!important}
+#coolerList h3{margin:12px 0 6px;font-size:16px}
+.coolerTransferRow{padding:10px 0;border-top:1px solid #c9ded4}
+.coolerTransferState{display:inline-block;padding:6px 9px;border-radius:8px;background:#fff0c4;color:#684800;font-weight:750}
+.coolerTransferState.received{background:#d9f4e3;color:#075b41}
+#coolerEditor .coolerReceive{display:block;width:100%;min-height:44px;margin:8px 0;padding:10px;border:0;border-radius:10px;background:#006348;color:white;font-weight:750;cursor:pointer}
+#coolerEditor .coolerReceive:disabled{opacity:.6}

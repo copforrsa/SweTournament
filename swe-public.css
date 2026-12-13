@@ -108,3 +108,5 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 @media(max-width:350px){.share-grid,.location-actions{grid-template-columns:1fr}}
 
 .share-grid .share-link{gap:9px;justify-content:center}.swe-share-icon{display:inline-block;flex:0 0 21px;width:21px;height:21px;vertical-align:middle}.share-grid .share-link span{min-width:0}
+
+#players li{font-weight:750;color:#005f43}
