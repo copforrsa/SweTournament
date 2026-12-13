@@ -54,6 +54,8 @@ function update(){
  const active=!!(s?.session&&s.spacesReady&&!s.publicMode&&!s.isSuperAdmin&&document.body.classList.contains('swe-management-space')&&['admin','coorganizer'].includes(s.workspace?.role)&&!main.classList.contains('hidden'));
  root.classList.toggle('mnReady',active);
  if(!active){key='';menu(false);if(s?.spacesReady||s?.publicMode||s?.isSuperAdmin)root.classList.remove('mnLoad');return}
+ const wrapped=by('sweWrappedPreviewButton'),ranking=by('view-ranking');
+ if(wrapped&&ranking&&!ranking.contains(wrapped))ranking.prepend(wrapped);
  const v=document.querySelector('.view.active')?.id.slice(5)||s.lastView;
  const league=s.tournaments?.find(t=>t.id===s.activeTour)?.format==='league';
  const section=['teams','matches'].includes(v)?(league?'league':'tournaments'):v==='ranking'?'players':v==='cooler'?'tournaments':v;
@@ -63,6 +65,7 @@ function update(){
  if(key!==signature){
   key=signature;
   by('mnChoice').hidden=true;
+  const photo=by('adminProfilePhoto');
   const top=by('mnMain'),sub=by('mnSub'),account=by('mnAccount');
   top.replaceChildren();sub.replaceChildren();account.replaceChildren();
   for(const name of ['home','tournaments','league','players']){
@@ -75,7 +78,16 @@ function update(){
   if(allowed('simple-swe')&&s.workspace.role==='admin')button(account,'Créer un SWÉ',()=>go('simple-swe'));
   button(account,'Mon profil joueur',()=>{menu(false);window.SWE_SPACES.switchSpace('player')});
   by('mnAlerts').hidden=!allowed('notifications');
-  by('mnAlerts').textContent='Notifications'+(unread?' · '+unread:'');
+  if(photo){if(s.workspace.role!=='admin')photo.hidden=true;account.append(photo);}
+  for(const m of s.memberships||[]){
+   if(m.workspace_id!==s.workspace.id&&['admin','coorganizer'].includes(m.role))
+    button(account,m.workspaces?.name||'Changer de groupe',()=>window.SWE_SPACES.selectGroup(m.workspace_id));
+  }
+  button(account,'Déconnexion',()=>{menu(false);by('logout')?.click()});
+  const alerts=by('mnAlerts');
+  alerts.textContent='Notifications';
+  alerts.setAttribute('aria-label',unread?'Notifications · '+unread:'Notifications');
+  if(unread){const count=document.createElement('span');count.textContent=unread;alerts.append(count)}
   if(v==='home'&&allowed('tournaments')&&!by('newTournamentToggle')?.classList.contains('hidden'))button(sub,'＋ Créer un tournoi',()=>{go('tournaments');by('newTournamentToggle')?.click()}).className='mnCreate';
  }
  root.classList.remove('mnLoad');
@@ -84,7 +96,17 @@ by('mnProfile').onclick=()=>menu(by('mnAccount').hidden);
 by('mnAlerts').onclick=()=>go('notifications');
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){menu(false);by('mnChoice').hidden=true}});
 document.addEventListener('click',e=>{if(!e.target.closest('#managerNav,#main>header,#sweSpaceBar'))menu(false)});
+const cooler=by('view-cooler');
+if(cooler)new MutationObserver(()=>{
+ const select=by('sweCoolerTour4278');
+ if(!select||select.dataset.formatted)return;
+ select.dataset.formatted='1';
+ for(const option of select.options)option.textContent=option.textContent.replace(/(\d{4})-(\d{2})-(\d{2})/,'$3/$2/$1');
+ const title=select.parentElement.querySelector('h2');
+ if(title)title.textContent='Ma glacière';
+}).observe(cooler,{childList:true,subtree:true});
 const watch=new MutationObserver(update);
+if(by('view-home'))watch.observe(by('view-home'),{childList:true});
 for(const el of [document.body,main,...document.querySelectorAll('.view,.tabs .tab,#newTournamentToggle')])watch.observe(el,{attributes:true,attributeFilter:['class','style','disabled']});
 if(document.querySelector('nav.tabs'))watch.observe(document.querySelector('nav.tabs'),{childList:true});
 for(const id of ['sweNotificationsUnreadBadge','coorgAcceptedBadge'])if(by(id))watch.observe(by(id),{childList:true,subtree:true,attributes:true,characterData:true});

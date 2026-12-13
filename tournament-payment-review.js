@@ -74,6 +74,12 @@
     }
     function show({extras,entries}){
       const fragment=document.createDocumentFragment();
+      if(!includeEntries)host.classList.add('iceDesk');
+      function receipt(player,cents,detail,status,validated){
+        const row=line(player,detail);
+        row.append(node('strong',money(cents),'iceMoney'),node('span',status,validated?'icePaid':'iceDue'));
+        return row;
+      }
       const amounts=entries.data||[],separate=extras.data||[];
       if(!includeEntries&&!entries.error){
         const labels={cooler:'Glacière',ice:'Glaçons',beer:'Bières',beers:'Bières',beers_3:'3 bières',beers_5:'5 bières',beers_6:'6 bières',beers_12:'12 bières',soft_drinks:'Boissons sans alcool',ti_punch:'Ti-punch',fruits:'Fruits',cups:'Gobelets',snacks:'Amuse-gueules',other:'Autre apport'};
@@ -84,18 +90,30 @@
           if(!items.length&&p.third_half_participating&&!Number(p.cooler_choice_cents)&&!separate.some(x=>x.player_id===p.player_id))items.push('Participation déclarée');
           if(items.length)contributions.push(line(name(p.player_id),items.join(' · ')));
         }
-        fragment.append(node('h3','Apports et engagements ('+contributions.length+')'),...contributions);
-        if(!contributions.length)fragment.append(node('p','Aucun apport en nature ni engagement complémentaire.'));
+        const supplies=node('section',undefined,'iceSupplies');
+        supplies.append(node('h3','Apports et engagements ('+contributions.length+')'),...contributions);
+        fragment.append(supplies);
+        if(!contributions.length)supplies.append(node('p','Aucun apport en nature ni engagement complémentaire.'));
       }
       const bundled=amounts.filter(p=>Number(p.cooler_choice_cents)>0);
       if(tournament.third_half_active||!includeEntries||bundled.length||separate.length||extras.error){
         const section=node('section');
-        section.append(node('h3','🧊 Paiements de la glacière'));
+        if(!includeEntries){
+          section.className='iceReceipts';
+          const summary=node('div',undefined,'iceSummary');
+          for(const paid of [true,false]){
+            const sum=separate.reduce((v,p)=>v+((p.status==='confirmed')===paid?Number(p.cents):0),0)+bundled.reduce((v,p)=>v+(!!p.manual_paid_at===paid?Number(p.cooler_choice_cents):0),0);
+            const metric=node('div',paid?'Validé':'À encaisser ou vérifier');
+            metric.append(node('strong',entries.error||extras.error?'—':money(sum)));
+            summary.append(metric);
+          }
+          section.append(node('h3','Paiements de la glacière'),summary);
+        }else section.append(node('h3','🧊 Paiements de la glacière'));
         section.append(button('Actualiser les paiements',reload));
         const awaiting=[],paid=[];
         for(const extra of separate){
           const validated=extra.status==='confirmed';
-          const row=line(name(extra.player_id),money(extra.cents)+' · Glacière seule · '+(validated?'Validé':'En attente de validation'));
+          const row=!includeEntries?receipt(name(extra.player_id),extra.cents,'Glacière seule',validated?'Validé':'À vérifier',validated):line(name(extra.player_id),money(extra.cents)+' · Glacière seule · '+(validated?'Validé':'En attente de validation'));
           if(!validated){
             for(const [accept,label] of [[true,'Valider '+money(extra.cents)],[false,'Écarter']]){
               row.append(button(label,btn=>review(btn,(accept?'Confirmer la réception de ':'Écarter la déclaration de ')+money(extra.cents)+' pour '+name(extra.player_id)+' ?',
@@ -108,7 +126,7 @@
         for(const entry of bundled){
           const extra=Number(entry.cooler_choice_cents),total=Number((entry.payment_preference==='onsite'?tournament.onsite_entry_fee_cents:null)??entryFee)+extra,validated=!!entry.manual_paid_at;
           const status=validated?'Validé':entry.payment_preference==='online'?'En attente de validation':'À encaisser sur place';
-          const row=line(name(entry.player_id),money(extra)+' de glacière inclus dans le règlement de '+money(total)+' · '+status);
+          const row=!includeEntries?receipt(name(entry.player_id),extra,'Inclus dans le règlement de '+money(total),status,validated):line(name(entry.player_id),money(extra)+' de glacière inclus dans le règlement de '+money(total)+' · '+status);
           if(!validated&&entry.payment_preference==='online')row.append(entryAction(entry,total,'Valider le règlement de '+money(total)),switchToOnsite(entry));
           (validated?paid:awaiting).push(row);
         }

@@ -30,3 +30,34 @@ html.mnReady #view-home .swe-home-shortcuts-card [data-go]{background:#e4f5ee!im
  #managerNav #mnSub{gap:3px}
  #managerNav #mnSub button{flex:auto}
 }
+html.mnReady body #main>header.top,html.mnReady body #sweSpaceBar,#view-home #sweWrappedPreviewButton,#view-ranking:has(#sweWrappedPreviewButton) #sweWrappedRankingButton{display:none!important}
+#managerNav #mnAlerts span{display:inline-grid;place-items:center;min-width:24px;min-height:24px;margin-left:6px;border-radius:20px;background:#ffe5e8;color:#c00f29;font-weight:900;padding:0 4px}
+html.mnReady #managerNav{z-index:101}
+#managerNav #mnAccount{position:absolute;top:66px;right:0;width:min(310px,100%);box-sizing:border-box;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:3px;padding:10px;border:1px solid #dae7e1;box-shadow:0 16px 42px #052d202b;max-height:68dvh;overflow:auto;z-index:3}
+#managerNav #mnAccount[hidden]{display:none!important}
+#managerNav #mnAccount button{text-align:left;flex-shrink:0}
+#managerNav #mnAccount>button:last-child{border-top:1px solid #e4ede8!important;color:#ab1931!important}
+#managerNav #adminProfilePhoto{margin:0;border-top:1px solid #e4ede8;padding-top:5px;gap:4px}
+#managerNav #adminProfilePhoto[hidden]{display:none!important}
+#managerNav #adminPhotoPreview img{width:34px;height:34px}
+html.mnReady #view-home #hostWelcomeCard{background:transparent!important;color:#071e21!important;border:none!important;box-shadow:none!important;padding:4px 0 16px;margin:0}
+html.mnReady #view-home #hostWelcomeTitle{font:900 clamp(24px,3vw,34px)/1.2 system-ui!important;color:#071e21!important}
+html.mnReady #hostWelcomeEmail,html.mnReady #hostWelcomeCard .guest-badge{display:none!important}
+#view-ranking #sweWrappedPreviewButton{background:#053d31!important;color:#ffda33!important}
+#view-cooler .card:has(#sweCoolerTour4278){padding:clamp(12px,2.4vw,30px);background:#fff;border-radius:20px;font:500 15px/1.5 system-ui;color:#102926}
+#view-cooler .card:has(#sweCoolerTour4278)>h2{font:900 clamp(26px,3vw,34px)/1.2 system-ui;letter-spacing:-1px;color:#073a31;margin:0}
+#view-cooler #sweCoolerTour4278{width:100%;min-width:0;font:750 16px system-ui;background:#ecf7f2;color:#054f3b;border:1px solid #c5e1d5;border-radius:12px;padding:14px;text-overflow:ellipsis}
+#view-cooler .iceDesk{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start;width:100%;box-sizing:border-box;background:transparent;padding:0;border:none}
+#view-cooler .iceDesk>section{min-width:0;padding:18px;background:white;border:1px solid #dfebe5;border-radius:16px;box-shadow:0 5px 16px #042c2108}
+#view-cooler .iceDesk h3{margin:0 0 15px;font:850 21px/1.25 system-ui;color:#082e28;letter-spacing:-.6px}
+#view-cooler .iceDesk .row{padding:14px 0!important;border-color:#e4eeea!important;display:flex;align-items:center;font:700 16px/1.4 system-ui;overflow-wrap:anywhere}
+#view-cooler .iceDesk .row small{font:550 14px/1.5 system-ui;color:#385d51;margin-top:3px}
+#view-cooler .iceSupplies .row:before{content:"✓";display:grid;place-items:center;width:32px;height:32px;background:#e4f6ed;color:#006349;border-radius:50%}
+#view-cooler .iceSummary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+#view-cooler .iceSummary>div,#view-cooler .icePaid,#view-cooler .iceDue{background:#e5f7ef;color:#006047;border-radius:10px;padding:8px 11px;font:750 13px/1.4 system-ui}
+#view-cooler .iceSummary>div:last-child,#view-cooler .iceDue{background:#fff3cb;color:#714800}
+#view-cooler .iceSummary strong{display:block;font:900 23px/1.4 system-ui}
+#view-cooler .iceMoney{font-size:18px;color:#00543e}
+#view-cooler .iceDesk summary{padding:14px 0;font-weight:800;color:#006147;cursor:pointer}
+#view-cooler .iceReceipts>button{width:100%;background:#006147;color:white;font:750 14px system-ui;border:none;border-radius:10px;min-height:44px}
+@media(max-width:850px){#view-cooler .iceDesk{grid-template-columns:minmax(0,1fr)}#view-cooler .iceDesk>section{padding:12px}#view-cooler .iceDesk .row>div{min-width:0!important;flex-basis:65%!important}}
