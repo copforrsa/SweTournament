@@ -26,7 +26,7 @@
     cache.set(key,request);
     request.promise=Promise.all([
       sb.rpc('admin_cooler_extras',{p_tournament_id:tournament.id}),
-      sb.from('tournament_players').select('player_id,payment_preference,cooler_choice_cents,manual_paid_at').eq('tournament_id',tournament.id).eq('present',true)
+      sb.from('tournament_players').select('player_id,payment_preference,cooler_choice_cents,manual_paid_at,third_half_participating,third_half_contribution_mode,third_half_pledge_cents,third_half_contribution_item,third_half_extra_items').eq('tournament_id',tournament.id).eq('present',true)
     ]).then(([extras,entries])=>{
       if(extras.error||entries.error)cache.delete(key);
       return {extras,entries};
@@ -75,6 +75,18 @@
     function show({extras,entries}){
       const fragment=document.createDocumentFragment();
       const amounts=entries.data||[],separate=extras.data||[];
+      if(!includeEntries&&!entries.error){
+        const labels={cooler:'Glacière',ice:'Glaçons',beer:'Bières',beers:'Bières',beers_3:'3 bières',beers_5:'5 bières',beers_6:'6 bières',beers_12:'12 bières',soft_drinks:'Boissons sans alcool',ti_punch:'Ti-punch',fruits:'Fruits',cups:'Gobelets',snacks:'Amuse-gueules',other:'Autre apport'};
+        const contributions=[];
+        for(const p of amounts){
+          const items=[p.third_half_contribution_item,...(p.third_half_extra_items||[])].filter(Boolean).map(k=>labels[k]||k);
+          if(p.third_half_pledge_cents>0)items.push('Promesse de '+money(p.third_half_pledge_cents));
+          if(!items.length&&p.third_half_participating&&!Number(p.cooler_choice_cents)&&!separate.some(x=>x.player_id===p.player_id))items.push('Participation déclarée');
+          if(items.length)contributions.push(line(name(p.player_id),items.join(' · ')));
+        }
+        fragment.append(node('h3','Apports et engagements ('+contributions.length+')'),...contributions);
+        if(!contributions.length)fragment.append(node('p','Aucun apport en nature ni engagement complémentaire.'));
+      }
       const bundled=amounts.filter(p=>Number(p.cooler_choice_cents)>0);
       if(tournament.third_half_active||!includeEntries||bundled.length||separate.length||extras.error){
         const section=node('section');

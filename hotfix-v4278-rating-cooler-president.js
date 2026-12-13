@@ -442,18 +442,20 @@
       });
       if (r.error || !root.classList.contains('active') || appState()?.workspace?.id!==workspaceId) return;
       setupCheckedAt=Date.now();
-      const signature=JSON.stringify([workspaceId,r.data]);
+      const archives=(st.tournaments||[]).filter(t=>t.status==='finished'&&t.third_half_active&&t.workspace_id===workspaceId)
+        .map(t=>({tournament_id:t.id,tournament_name:t.name,tournament_date:t.tournament_date,archive:true}))
+        .sort((a,b)=>String(b.tournament_date).localeCompare(String(a.tournament_date)));
+      const signature=JSON.stringify([workspaceId,r.data,archives]);
       if(root.dataset.setupSignature===signature && E('sweCoolerTour4278'))return;
       const previous=root.dataset.setupWorkspace===workspaceId?E('sweCoolerTour4278')?.value:null;
       const legacyRevolut=!root.dataset.setupWorkspace||root.dataset.setupWorkspace===workspaceId?E('sweRevolutReconcile52'):null;
       root.dataset.setupSignature=signature;root.dataset.setupWorkspace=workspaceId;
       coolerData = r.data || {};
-      const tours = Array.isArray(coolerData.tournaments)
-          ? coolerData.tournaments
-          : [],
+      const live=Array.isArray(coolerData.tournaments)?coolerData.tournaments:[];
+      const tours=live.concat(archives.filter(a=>!live.some(t=>t.tournament_id===a.tournament_id))),
         packs = Array.isArray(coolerData.packages) ? coolerData.packages : [];
       root.innerHTML =
-        '<div class="card"><h2 class="sectiontitle">🧊 Glacière / 3e mi-temps</h2><p class="muted">Partage ton propre lien de paiement et active, si le complexe le propose, un ou plusieurs packs boissons créés par le Super Admin.</p><select id="sweCoolerTour4278"><option value="">Choisir un Swé</option>' +
+        '<div class="card"><h2 class="sectiontitle">🧊 Glacière / 3e mi-temps</h2><p class="muted">Retrouve les apports et les paiements de chaque SWÉ, y compris les éditions terminées.</p><select id="sweCoolerTour4278"><option value="">Choisir un Swé</option>' +
         tours
           .map(
             (t) =>
@@ -462,7 +464,7 @@
               '">' +
               esc(t.tournament_name) +
               " • " +
-              esc(t.tournament_date) +
+              esc(t.tournament_date) + (t.archive?" • Terminé":"") +
               (t.complex_name ? " • " + esc(t.complex_name) : "") +
               "</option>",
           )
@@ -472,6 +474,7 @@
       const select=E('sweCoolerTour4278');
       const selected=previous||st.activeTour;
       select.value=tours.some(t=>t.tournament_id===selected)?selected:(tours[0]?.tournament_id||'');
+      select.setAttribute('aria-label','SWÉ de la glacière');
       select.onchange = drawCoolerEditor;
       drawCoolerEditor();
       function drawCoolerEditor() {
@@ -479,10 +482,17 @@
           box = E("sweCoolerEditor4278");
         if (!id) {
           box.innerHTML =
-            '<div class="muted">Sélectionne un Swé pour configurer la 3e mi-temps.</div>';
+            '<div class="muted">Sélectionne un SWÉ pour consulter les participations.</div>';
+          if(!tours.length)box.textContent='Aucun SWÉ avec glacière pour ce groupe.';
           return;
         }
         const t = tours.find((x) => String(x.tournament_id) === String(id));
+        if(t.archive){
+          const tour=st.tournaments.find(row=>row.id===id&&row.workspace_id===workspaceId);
+          box.replaceChildren();
+          if(tour)window.sweMountTournamentPaymentReview(box,tour,false);
+          return;
+        }
         const selected = new Set((t.selected_package_ids || []).map(String)),
           eligible = packs.filter(
             (p) => String(p.complex_id) === String(t.complex_id),
