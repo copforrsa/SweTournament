@@ -1994,7 +1994,17 @@ document.addEventListener('swe:rendered',render);document.addEventListener('swe:
    card.className='card';
    card.dataset.playerSections='organizer';
    card.style.setProperty('--player-order','1');
-   card.innerHTML='<h2>🏆 Créer mon espace organisateur</h2><p>Compare les formules SWÉ et leurs options avant de choisir ton espace.</p><div id="sweOrganizerCatalog52"></div><p class="swe-organizer-disclaimer">Le choix d’une formule ici ne déclenche aucun paiement ni abonnement. Les éventuelles conditions commerciales seront confirmées dans le parcours de souscription.</p><button type="button" class="primary" id="sweOrganizerContinue52">Continuer vers la création de mon espace →</button><p id="sweOrganizerOfferStatus52" role="status"></p>';
+   card.innerHTML=`
+    <div class="plansBanner"><strong>SWÉ ORGANISATEUR</strong>
+     <h1>Crée ton espace organisateur</h1>
+     <p>Choisis ta formule pour gérer ton groupe, tes tournois et tes classements.</p>
+    </div>
+    <div id="sweOrganizerCatalog52"></div>
+    <div class="plansSummary">
+     <div><b id="sweOrganizerOfferStatus52" role="status">Chargement des formules…</b>
+     <p class="swe-organizer-disclaimer">Tu pourras vérifier ton choix avant de souscrire. Aucun paiement à cette étape.</p></div>
+     <button type="button" class="primary" id="sweOrganizerContinue52" disabled>Continuer →</button>
+    </div>`;
    view.append(card);
    E('sweOrganizerContinue52').onclick=()=>{
      try{localStorage.setItem('swe_selected_offer',selected);localStorage.setItem('swe_selected_billing',billing)}catch(_){}
@@ -2010,7 +2020,17 @@ document.addEventListener('swe:rendered',render);document.addEventListener('swe:
        if(code)selected=code;
        billing=annual?'annual':'monthly';
        const line=E('sweOrganizerOfferStatus52');
-       if(line)line.textContent=code?'Formule choisie : '+(code==='standard'?'Standard':code==='pro'?'Pro':code)+'. Tu peux consulter toutes les options avant de poursuivre.':'';
+       const choice=catalog.querySelector('.offer-card.selected');
+       const name=choice?.querySelector('h2')?.textContent;
+       const price=choice?.querySelector('.offer-price')?.textContent;
+       E('sweOrganizerContinue52').disabled=!code||!choice;
+       line.textContent=code&&choice?name+' · '+price:'Sélectionne une formule pour continuer.';
+       for(const icon of catalog.querySelectorAll('.offer-icon')){
+        const symbol=icon.closest('.offer-card').classList.contains('featured')
+          ? '<circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8q6 1 6 8"/>'
+          : '<path d="M5 17 2 6l6 5 4-8 4 8 6-5-3 11zM6 21h12"/>';
+        icon.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'+symbol+'</svg>';
+       }
       }});
     }else catalog.textContent='Catalogue temporairement indisponible. Réessaie après actualisation.';
   }
