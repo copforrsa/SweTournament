@@ -4,7 +4,7 @@ const by=id=>document.getElementById(id),root=document.documentElement;
 const tab=v=>document.querySelector('.tabs .tab[data-view="'+v+'"]');
 const nav=document.createElement('div');
 nav.id='managerNav';
-nav.innerHTML='<div class="mnTop"><strong>SWÉ <small>Gestionnaire</small></strong><div id="mnMain"></div><button id="mnAlerts" aria-label="Notifications">Notifications</button><button id="mnProfile" aria-expanded="false" aria-controls="mnAccount">Profil ▾</button></div><div id="mnAccount" hidden></div><div id="mnSub"></div><div id="mnChoice" hidden></div>';
+nav.innerHTML='<div class="mnTop"><strong>SWÉ <small>Gestionnaire</small></strong><div id="mnMain"></div><button id="mnAlerts" aria-label="Notifications">Notifications</button><button id="mnProfile" aria-expanded="false" aria-controls="mnAccount" aria-label="Profil"><span id="mnAvatar" aria-hidden="true"></span><span class="mnProfileText">Profil</span> ▾</button></div><div id="mnAccount" hidden></div><div id="mnSub"></div><div id="mnChoice" hidden></div>';
 const main=by('main');
 main.prepend(nav);
 const labels={'simple-swe':'Créer un SWÉ',home:'Accueil',players:'Joueurs / Notes',ranking:'Classement',tournaments:'Tournois',league:'Ligue',teams:'Équipes',matches:'Matchs',cooler:'Glacière',permissions:'Autorisations',coorganizers:'Co-gestionnaires'};
@@ -49,11 +49,26 @@ function competition(v,league){
  button(area,'Fermer',()=>area.hidden=true);
 }
 let key='';
+function avatar(s){
+ const host=by('mnAvatar'),p=s.playerDashboard?.profile,linked=s.players?.find(x=>x.id===s.myLinkedPlayerId);
+ const sources=[by('adminPhotoPreview')?.dataset.src,s.onboardingStatus?.avatar_url,p?.avatar_url,linked?.avatar_url,s.session.user?.user_metadata?.avatar_url].filter(Boolean);
+ const initial=(p?.nickname||linked?.name||s.onboardingStatus?.first_name||'Profil').trim().slice(0,1).toUpperCase();
+ const id=JSON.stringify([s.session.user?.id,initial,...sources]);
+ if(host.dataset.key===id)return;
+ host.dataset.key=id;host.textContent=initial;
+ if(!sources.length)return;
+ const img=new Image();img.alt='';img.referrerPolicy='no-referrer';
+ const choices=[...new Set(sources)];
+ img.onerror=()=>{if(choices.length)img.src=choices.shift();else img.remove()};
+ img.src=choices.shift();host.append(img);
+}
+
 function update(){
  const s=typeof S==='undefined'?null:S;
  const active=!!(s?.session&&s.spacesReady&&!s.publicMode&&!s.isSuperAdmin&&document.body.classList.contains('swe-management-space')&&['admin','coorganizer'].includes(s.workspace?.role)&&!main.classList.contains('hidden'));
  root.classList.toggle('mnReady',active);
  if(!active){key='';menu(false);if(s?.spacesReady||s?.publicMode||s?.isSuperAdmin)root.classList.remove('mnLoad');return}
+ avatar(s);
  const wrapped=by('sweWrappedPreviewButton'),ranking=by('view-ranking');
  if(wrapped&&ranking&&!ranking.contains(wrapped))ranking.prepend(wrapped);
  const v=document.querySelector('.view.active')?.id.slice(5)||s.lastView;
@@ -88,7 +103,6 @@ function update(){
   alerts.textContent='Notifications';
   alerts.setAttribute('aria-label',unread?'Notifications · '+unread:'Notifications');
   if(unread){const count=document.createElement('span');count.textContent=unread;alerts.append(count)}
-  if(v==='home'&&allowed('tournaments')&&!by('newTournamentToggle')?.classList.contains('hidden'))button(sub,'＋ Créer un tournoi',()=>{go('tournaments');by('newTournamentToggle')?.click()}).className='mnCreate';
  }
  root.classList.remove('mnLoad');
 }
@@ -106,6 +120,8 @@ if(cooler)new MutationObserver(()=>{
  if(title)title.textContent='Ma glacière';
 }).observe(cooler,{childList:true,subtree:true});
 const watch=new MutationObserver(update);
+if(by('adminPhotoPreview'))watch.observe(by('adminPhotoPreview'),{attributes:true,attributeFilter:['data-src'],childList:true});
+document.addEventListener('swe:player-profile-updated',update);
 if(by('view-home'))watch.observe(by('view-home'),{childList:true});
 for(const el of [document.body,main,...document.querySelectorAll('.view,.tabs .tab,#newTournamentToggle')])watch.observe(el,{attributes:true,attributeFilter:['class','style','disabled']});
 if(document.querySelector('nav.tabs'))watch.observe(document.querySelector('nav.tabs'),{childList:true});
