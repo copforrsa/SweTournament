@@ -2369,6 +2369,31 @@ html[data-simple-swe-premium="1"] body{background:#f4f7f7!important}
 #view-simple-swe :is(input,select){min-width:0;max-width:100%;accent-color:#005f43}
 @media(max-width:760px){#view-simple-swe .swe4351-hero{background-position:72% center}#view-simple-swe .swe4351-card{padding:14px}#view-simple-swe .swe4351-grid4{grid-template-columns:1fr}}
 
+
+#view-simple-swe .venue16{container-type:inline-size;margin-top:18px;padding:16px;background:#f1faf5;border:1px solid #c5e1d3;border-radius:17px;color:#082c25;min-width:0}
+#view-simple-swe .venue16 h3{display:flex;align-items:center;gap:8px;font-size:19px;color:#005d43;margin:0 0 12px;font-weight:850}
+#view-simple-swe .venue16 label{display:block;min-width:0;margin:0;font-size:14px;font-weight:750;color:#25453c}
+#view-simple-swe .venue16 :is(input,select){display:block;width:100%;min-width:0;box-sizing:border-box;min-height:48px;margin:6px 0 0;border-radius:11px;border:1px solid #bad6ca;background:white;color:#08241e;padding:10px;font-size:16px;font-weight:650}
+#view-simple-swe .venue16 :is(input,select):focus-visible{outline:3px solid #00825766}
+#view-simple-swe #venuePoint16{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;overflow-wrap:anywhere}
+#view-simple-swe #venueName16{display:block;font-size:16px}
+#view-simple-swe #venueAddress16{font-size:14px;color:#385c51}
+#view-simple-swe #simpleMap{flex:none;text-align:center;padding:12px 16px;border-radius:12px;background:#006348;color:white!important;text-decoration:none;font-size:15px;box-sizing:border-box}
+#view-simple-swe #simpleMap:hover{background:#004733}
+#view-simple-swe #venueFields16{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.1fr);gap:12px;margin-top:16px;border-top:1px solid #bad6ca;padding-top:14px}
+#view-simple-swe .venue16 #swe4351Fee{background:#fff1b7;color:#423206;border-color:#ecd780;font-weight:850;text-align:center}
+#view-simple-swe .venue16 [hidden]{display:none!important}
+@container(max-width:610px){
+ #view-simple-swe #venueFields16{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #venueFields16 label:first-child{grid-column:1/-1}
+}
+@container(max-width:420px){
+ #view-simple-swe #venuePoint16{flex-direction:column;align-items:stretch}
+ #view-simple-swe #venueFields16{grid-template-columns:minmax(0,1fr)}
+}
+html[data-swe-theme=dark] #view-simple-swe .venue16{background:#0b302a!important;border-color:#285c4d}
+html[data-swe-theme=dark] #view-simple-swe .venue16 :is(h3,label,strong,span){color:#e1fff2!important}
+html[data-swe-theme=dark] #view-simple-swe .venue16 :is(input,select){background:#112822!important;color:white!important}
 `;document.head.appendChild(s)}
 function mount(){css();const main=E('main'),nav=main?.querySelector('nav.tabs');if(!main||!nav)return;let tab=E('simpleSweTab');if(!tab){tab=document.createElement('button');tab.type='button';tab.className='tab';tab.id='simpleSweTab';tab.dataset.view='simple-swe';tab.textContent='Créer un SWÉ';const my=nav.querySelector('[data-view="myplayer"]');my?.insertAdjacentElement('afterend',tab);tab.onclick=()=>show('public')}
  let view=E('view-simple-swe');if(!view){view=document.createElement('div');view.id='view-simple-swe';view.className='view';view.innerHTML=pageHtml();main.appendChild(view);wire();defaults()}}
@@ -2388,8 +2413,18 @@ function pageHtml(){return `
   <section class="swe4351-card">
     <div class="swe4351-section-head"><h2 class="swe4351-section-title"><span class="swe4351-stepnum">1</span>Configurer le match</h2><span class="swe4351-muted">Renseigne les informations principales de ton match.</span></div>
     <div class="swe4351-grid3"><label>Nom du SWÉ *<input id="swe4351Title" maxlength="80" placeholder="Ex. SWÉ du dimanche"></label><label>Date *<input id="swe4351Date" type="date"></label><label>Heure *<input id="swe4351Time" type="time" value="09:00"></label></div>
-    <div class="swe4351-grid4"><label>Complexe / lieu *<select id="swe4351Venue"><option value="">Chargement…</option></select></label><label>Terrain *<select id="swe4351Terrain"><option value="">Choisir un complexe d’abord</option></select></label><label>Tarif par joueur<input id="swe4351Fee" value="0 €" readonly></label><label>N° de réservation<input id="swe4351Reservation" maxlength="120" placeholder="Ex. Résa n° 12345"></label></div>
-    <a id="simpleMap" hidden target="_blank" rel="noopener noreferrer"></a>
+    <section class="venue16" aria-labelledby="venueTitle16">
+      <h3 id="venueTitle16"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Lieu du match</h3>
+      <label>Complexe ou lieu *<select id="swe4351Venue"><option value="">Chargement…</option></select></label>
+      <div id="venuePoint16" hidden><div aria-live="polite"><strong id="venueName16"></strong><span id="venueAddress16"></span></div>
+        <a id="simpleMap" hidden target="_blank" rel="noopener noreferrer">Voir sur la carte <svg width="16" height="16" style="vertical-align:middle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      </div>
+      <div id="venueFields16" hidden>
+        <label>Terrain *<select id="swe4351Terrain"><option value="">Choisir un terrain</option></select></label>
+        <label>Tarif par joueur<input id="swe4351Fee" value="0 €" readonly></label>
+        <label>N° de réservation<input id="swe4351Reservation" maxlength="120" placeholder="Ex. 12345"></label>
+      </div>
+    </section>
     <details id="simplePlaces" hidden><summary>Mes lieux · Ajouter un lieu</summary>
       <div id="simpleSaved"></div>
       <label>Nom du lieu<input id="placeName" maxlength="100" placeholder="Ex. Terrain du quartier"></label>
@@ -2519,10 +2554,16 @@ function simpleFeeCents(){if(selectedVenue()?.kind!=='complex')return 0;
 function renderPrice(){
  const box=E('swe4351Tariffs'),fee=E('swe4351Fee');if(!box||!fee)return;
  const v=selectedVenue(),complex=v?.kind==='complex',map=E('simpleMap');
- map.hidden=!v?.item;
- if(!map.hidden){map.href=placeLink(v.item);map.textContent='📍 '+(v.item.address||v.item.city||v.item.name||'Voir la localisation')+' · Voir sur la carte ↗'}
+ E('venuePoint16').hidden=map.hidden=!v?.item;
+ E('venueFields16').hidden=!complex;
+ if(v?.item){
+  const {name,address,city}=v.item;
+  E('venueName16').textContent=name||'Point de rendez-vous';
+  E('venueAddress16').textContent=[address,city&&!String(address||'').toLowerCase().includes(city.toLowerCase())?city:null].filter(Boolean).join(' · ');
+  map.href=placeLink(v.item);
+ }else map.removeAttribute('href');
  for(const el of [fee,box,E('swe4351Terrain'),E('swe4351Reservation')])el.parentElement.hidden=!complex;
- E('swe4351Venue').parentElement.style.gridColumn=complex?'':'1 / -1';
+
  E('payHint').textContent=paymentUrl()?'Paiement en ligne via le lien de l’organisateur.':'Paiement sur place le jour du match.';
  if(!complex){fee.value='';box.innerHTML='';return}
  const cents=simpleFeeCents();fee.value=cents?money(cents):'À confirmer';
