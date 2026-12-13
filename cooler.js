@@ -5,23 +5,27 @@ let busy=false;
 async function openCooler(id,client,verify=false){
  if(busy||byId('coolerEditor')?.open)return;
  const dialog=document.createElement('dialog');dialog.id='coolerEditor';
- dialog.innerHTML=`<form><button type="button" class="coolerClose" aria-label="Fermer">×</button>
- <small>SWÉ ORGANISATEUR</small><h2>Ma 3ᵉ mitan</h2><strong id="coolerMatch"></strong>
+ dialog.innerHTML=`<form><div class="coolerHero"><button type="button" class="coolerClose" aria-label="Fermer">×</button>
+ <small>ESPACE ORGANISATEUR</small><h2>Ma 3ᵉ mitan</h2><strong id="coolerMatch"></strong></div>
  <p role="status" id="coolerNotice">Chargement…</p>
  <div id="coolerContent" hidden>
  <p id="coolerOffer"></p>
- <label>Participation par personne (€)<input name="amount" type="number" step="0.01" min="0" max="9999.99" inputmode="decimal" placeholder="Ex. 3,00"></label>
- <label>Lien de paiement de la glacière<input name="cooler" type="url" maxlength="2048" placeholder="https://…"></label>
- <p>Crée un lien Revolut, Wero ou autre pour le montant indiqué. Sans lien, la participation se règle sur place.</p>
- <label>Lien de paiement du match<input name="match" type="url" maxlength="2048" placeholder="https://…"></label>
- <p>Pour encaisser les deux en ligne, renseigne deux liens distincts. Chaque champ vide masque le bouton correspondant.</p>
+ <details id="coolerTest" hidden><summary>Carte de test Stripe · Aucun débit</summary>
+ Visa <b>4242 4242 4242 4242</b><br>Expiration <b>12/34</b> · CVC <b>123</b></details>
+ <h3>La glacière</h3>
+ <label>Montant par joueur (€)<input name="amount" type="number" step="0.01" min="0" max="9999.99" inputmode="decimal" placeholder="Ex. 3,00"></label>
+ <label>Lien de la glacière · facultatif<input name="cooler" type="url" maxlength="2048" placeholder="https://…"></label>
+ <p>Utilise un lien Revolut, Wero ou autre du même montant.</p>
+ <label>Lien du match · facultatif<input name="match" type="url" maxlength="2048" placeholder="https://…"></label>
+ <p>Un lien distinct par règlement. Sans lien, règlement sur place et aucun bouton de paiement.<span id="externalWarning" hidden> Les liens externes peuvent débiter réellement.</span></p>
  <div id="coolerList"></div>
  <button type="submit" class="coolerPrimary"></button></div></form>`;
  document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
  const form=dialog.querySelector('form'),fields=form.elements,notice=byId('coolerNotice'),submit=form.querySelector('[type=submit]');
  form.querySelector('.coolerClose').onclick=()=>dialog.close();
+ let testMode=false;
  async function checkout(check){
-  const r=await client.functions.invoke('stripe-swe-cooler',{body:{id,verify:check}});
+  const r=await client.functions.invoke('stripe-swe-cooler',{body:{id,verify:check,expectedTest:testMode}});
   if(r.error)throw Error('Paiement indisponible. Réessaie depuis Mes SWÉ.');
   return r.data;
  }
@@ -33,13 +37,16 @@ async function openCooler(id,client,verify=false){
   const state=!d.included&&!d.active?await checkout(true):{};
   if(!dialog.open)return;
   if(state.active)d.active=true;
+  testMode=!!(state.test||d.test);
+  byId('coolerTest').hidden=!testMode||d.active;
+  byId('externalWarning').hidden=!testMode;
   const blocked=state.unavailable||state.pending;
   notice.textContent=state.unavailable?'Le paiement de 1,50 € est temporairement indisponible. Aucun débit.':verify&&!d.active?'Paiement en attente de confirmation. Réouvre ce volet dans quelques instants.':'';
   byId('coolerMatch').textContent=d.title;
-  byId('coolerOffer').textContent=d.active?'Option activée pour ce match.':d.included?'Inclus dans ton abonnement.':'1,50 € pour ce SWÉ uniquement, à la charge de l’organisateur. La glacière apparaîtra sur l’invitation après paiement.';
+  byId('coolerOffer').textContent=d.active?(testMode?'✓ Test validé · 3ᵉ mitan activée':'Option activée pour ce match.'):d.included?'Inclus dans ton abonnement.':'1,50 € · À ta charge pour ce SWÉ, sans abonnement.';
   fields.amount.value=d.cents==null?'':d.cents/100;fields.match.value=d.match||'';fields.cooler.value=d.cooler||'';
   if(d.active)byId('coolerList').textContent='Participants à la glacière ('+d.names.length+') · '+(d.names.join(', ')||'Aucune confirmation')+'. Les paiements externes sont à vérifier auprès de ton prestataire.';
-  submit.textContent=d.active?'Enregistrer les modifications':d.included?'Activer la 3ᵉ mitan':'Activer et payer 1,50 € →';
+  submit.textContent=d.active?'Enregistrer les modifications':d.included?'Activer la 3ᵉ mitan':testMode?'Tester le paiement · 1,50 € →':'Activer et payer 1,50 € →';
   if(blocked){
    submit.disabled=true;submit.textContent=state.pending?'Paiement en attente':'Paiement indisponible';
    for(const input of form.querySelectorAll('input'))input.disabled=true;
@@ -81,6 +88,6 @@ if(id&&/^[a-f0-9-]{36}$/i.test(id)){
   opened=true;const u=new URL(location.href);u.searchParams.delete('cooler');u.searchParams.delete('result');history.replaceState(history.state,'',u);
   openCooler(id,sb,params.get('result')==='success');
  };
- document.addEventListener('swe:rendered',resume);document.addEventListener('swe:page-view',resume);resume();
+ window.addEventListener('load',resume);document.addEventListener('swe:rendered',resume);document.addEventListener('swe:page-view',resume);resume();
 }
 })();

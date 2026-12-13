@@ -15,3 +15,16 @@
 #coolerInvite strong{display:block;font-size:21px;margin:12px 0}
 #coolerInvite [hidden],#coolerContent[hidden],#coolerInvite[hidden],#manageCooler[hidden]{display:none!important}
 #coolerInvite p{font-size:14px;overflow-wrap:anywhere}
+#coolerEditor form{padding:0 20px 12px}
+#coolerEditor .coolerHero{margin:0 -20px 15px;padding:20px;background:linear-gradient(100deg,#002f28 15%,#002e2588),url(/assets/simple/field-0.webp) center/cover;color:white;overflow-wrap:anywhere}
+#coolerEditor small{color:#ffda46;font-size:11px}
+#coolerEditor h2{color:white;font-size:30px;line-height:1.15;letter-spacing:-1px}
+#coolerEditor h3{margin:16px 0 0;font-size:20px;color:#053932}
+#coolerEditor label{font-size:14px;margin-top:9px}
+#coolerEditor input{padding:10px}
+#coolerEditor #coolerTest{background:#fff5cb;border-radius:10px;padding:11px 12px;font-size:14px;line-height:1.65;color:#543e00}
+#coolerEditor summary{cursor:pointer;font-weight:800}
+#coolerEditor #externalWarning{font-weight:750}
+#coolerEditor [hidden],#coolerNotice:empty{display:none!important}
+#coolerEditor .coolerPrimary{min-height:50px}
+#coolerEditor #coolerTest summary::after{content:none}
