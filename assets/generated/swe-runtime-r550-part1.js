@@ -688,10 +688,21 @@ function filterDiscovery(){
  E('simpleFilters').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(filter===b.dataset.format)));
 }
 
+window.sweCallSlot=async(id,out)=>{
+ try{const r=await api().rpc('swe_call_available_v1',{p_id:id});if(r.error)throw r.error;
+ out.textContent=r.data? r.data+(r.data===1?' invitation envoyée':' invitations envoyées'):'Aucun nouveau joueur disponible.'}
+ catch(e){out.textContent=e.message||'Envoi impossible. Réessaie dans Mes SWÉ.'}
+};
 function ensure(view){
  if(E('swePlayerHeader'))return;
  const header=node('header','swePlayerHeader','<a class="swe-player-brand" href="?start=player" aria-label="Accueil joueur SWÉ"><i>SWÉ</i> Simple</a><nav id="swePlayerNav" aria-label="Rubriques de mon espace joueur">'+navPanels.map((p,i)=>'<button type="button" data-player-panel="'+p+'">'+navLabels[i]+'</button>').join('')+'</nav><button id="swePlayerHomeAlerts" aria-label="Notifications"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18h16l-2-4V9a6 6 0 0 0-12 0v5zM10 21q2 2 4 0"/></svg></button><div id="swePlayerAccount"><button type="button" id="swePlayerAccountToggle" aria-expanded="false" aria-controls="swePlayerAccountMenu"><span id="swePlayerAvatar" aria-hidden="true">●</span><span id="swePlayerName">Mon compte</span><span aria-hidden="true">⌄</span></button><div id="swePlayerAccountMenu" class="swe-player-account-menu hidden"><button type="button" data-player-panel="profile">Mon profil</button><button type="button" data-player-panel="preferences">Mes préférences</button><button type="button" id="swePlayerSwitchToggle" aria-expanded="false" aria-controls="swePlayerProfiles">⇄ Changer de profil</button><div id="swePlayerProfiles" class="hidden"></div><button type="button" id="swePlayerLogout">Se déconnecter</button></div></div>');
  view.prepend(header);
+ const profileBanner=node('section','playerProfileBanner','<small>SWÉ SIMPLE</small><h2>Mon profil</h2><button type="button" data-player-panel="preferences">Mes disponibilités et préférences →</button>');
+ group(profileBanner,'profile preferences',0);view.append(profileBanner);
+ view.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-call-slot]');if(!b||b.disabled)return;
+ b.disabled=true;await window.sweCallSlot(b.dataset.callSlot,b.nextElementSibling);b.disabled=false;
+ });
  const places=node('section','personalPlaces','');places.hidden=true;places.className='card';view.append(places);group(places,'profile',25);
  header.querySelector('a').onclick=e=>{e.preventDefault();choose('home')};
  E('swePlayerLogout').onclick=()=>E('logout')?.click();
@@ -832,6 +843,8 @@ function decorate(view){
  const publicCard=card('myPlayerOpportunities');group(publicCard,'discover',18);
  const publicTitle=publicCard?.querySelector('.sectiontitle');if(publicTitle)publicTitle.textContent='Inscriptions';
  group(card('myPlayerPublic'),'profile',30);
+ const privacy=E('sweCompact-privacy');
+ if(privacy&&!E('openMySlots')){const link=node('button','openMySlots','Gérer mes disponibilités →');link.type='button';link.className='slotCall';link.dataset.playerPanel='preferences';privacy.querySelector('summary')?.after(link)}
  group(shell(E('swe4338Health')),'profile',40);
  group(shell(view.querySelector('.swe-history-link-card')),'stats',40);
  group(card('myPlayerRequests'),'home mine',35);
@@ -848,9 +861,10 @@ function decorate(view){
  E('myPlayerStats')?.querySelectorAll(':scope > div').forEach(n=>{const text=n.querySelector('small')?.textContent||'';n.dataset.playerMetric=/joués|victoires|buts|passes/i.test(text)?'overview':'detail'});
 }
 function organizerRoster(x){
+ const invite=selected==='mine'&&x.visibility==='public'&&x.status==='open'&&new Date(x.start_at)>new Date()&&Number(x.confirmed||0)<Number(x.max_players)?'<button type="button" class="slotCall" data-call-slot="'+esc(x.id)+'">Inviter les joueurs disponibles</button><small role="status"></small>':'';
  const rows=(x.roster||[]).map(p=>'<li>'+esc(p.name)+(p.status==='requested'?' · Demande en attente':'')+' · '+Number(p.late||0)+' désistement(s) tardif(s)</li>');
  for(const guest of x.guest_names||[])rows.push('<li>'+esc(guest)+' · Sans compte</li>');
- return rows.length?'<details class="hostRoster"><summary>Joueurs et fiabilité</summary><ul>'+rows.join('')+'</ul></details>':'';
+ return invite+(rows.length?'<details class="hostRoster"><summary>Joueurs et fiabilité</summary><ul>'+rows.join('')+'</ul></details>':'');
 }
 function renderCommunity(){
  drawHome();
@@ -955,6 +969,7 @@ function paint(){
  if(history.state?.swePlayer?.user!==uid)recordPanel(selected,true);
  else if(history.state.swePlayer.panel==='creator')recordPanel(selected);
  ensure(view);updateAccount();decorate(view);if(!E('workspaceSetup')?.classList.contains('hidden'))offerMode(true);view.dataset.playerPanel=selected;
+ const hero=E('playerProfileBanner');if(hero){const pref=selected==='preferences';hero.querySelector('h2').textContent=pref?'Mes préférences':'Mon profil';const link=hero.querySelector('button');link.dataset.playerPanel=pref?'profile':'preferences';link.textContent=pref?'← Mon profil':'Disponibilités et préférences →'}
  view.querySelectorAll('[data-player-sections]').forEach(n=>n.classList.toggle('swe-player-filtered',!n.dataset.playerSections.split(' ').includes(selected)));
  view.querySelectorAll('#swePlayerNav button').forEach(b=>{const yes=b.dataset.playerPanel===selected;b.setAttribute('aria-current',yes?'page':'false')});
  renderCommunity();loadCommunity();filterDiscovery();loadPublicDiscovery();

@@ -1,4 +1,4 @@
-const SW_BUILD='plans-location6';
+const SW_BUILD='slots7';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
 const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png'];
 
@@ -38,7 +38,7 @@ self.addEventListener('fetch',event=>{
   })());
 });
 
-self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(async clients=>{const existing=clients.find(c=>c.url.startsWith(self.location.origin));if(existing){await existing.focus();return;}return self.clients.openWindow(event.notification.data?.url||'/?start=home')}));});
+self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(async clients=>{const existing=clients.find(c=>c.url.startsWith(self.location.origin));if(existing&&!event.notification.data?.url?.startsWith('/swe-public.html?')){await existing.focus();return;}return self.clients.openWindow(event.notification.data?.url||'/?start=home')}));});
 
 self.addEventListener('push',event=>{
   let message={};

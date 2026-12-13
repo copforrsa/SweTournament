@@ -421,3 +421,27 @@ html.swe-player-home-active #view-myplayer #sweOrganizerOffers52.card{background
  #sweOrganizerOffers52 .plansBanner{background-position:72% center;background-image:linear-gradient(90deg,#02191ff7,#00181575),url(assets/simple/field-0.webp)}
  #sweOrganizerOffers52 .plansBanner p{font-size:15px}
 }
+/* Espace joueur et disponibilités */
+#view-myplayer #playerProfileBanner{box-sizing:border-box;width:100%;grid-column:1/-1;background:linear-gradient(90deg,#031e20 0%,#062421ba 50%,transparent),url(assets/simple/field-0.webp) center 38%/cover;border-radius:20px;padding:clamp(22px,4vw,48px);color:white}
+#playerProfileBanner small{color:#ffd325;font-weight:900;letter-spacing:2px}
+#view-myplayer #playerProfileBanner h2{color:white;font-size:clamp(28px,4vw,46px);margin:8px 0 20px;letter-spacing:-.04em}
+#view-myplayer #playerProfileBanner button,#view-myplayer #swePlayerPreferencesTab52 #sweProfilePrefsSave52{background:#ffcf19!important;color:#071919!important;font-weight:850;border:0;border-radius:12px;padding:14px 18px;box-shadow:none}
+#view-myplayer :is(.slotCall,#addSlot,#sweProfilePushEnable52,#sweEnableNotificationsV54){background:#006348!important;color:white!important;border:none;border-radius:11px;padding:12px 16px;font-weight:750;margin:8px 0;max-width:100%;white-space:normal}
+#view-myplayer .slotCall+small{display:block}
+#view-myplayer :is(.swe-profile-fold,.card,.swe-player-match,.swe-notification-entry){border-radius:16px;border-color:#78998d40;min-width:0}
+html:not([data-swe-theme=dark]) #view-myplayer :is(.player-hub-hero,#sweProfileIdentity52,#swePlayerPreferencesTab52,.swe-pref-panel,.swe-profile-theme-choices,.swe-profile-fold,.swe-notification-entry){background:white!important;border-color:#dbe6e1!important;box-shadow:0 6px 20px #052d2010!important}
+#view-myplayer #swePlayerPreferencesTab52 .swe-pref-heading{display:none}
+#view-myplayer #swePlayerPreferencesTab52 .swe-pref-setting input[type=checkbox]:checked{background:#006348!important}
+#view-myplayer #swe4338Summary .swe4338-summary-card{background:#e8f6ef!important;color:#063831!important;border:1px solid #cfe7dc!important}
+#view-myplayer #weeklySlots .slotRow{display:grid;grid-template-columns:1.3fr 1fr 1fr 44px;gap:8px;margin:12px 0}
+#view-myplayer #weeklySlots :is(select,input,button){min-width:0;width:100%;box-sizing:border-box;padding:8px 5px;min-height:44px;font-size:16px;border:1px solid #accabe;border-radius:10px}
+#view-myplayer #weeklySlots button{color:#962b1b;background:#fff3ec;font-weight:900}
+#view-myplayer .slotsPanel small{display:block;line-height:1.55}
+@media(max-width:650px){
+ #view-myplayer #weeklySlots .slotRow{grid-template-columns:repeat(2,minmax(0,1fr)) 44px}
+ #weeklySlots select{grid-column:1/3}
+ #weeklySlots button{grid-area:1/3/3/4}
+ #view-myplayer #swePlayerPreferencesTab52 .swe-pref-panel{padding:12px!important;min-width:0}
+ #view-myplayer .swe-profile-id-row{flex-wrap:wrap}
+ #view-myplayer #playerProfileBanner{background-position:72% center}
+}

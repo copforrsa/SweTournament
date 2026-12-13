@@ -16,16 +16,23 @@ Deno.serve(async request=>{
  const url=Deno.env.get("SUPABASE_URL")||"";
  // Authenticate against the database itself rather than comparing two environment copies of the key.
  // This table is explicitly inaccessible to anon/authenticated roles.
- const db=createClient(url,provided,{auth:{persistSession:false}});
+ const scheduled=provided.startsWith("dispatch-");
+ const db=createClient(url,scheduled?Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!:provided,{auth:{persistSession:false}});
+ if(scheduled){
+   const {data}=await db.from("swe_dispatch_ticket").delete().eq("id",provided.slice(9)).gt("expires",new Date().toISOString()).select("id").maybeSingle();
+   if(!data)return reply({error:"invalid_ticket"},401);
+ }
  const {error:authError}=await db.from("swe_push_subscriptions").select("id").limit(1);
  if(authError)return reply({error:"service_role_not_authorized_by_database"},401);
  webpush.setVapidDetails(contact,publicKey,privateKey);
+ if(!scheduled){
  const {error:scheduleError}=await db.rpc("swe_schedule_tournament_start_notifications_v1");
  if(scheduleError)return reply({error:"tournament_schedule_failed",detail:scheduleError.message},500);
+ }
  // Never replay hours-old notifications when the dispatcher runs late or a device joins.
  // The in-app history remains available even after this push delivery window expires.
  const cutoff=new Date(Date.now()-15*60*1000).toISOString();
- const {data:events,error}=await db.from("swe_organizer_notifications_v54").select("id,recipient_user_id,title,body,created_at").gte("created_at",cutoff).order("id",{ascending:false}).limit(500);
+ const {data:events,error}=await db.from("swe_organizer_notifications_v54").select("id,recipient_user_id,title,body,created_at,community_id").gte("created_at",cutoff).order("id",{ascending:false}).limit(500);
  if(error)return reply({error:error.message},500);
  let sent=0,expired=0,failed=0,maxId=0;
  // Fetch subscriptions once instead of issuing a database query for every event.
@@ -59,7 +66,7 @@ Deno.serve(async request=>{
    }
    try{
     await webpush.sendNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth_key}},
-      JSON.stringify({title:event.title,body:event.body,url:"/?start=home",id:event.id}),{TTL:300});
+      JSON.stringify({title:event.title,body:event.body,url:event.community_id?"/swe-public.html?swe="+event.community_id:"/?start=home",id:event.id}),{TTL:300});
     sent++;
     delivered.add(key);
    }catch(err){

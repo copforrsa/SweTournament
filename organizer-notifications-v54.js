@@ -83,9 +83,10 @@ try{
  const {data,error}=await sb.rpc('my_swe_organizer_notifications_v54',{p_after_id:0});if(error)throw error;
  const allItems=Array.isArray(data)?data:[];
  const items=allItems.filter(n=>Number(n.id)>after);
- const manager=['admin','coorganizer'].includes(s.workspace?.role);
+ if(state()?.session?.user?.id!==uid)return;
  const playerHome=E('view-myplayer');
  const usePlayerHome=!!playerHome?.classList.contains('active')&&!E('main')?.classList.contains('hidden');
+ const manager=!usePlayerHome&&['admin','coorganizer'].includes(s.workspace?.role);
  const root=manager?E('sweNotificationsContainer'):(usePlayerHome?playerHome:null);
  const dedicated=manager&&!!E('view-notifications')?.classList.contains('active');
  const badge=E('sweNotificationsUnreadBadge');
@@ -98,13 +99,13 @@ try{
  // Player notifications are a separate dashboard section, never nested inside Mes SWÉs.
  if(!manager){card.dataset.playerSections='home mine';card.style.setProperty('--player-order','24');card.classList.toggle('swe-player-filtered',playerHome?.dataset.playerPanel!=='home'&&playerHome?.dataset.playerPanel!=='mine');}
  else{delete card.dataset.playerSections;card.style.removeProperty('--player-order');card.classList.remove('swe-player-filtered');}
- let heading=card.querySelector('h2');if(!heading&&!manager){heading=document.createElement('h2');heading.textContent='🔔 Mes notifications SWÉ';card.prepend(heading)}
+ let heading=card.querySelector('h2');if(!heading&&!manager){heading=document.createElement('h2');heading.textContent='Mes notifications SWÉ';card.prepend(heading)}
  if(heading&&manager)heading.remove();
  let button=E('sweEnableNotificationsV54');if(!button){button=document.createElement('button');button.type='button';button.id='sweEnableNotificationsV54';card.append(button);button.onclick=async()=>{button.disabled=true;button.textContent='Activation…';try{await enablePush();button.textContent='✓ Notifications push activées';localStorage.setItem('swe_push_enabled_device_v1','1')}catch(e){button.textContent=e.message||'Activation impossible'}finally{button.disabled=false}};}
  button.textContent=!('PushManager'in window)?'Notifications push non prises en charge':(Notification.permission==='granted'&&localStorage.getItem('swe_push_enabled_device_v1')==='1')?'✓ Notifications push activées':Notification.permission==='granted'?'Activer les notifications push':'Autoriser les notifications sur cet appareil';
  let box=E('sweOrganizerNotificationsListV54');if(!box){box=document.createElement('div');box.id='sweOrganizerNotificationsListV54';card.append(box)}
  box.replaceChildren();
- for(const n of allItems.slice(-12).reverse()){const p=document.createElement('p');p.className='swe-notification-entry';const title=document.createElement('strong');title.textContent=n.title||'Notification SWÉ';const body=document.createElement('span');body.textContent=n.body||'';p.append(title,body);box.append(p)}
+ for(const n of allItems.slice(-12).reverse()){const p=document.createElement('p');p.className='swe-notification-entry';const title=document.createElement('strong');title.textContent=n.title||'Notification SWÉ';const body=document.createElement('span');body.textContent=n.body||'';p.append(title,body);if(n.community_id){const a=document.createElement('a');a.href='/swe-public.html?swe='+encodeURIComponent(n.community_id);a.textContent='Voir le SWÉ →';p.append(a)}box.append(p)}
  // Recent withdrawals are private player-management information, not homepage content.
  E('sweHomeLateWithdrawalsV1')?.remove();
 
