@@ -27,7 +27,7 @@
    view.append(card);
    E('sweOrganizerContinue52').onclick=()=>{
      try{localStorage.setItem('swe_selected_offer',selected);localStorage.setItem('swe_selected_billing',billing)}catch(_){}
-     if(typeof window.SWEPlayerHome?.openOffers==='function')window.SWEPlayerHome.openOffers();
+     if(typeof window.SWEPlayerHome?.openOffers==='function'){window.SWEOrganizerCheckout?.prepare(selected,billing);window.SWEPlayerHome.openOffers();}
      else E('becomeOrganizer')?.click();
    };
   }
