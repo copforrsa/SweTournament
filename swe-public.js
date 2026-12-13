@@ -3,17 +3,21 @@ const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search),id=params.get('swe');
 const client=window.supabase?.createClient('https://fbppesfxkvledwjemwsn.supabase.co','sb_publishable_Kl3HDD4S08YC1EB-cWJKaQ_e9gCbygp',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
 let event=null,session=null;
-function message(value,error=false){$('feedback').textContent=value;$('feedback').classList.toggle('error',error)}
+function message(value,error=false){if(error&&$('title').textContent==='Chargement du match…')$('title').textContent='Invitation SWÉ';$('feedback').textContent=value;$('feedback').classList.toggle('error',error)}
 function dateText(s){return new Date(s).toLocaleString('fr-FR',{timeZone:'America/Martinique',weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}
-function detail(label,value){const p=document.createElement('div');const b=document.createElement('strong');b.textContent=label+' : ';p.append(b,document.createTextNode(value));$('details').append(p)}
+function detail(label,value){const p=document.createElement('div');const b=document.createElement('strong');b.textContent=value;p.append(document.createTextNode(label),b);$('details').append(p)}
 async function refresh(){
  if(!client||!id||!/^[0-9a-f-]{36}$/i.test(id)){message('Lien de match invalide.',true);return}
  const {data,error}=await client.rpc('public_community_swe_details_v1',{p_swe_id:id});
  if(error){message('Impossible de charger ce match.',true);return}
  event=data;$('details').replaceChildren();
+ $('info').hidden=!data?.available;
+ $('format').textContent='';$('when').textContent='';
  if(!data?.available){$('title').textContent='Match indisponible';message('Ce SWÉ est terminé, privé ou n’accepte plus d’inscriptions.',true);$('join').classList.add('hidden');return}
  $('title').textContent=data.title||'SWÉ public';
- detail('Date',dateText(data.start_at));detail(data.venue_kind==='complex'?'Complexe':'Lieu',data.venue_name||'À préciser');
+ $('when').textContent=dateText(data.start_at);
+ $('format').textContent=' · '+(Number(data.max_players)===10?'5V5':Number(data.max_players)===22?'11V11':data.max_players+' joueurs');
+ detail(data.venue_kind==='complex'?'Complexe':'Lieu',data.venue_name||'À préciser');
  if(data.terrain_label)detail('Terrain',data.terrain_label);
  if(data.venue_address)detail('Adresse',data.venue_address);
  detail('Places restantes',String(data.remaining)+' / '+data.max_players);
@@ -28,8 +32,8 @@ async function registration(method,args,button){
  if(!event?.available)return;
  button.disabled=true;message('Inscription en cours…');
  try{const {data,error}=await client.rpc(method,args);if(error)throw error;
- message(data==='already_registered'?'Tu es déjà inscrit à ce match.':data==='already_pending'?'Ton invitation ou ta demande existe déjà.':'✅ Inscription confirmée ! Tu peux partager ce lien avec tes amis.');
- await refresh();
+ const confirmation=data==='already_registered'?'Tu es déjà inscrit à ce match.':data==='already_pending'?'Ton invitation ou ta demande existe déjà.':'✅ Inscription confirmée ! Tu peux partager ce lien avec tes amis.';
+ await refresh().catch(()=>{});message(confirmation);$('feedback').scrollIntoView({block:'nearest'});
  }catch(err){message(err.message||'Inscription impossible, réessaie.',true)}
  finally{button.disabled=false}
 }
