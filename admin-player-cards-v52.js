@@ -32,7 +32,7 @@ async function refresh(){
   const previousSearch=$('sweAdminPlayerSearch52')?.value||'';
   const wasOpen=block.open;
   const players=(Array.isArray(data)?data:[]).filter(p=>!s.playerAliases?.[String(p.player_id)]);
-  block.innerHTML='<summary class="sectiontitle">👤 Fiches administratives des joueurs <span class="muted" style="font-weight:400;font-size:.8em">· ouvrir les détails</span></summary><p class="muted">Informations réservées à l’administration : identité, participations, notation et historique des désistements tardifs (moins de 24 h avant le tournoi).</p><input id="sweAdminPlayerSearch52" placeholder="Rechercher un joueur" aria-label="Rechercher un joueur"><div id="sweAdminPlayerRows52"></div>';
+  block.innerHTML='<summary class="sectiontitle">👤 Fiches administratives des joueurs <span class="muted" style="font-weight:400;font-size:.8em">· ouvrir les détails</span></summary><p class="muted">Informations réservées à l’administration : identité, participations, notation et désistements en tournoi (24 h) et en SWÉ Simple (match complet, 2 h ou moins).</p><input id="sweAdminPlayerSearch52" placeholder="Rechercher un joueur" aria-label="Rechercher un joueur"><div id="sweAdminPlayerRows52"></div>';
   block.open=wasOpen;
   const rows=$('sweAdminPlayerRows52'),search=$('sweAdminPlayerSearch52');
   search.value=previousSearch;
@@ -44,7 +44,7 @@ async function refresh(){
     const pct=p.late_withdrawal_pct==null?'Historique insuffisant':p.late_withdrawal_pct+' % ('+p.late_withdrawals+'/'+p.eligible_registrations+')';
     const kind=p.member?'Membre du groupe':p.guest_of?'Invité de '+p.guest_of:'Joueur extérieur SWÉ';
     const summary=document.createElement('summary');summary.textContent=(p.nickname||p.name||'Joueur')+' · '+kind;card.append(summary);
-    const content=document.createElement('div');const count=s.playerParticipations?.[String(p.player_id)];content.innerHTML=(Number.isFinite(count)?'<p><strong>Tournois joués :</strong> '+count+'</p>':'')+'<p><strong>Identité :</strong> '+safely([p.first_name,p.last_name].filter(Boolean).join(' ')||'Non renseignée')+'</p><p><strong>Surnom :</strong> '+safely(p.nickname||'Non renseigné')+'</p><p><strong>Date de naissance :</strong> '+safely(p.birth_date||'Non renseignée')+'</p><p><strong>Niveau déclaré :</strong> '+safely(p.skill_level||'Non renseigné')+'</p><p><strong>Désistements de dernière minute :</strong> '+safely(pct)+'</p>';
+    const content=document.createElement('div');const count=s.playerParticipations?.[String(p.player_id)];content.innerHTML=(Number.isFinite(count)?'<p><strong>Tournois joués :</strong> '+count+'</p>':'')+'<p><strong>Identité :</strong> '+safely([p.first_name,p.last_name].filter(Boolean).join(' ')||'Non renseignée')+'</p><p><strong>Surnom :</strong> '+safely(p.nickname||'Non renseigné')+'</p><p><strong>Date de naissance :</strong> '+safely(p.birth_date||'Non renseignée')+'</p><p><strong>Niveau déclaré :</strong> '+safely(p.skill_level||'Non renseigné')+'</p><p><strong>Tournois · retraits tardifs :</strong> '+safely(pct)+'</p><p><strong>SWÉ Simple · désistements de dernière minute :</strong> '+Number(p.simple_late||0)+'</p>';
     if(p.avatar_url){const img=document.createElement('img');img.src=p.avatar_url;img.alt='Photo de '+(p.nickname||p.name);img.width=64;img.height=64;img.style.borderRadius='50%';content.prepend(img)}
     card.append(content);rows.append(card);
    }

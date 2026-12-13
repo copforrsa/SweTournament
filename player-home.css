@@ -350,3 +350,6 @@ html.swe-player-home-active body:has(#view-myplayer:is([data-player-panel=discov
  #groupHero p{font-size:15px}
  #groupHero button{font-size:14px;padding:12px}
 }
+.hostRoster{margin-top:8px;font-size:14px}
+.hostRoster summary{color:#005f43;font-weight:750;cursor:pointer}
+.hostRoster ul{padding-left:18px}

@@ -10,6 +10,7 @@ const WITHDRAW_REASONS=[
 ];
 let reliabilityCache={workspace:null,loadedAt:0,rows:[]};
 let myReliabilityLoaded=false;
+window.addEventListener('pageshow',e=>{if(e.persisted){myReliabilityLoaded=false;ensureMyReliability()}});
 let proOptionsCache=new Map();
 let catalogLoaded=false,catalogData=null;
 const esc35=s=>String(s??'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

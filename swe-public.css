@@ -45,3 +45,14 @@ summary,a{color:#005f43;font-weight:750;cursor:pointer}
 #organizer:not(:empty){margin-top:12px;font-weight:750;color:#ffdc54;max-width:80%}
 footer{color:#36594e}
 footer a{display:block;text-align:center;background:#005f43;color:white;border-radius:11px;text-decoration:none;padding:12px;margin-bottom:8px;font-size:16px}
+#playerList,#loginBox{border:0;padding:0;margin:16px 0}
+#playerList summary,#loginBox summary{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;min-height:48px;color:#005f43;background:#ebf7f0;border:1px solid #c5e1d3;border-radius:11px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'＋'}
+details[open] summary:after{content:'−'}
+#players{padding-left:28px}
+#players li{padding:7px;border-bottom:1px solid #e4ece9}
+#leave,#cancelLeave{background:white;border:1px solid currentColor;color:#963224;margin-top:8px}
+#leaveConfirm{background:#a32520}
+#cancelLeave{color:#005f43}
+textarea{width:100%;border:1px solid #bdcec8;border-radius:10px;font:inherit;padding:12px;resize:vertical}

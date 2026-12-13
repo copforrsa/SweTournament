@@ -274,7 +274,7 @@ function decorate(view){
  group(shell(E('swe4338Health')),'profile',40);
  group(shell(view.querySelector('.swe-history-link-card')),'stats',40);
  group(card('myPlayerRequests'),'home mine',35);
- group(shell(E('sweMyReliability')),'stats',45);
+ group(shell(E('sweMyReliability')),'stats profile',45);
  group(card('myPlayerGroups'),'profile group',50);
  group(card('myPlayerInvites'),'home mine',31);
  group(E('swePlayerCommercial'),'home mine',6);
@@ -286,6 +286,11 @@ function decorate(view){
  // Pick the four overview metrics by their labels; keep all eight in Mes stats.
  E('myPlayerStats')?.querySelectorAll(':scope > div').forEach(n=>{const text=n.querySelector('small')?.textContent||'';n.dataset.playerMetric=/joués|victoires|buts|passes/i.test(text)?'overview':'detail'});
 }
+function organizerRoster(x){
+ const rows=(x.roster||[]).map(p=>'<li>'+esc(p.name)+(p.status==='requested'?' · Demande en attente':'')+' · '+Number(p.late||0)+' désistement(s) tardif(s)</li>');
+ for(const guest of x.guest_names||[])rows.push('<li>'+esc(guest)+' · Sans compte</li>');
+ return rows.length?'<details class="hostRoster"><summary>Joueurs et fiabilité</summary><ul>'+rows.join('')+'</ul></details>':'';
+}
 function renderCommunity(){
  drawHome();
  const out=E('swePlayerMineRows');if(!out)return;
@@ -293,8 +298,8 @@ function renderCommunity(){
  const all=Array.isArray(community.created)?community.created:[];
  const ordered=[...all].sort((a,b)=>(a.status==='finished')-(b.status==='finished')||String(a.start_at).localeCompare(String(b.start_at)));
  const rows=selected==='home'?ordered.slice(0,2):ordered;
- out.innerHTML=rows.length?rows.map(x=>'<article class="swe-player-match"><div><b>'+esc(x.title||'SWÉ rapide')+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div></div><span class="swe-player-pill">'+(x.status==='finished'?'Terminé':esc(Number(x.confirmed||0))+' / '+esc(Number(x.max_players||10))+' joueurs')+'</span></article>').join(''):'<p class="muted">Tu n’as pas encore créé de SWÉ rapide. Lance ton premier match !</p>';
- const regs=E('swePlayerCommunityRegistrations');if(regs){const joins=(Array.isArray(community.participations)?community.participations:[]).filter(x=>!all.some(c=>c.id===x.id));const visible=selected==='home'?joins.slice(0,2):joins;regs.innerHTML=visible.length?'<h3 class="swe-player-small-title">SWÉ auxquels je participe</h3>'+visible.map(x=>'<article class="swe-player-match"><div><b>'+esc(x.title||'SWÉ rapide')+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div></div><span class="swe-player-pill">'+esc(({confirmed:'Inscrit',invited:'Invité',requested:'En attente',declined:'Refusé',cancelled:'Annulé'})[x.status]||x.status||'À confirmer')+'</span></article>').join(''):''}
+ out.innerHTML=rows.length?rows.map(x=>'<article class="swe-player-match"><div><b>'+esc(x.title||'SWÉ rapide')+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div>'+organizerRoster(x)+'</div><span class="swe-player-pill">'+(x.status==='finished'?'Terminé':esc(Number(x.confirmed||0))+' / '+esc(Number(x.max_players||10))+' joueurs')+'</span></article>').join(''):'<p class="muted">Tu n’as pas encore créé de SWÉ rapide. Lance ton premier match !</p>';
+ const regs=E('swePlayerCommunityRegistrations');if(regs){const joins=(Array.isArray(community.participations)?community.participations:[]).filter(x=>!all.some(c=>c.id===x.id));const visible=selected==='home'?joins.slice(0,2):joins;regs.innerHTML=visible.length?'<h3 class="swe-player-small-title">SWÉ auxquels je participe</h3>'+visible.map(x=>'<article class="swe-player-match"><div><b>'+(x.visibility==='public'?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">'+esc(x.title||'SWÉ rapide')+'</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div></div><span class="swe-player-pill">'+esc(({confirmed:'Inscrit',invited:'Invité',requested:'En attente',declined:'Refusé',cancelled:'Annulé',withdrawn:'Désinscrit'})[x.status]||x.status||'À confirmer')+'</span></article>').join(''):''}
 }
 function formatDate(date){if(!date)return 'Date à préciser';const d=new Date(date);return Number.isFinite(d.getTime())?d.toLocaleString('fr-FR',{timeZone:'America/Martinique',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Date à préciser'}
 async function loadCommunity(force=false){
@@ -396,7 +401,7 @@ function schedule(){syncMode();clearTimeout(timer);timer=setTimeout(paint,260)}
 ['swe:rendered','swe:page-view','swe:player-ui-ready','swe:player-profile-updated'].forEach(e=>document.addEventListener(e,schedule));
 document.addEventListener('swe:page-view',()=>{if(state()?.lastView==='simple-swe')loadedAt=0});
 document.addEventListener('click',e=>{if(e.target.closest?.('.tabs button,[data-swe-go]'))schedule()});
-window.addEventListener('pageshow',schedule);
+window.addEventListener('pageshow',e=>{if(e.persisted)loadedAt=0;schedule()});
 document.addEventListener('swe:discovery-updated',()=>{discoveryLoadedAt=0;loadPublicDiscovery()});
 document.addEventListener('click',e=>{if(e.target.closest?.('#cancelWorkspaceSetup')){offerMode(false);setTimeout(()=>{if(state()?.session&&typeof setView==='function')setView('myplayer')},0)}},true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule,{once:true});else schedule();

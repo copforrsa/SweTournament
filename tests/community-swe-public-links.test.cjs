@@ -17,7 +17,7 @@ test('public registration offers name-only guest and account sign-in',()=>{
  const html=read('swe-public.html'),js=read('swe-public.js');
  assert.match(html,/id="guestForm"/);
  assert.match(html,/id="loginForm"/);
- assert.match(js,/public_join_community_swe_guest_v1/);
+ assert.match(js,/public_join_community_swe_guest_v2/);
  assert.match(js,/public_join_community_swe_member_v1/);
 });
 test('migration enforces rates, capacity, and anonymous role isolation',()=>{
@@ -51,4 +51,27 @@ test('team generation requires complete roster and limits play to 5 against 5',(
  assert.match(sql,/where num<=10 and num%2=0/);
  assert.match(sql,/where num>10/);
  assert.match(sql,/swe_guest_roster_invalidate_teams/);
+});
+test('sign-in alone never registers, a confirmed player can leave a full game only with a reason',async()=>{
+ const {JSDOM}=require('jsdom');
+ const dom=new JSDOM(read('swe-public.html'),{url:'https://app.swetournament.fr/swe-public.html?swe='+'a'.repeat(36),runScripts:'outside-only'});
+ const w=dom.window,d=w.document,el=id=>d.getElementById(id);
+ let signed=false,joined=false;const actions=[];
+ const tick=()=>new Promise(resolve=>setTimeout(resolve,10));
+ w.HTMLElement.prototype.scrollIntoView=()=>{};
+ w.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:signed}}),signInWithPassword:async()=>{signed=true;return {}}},rpc:async(method,args)=>{
+   if(method==='public_community_swe_details_v2')return {data:{available:true,title:'Match',start_at:'2027-01-01',players:['Test'],max_players:2,remaining:joined?0:1,confirmed:joined?2:1,my_status:joined?'confirmed':null,late_if_leave:joined}};
+   actions.push([method,args.p_reason]);joined=method==='public_join_community_swe_member_v1';return {data:joined?'registered':{late:true}};
+ }})};
+ try{
+  w.eval(read('swe-public.js'));await tick();
+  el('email').value='test@example.org';el('password').value='mock';d.querySelector('#loginForm button').click();await tick();
+  assert.equal(signed,true);assert.equal(actions.length,0);
+  el('memberJoin').click();await tick();assert.equal(actions.length,1);
+  assert.equal(el('withdraw').hidden,false);assert.equal(el('join').classList.contains('hidden'),false);
+  el('leave').click();el('leaveConfirm').click();await tick();assert.equal(actions.length,1);
+  el('reason').value='Empêchement';el('leaveConfirm').click();await tick();
+  assert.deepEqual(actions[1],['withdraw_from_community_swe','Empêchement']);
+  assert.equal(el('withdraw').hidden,true);assert.match(el('feedback').textContent,/dernière minute/);
+ }finally{w.close()}
 });
