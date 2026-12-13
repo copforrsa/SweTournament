@@ -17,7 +17,7 @@ Deno.serve(async request=>{
  // Authenticate against the database itself rather than comparing two environment copies of the key.
  // This table is explicitly inaccessible to anon/authenticated roles.
  const scheduled=provided.startsWith("dispatch-");
- const db=createClient(url,scheduled?Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!:provided,{auth:{persistSession:false}});
+ const db=createClient(url,scheduled?(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||""):provided,{auth:{persistSession:false}});
  if(scheduled){
    const {data}=await db.from("swe_dispatch_ticket").delete().eq("id",provided.slice(9)).gt("expires",new Date().toISOString()).select("id").maybeSingle();
    if(!data)return reply({error:"invalid_ticket"},401);
@@ -29,55 +29,31 @@ Deno.serve(async request=>{
  const {error:scheduleError}=await db.rpc("swe_schedule_tournament_start_notifications_v1");
  if(scheduleError)return reply({error:"tournament_schedule_failed",detail:scheduleError.message},500);
  }
- // Never replay hours-old notifications when the dispatcher runs late or a device joins.
- // The in-app history remains available even after this push delivery window expires.
- const cutoff=new Date(Date.now()-15*60*1000).toISOString();
- const {data:events,error}=await db.from("swe_organizer_notifications_v54").select("id,recipient_user_id,title,body,created_at,community_id,has_review").gte("created_at",cutoff).order("id",{ascending:false}).limit(500);
- if(error)return reply({error:error.message},500);
- let sent=0,expired=0,failed=0,maxId=0;
- // Fetch subscriptions once instead of issuing a database query for every event.
- const {data:subscriptions,error:subscriptionsError}=await db.from("swe_push_subscriptions").select("user_id,endpoint,p256dh,auth_key").limit(1000);
- if(subscriptionsError)return reply({error:subscriptionsError.message},500);
- const subscriptionsByUser=new Map();
- for(const sub of subscriptions||[]){
-  const key=String(sub.user_id),list=subscriptionsByUser.get(key)||[];
-  list.push(sub);subscriptionsByUser.set(key,list);
- }
- const eventIds=(events||[]).map(e=>e.id);
- const delivered=new Set();
- // PostgREST caps response rows; avoid missing old delivery marks in large bursts.
- for(let offset=0;offset<eventIds.length;offset+=100){
-  const group=eventIds.slice(offset,offset+100);
-  const {data:rows,error:deliveryError}=await db.from("swe_push_deliveries").select("notification_id,endpoint").in("notification_id",group).limit(1000);
-  if(deliveryError)return reply({error:deliveryError.message},500);
-  for(const row of rows||[])delivered.add(row.notification_id+'|'+row.endpoint);
- }
- for(const event of events||[]){
-  maxId=Math.max(maxId,event.id);
-  for(const sub of subscriptionsByUser.get(String(event.recipient_user_id))||[]){
-   const key=event.id+'|'+sub.endpoint;
-   if(delivered.has(key))continue;
-   // Claim the (event, device) pair before the network call. Concurrent scheduled
-   // dispatchers cannot send the same message twice (unique database constraint).
-   const {error:claimError}=await db.from("swe_push_deliveries").insert({notification_id:event.id,endpoint:sub.endpoint});
-   if(claimError){
-    if(claimError.code==='23505'){delivered.add(key);continue;}
-    failed++;continue;
-   }
+ // The database claims each notification/device once per attempt across all dispatchers.
+ let sent=0,expired=0,failed=0,maxId=0,processed=0;
+ const started=Date.now();
+ for(let batch=0;batch<25 && Date.now()-started<18000;batch++){
+  const {data:jobs,error}=await db.rpc("swe_claim_push_batch_v2");
+  if(error)return reply({error:"push_claim_failed"},500);
+  if(!jobs?.length)break;
+  processed+=jobs.length;
+  await Promise.all(jobs.map(async event=>{
+   maxId=Math.max(maxId,event.id);
+   let status=200;
    try{
-    await webpush.sendNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth_key}},
-      JSON.stringify({title:event.title,body:event.body,url:event.has_review?"/bilan.html?id="+event.id:event.community_id?"/swe-public.html?swe="+event.community_id:"/?start=home",id:event.id}),{TTL:300});
-    sent++;
-    delivered.add(key);
+    await webpush.sendNotification({endpoint:event.endpoint,keys:{p256dh:event.p256dh,auth:event.auth_key}},
+     JSON.stringify({title:event.title,body:event.body,url:event.has_review?"/bilan.html?id="+event.id:event.community_id?"/swe-public.html?swe="+event.community_id:"/?start=home",id:event.id}),{TTL:300,timeout:8500});
    }catch(err){
-    // Release our claim on failure so a later dispatcher can retry while fresh.
-    await db.from("swe_push_deliveries").delete().eq("notification_id",event.id).eq("endpoint",sub.endpoint);
-    if(err.statusCode===404||err.statusCode===410){
-     await db.from("swe_push_subscriptions").delete().eq("endpoint",sub.endpoint);
-     expired++;
-    }else failed++;
+    status=Number(err?.statusCode)||0;
+    if(status===200)status=0;
    }
-  }
+   const result=await db.rpc("swe_finish_push_v2",{p_id:event.id,p_endpoint:event.endpoint,p_attempt:event.attempt,p_status:status});
+   if(result.error){failed++;console.error("push_result_not_recorded",event.id,result.error.code);}
+   else if(status===200)sent++;
+   else if(status===404||status===410)expired++;
+   else failed++;
+  }));
+  if(jobs.length<20)break;
  }
- return reply({max_id:maxId,sent,expired,failed,processed:(events||[]).length});
+ return reply({max_id:maxId,sent,expired,failed,processed});
 });
