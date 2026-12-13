@@ -57,7 +57,7 @@ function roster(m,tid,history=false){
   // Do not let stale pre-calendar assignments hide a side of an upcoming qualification match.
   let ids=scheduledQualification&&!assignmentsMatchOfficial?official:(assignments.length?assignments.filter(a=>eq(a.team_id,tid)).map(a=>a.player_id):official);
   // Replay only active changes on the original team when the qualification fallback is used.
-  if(!assignments.length||(scheduledQualification&&!assignmentsMatchOfficial)){
+  if(!assignments.length||(scheduledQualification&&(!assignmentsMatchOfficial||m.substitutions?.length))){
     ids=official.slice();
     for(const r of m.substitutions||[])if(!r.cancelled_at&&eq(r.team_id,tid)){
       ids=ids.map(id=>eq(id,r.out_id)?r.in_id:id);

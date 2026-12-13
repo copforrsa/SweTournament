@@ -20,6 +20,8 @@
     if(matches.length!==15||(state.teamPlayers||[]).length===0)return [];
     const repairs=[];
     for(const match of matches){
+      // A match-specific lineup belongs to the substitution workflow, including undo.
+      if(match.substitutions?.length)continue;
       const teamIds=[match.home_team_id,match.away_team_id];
       const wanted=(state.teamPlayers||[]).filter(row=>teamIds.some(teamId=>eq(row.team_id,teamId)));
       if(!wanted.length)continue;
@@ -75,7 +77,7 @@
     applyInMemory(state,repairs);
     persist(repairs);
   }
-  document.addEventListener('DOMContentLoaded',()=>{reconcile();setInterval(reconcile,1000)},{once:true});
+  document.addEventListener('DOMContentLoaded',reconcile,{once:true});
   document.addEventListener('swe:rendered',reconcile);
   document.addEventListener('swe:match-remote-final',reconcile);
   if(document.readyState!=='loading')reconcile();

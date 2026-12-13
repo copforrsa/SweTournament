@@ -168,3 +168,20 @@ test('scheduled qualification respects substitutions and individual cancellation
  assert.ok(ui.roster(m,'h',true).includes('r'));assert.doesNotMatch(panel.textContent,/Annuler le remplacement/);
  dom.window.close();
 });
+
+test('full qualification repair never overwrites an active substitution, even with reverted assignments',()=>{
+ const {w,dom}=setup(),m=w.S.matches[0];
+ Object.assign(m,{status:'scheduled',competition_type:'championship_qualification',format_stage:'qualification',substitutions:[{team_id:'h',out_id:'p',in_id:'r'}]});
+ w.S.matches=[m,...Array.from({length:14},(_,i)=>({...m,id:'other'+i,substitutions:[]}))];
+ w.S.matchAssignments=w.S.matches.flatMap(x=>w.S.teamPlayers.map(a=>({...a,match_id:x.id})));
+ const ui=w.SWE_QUICK_MATCH_UI;
+ assert.deepEqual([...ui.roster(m,'h')],['r','q']);
+ w.S.matchAssignments[0].player_id='r';
+ let writes=0;w.sb.from=()=>{writes++;throw Error('unexpected repair')};
+ w.eval(fs.readFileSync(path.join(root,'conquest-lineup-repair-v1.js'),'utf8'));
+ w.document.dispatchEvent(new w.Event('swe:rendered'));
+ w.SWE_RENDER_MATCHES_4302(false);
+ assert.equal(writes,0);assert.equal(w.S.matchAssignments[0].player_id,'r');
+ assert.deepEqual([...ui.roster(w.S.matches[1],'h')],['p','q']);
+ dom.window.close();
+});
