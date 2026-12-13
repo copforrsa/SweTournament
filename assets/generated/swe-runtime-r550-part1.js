@@ -597,17 +597,45 @@ async function profilePlaces(){
   card.append(add);card.hidden=false;
  }catch(_){card.hidden=true}
 }
+let replaying=false;
+function recordPanel(panel,initial=false){
+ if(replaying||!userId||userId!==state()?.session?.user?.id||state()?.publicMode)return;
+ const previous=history.state?.swePlayer;
+ const format=panel==='discover'?filter:'all';
+ if(previous?.user===userId&&previous.panel===panel&&previous.format===format)return;
+ const entry={...history.state,swePlayer:{user:userId,panel,format}};
+ if(initial)history.replaceState(entry,'');
+ else history.pushState(entry,'');
+}
+window.addEventListener('popstate',event=>{
+ const route=event.state?.swePlayer;
+ if(!route||route.user!==state()?.session?.user?.id||state()?.publicMode)return;
+ const creating=E('view-simple-swe')?.classList.contains('active');
+ if(!creating&&!E('view-myplayer')?.classList.contains('active'))return;
+ replaying=true;
+ try{
+  if(document.documentElement.classList.contains('swe-organizer-setup-active')){
+   E('workspaceSetup')?.classList.add('hidden');
+   E('workspaceSetup')?.style.removeProperty('display');offerMode(false);
+  }
+  if(route.panel==='creator'){creator();return}
+  if(creating)nativeView('myplayer');
+  if(route.panel==='setup'){openOffers();return}
+  if(route.panel==='discover')filter=route.format;
+  choose(route.panel);closeAccount();
+ }finally{replaying=false}
+});
 function choose(panel,focus=false){
  // Ancient links to Mes inscriptions now lead to the unified Mes SWÉ view.
  if(panel==='registrations')panel='mine';
- if(!panels.includes(panel))return;selected=panel;paint();if(panel==='profile')profilePlaces();if(panel==='organizer'){if(window.SWEOrganizerOffers52?.mount)window.SWEOrganizerOffers52.mount();else openOffers();}
+ if(!panels.includes(panel))return;selected=panel;recordPanel(panel);paint();if(panel==='profile')profilePlaces();if(panel==='organizer'){if(window.SWEOrganizerOffers52?.mount)window.SWEOrganizerOffers52.mount();else openOffers();}
  if(focus){const target=E('view-myplayer').querySelector('[data-player-sections]:not(.swe-player-filtered) h2');if(target){target.tabIndex=-1;target.focus({preventScroll:true})}}
 }
 function nativeView(view){
  const b=document.querySelector('.tabs .tab[data-view="'+view+'"]');
  if(b&&!b.disabled&&!b.classList.contains('disabled-tab'))b.click();
 }
-function creator(){if(typeof window.openSimpleSweCreator==='function')window.openSimpleSweCreator('public');else E('simpleSweTab')?.click();syncMode()}
+function creator(){if(typeof window.openSimpleSweCreator==='function')window.openSimpleSweCreator('public');else E('simpleSweTab')?.click();if(E('view-simple-swe')?.classList.contains('active'))recordPanel('creator');syncMode()}
 function openPlayerCard(){if(typeof window.SWEPlayerCard?.open==='function'){window.SWEPlayerCard.open();return}const native=E('swe4338CardBtn');if(native){native.click();return}if(typeof toast==='function')toast('Ta carte de joueur est encore en cours de chargement.')}
 const formats=[['all','Tous'],['5','5V5'],['11','11V11'],['custom','Personnalisé']];
 let filter='all',sizes=new Map(),discoveryError=false;
@@ -701,6 +729,8 @@ function ensure(view){
  E('swePlayerManage').onclick=()=>{creator();E('swe4351Mine')?.scrollIntoView({behavior:'smooth',block:'center'})};
  E('swePlayerMineRefresh').onclick=()=>loadCommunity(true);
  const commercial=node('section','swePlayerCommercial','<div><span class="swe-player-kicker">ESPACE ORGANISATEUR</span><h2>Organise tes tournois avec SWÉ</h2><p>Compare les formules payantes Standard et Pro pour gérer ton groupe, tes équipes et tes classements.</p></div><button type="button" id="swePlayerOffers">Découvrir les formules →</button>');
+ const groupHero=node('section','groupHero','<strong>SWÉ ORGANISATEUR</strong><h2>Crée ton groupe SWÉ</h2><p>Réunis tes joueurs, organise tes tournois et suis les classements de ton groupe. Choisis un abonnement pour profiter des fonctionnalités de SWÉ.</p><button type="button" data-player-panel="organizer">Découvrir les abonnements →</button>');
+ view.append(groupHero);group(groupHero,'group',4);
  view.append(commercial);E('swePlayerOffers').onclick=()=>choose('organizer',true);
  view.addEventListener('click',e=>{const b=e.target.closest('[data-player-panel]');if(!b||b===view||!view.contains(b))return;e.preventDefault();if(b.dataset.playerPanel==='discover')filter=b.dataset.format||'all';choose(b.dataset.playerPanel,true);if(!b.closest('#simpleFilters'))window.scrollTo({top:0});closeAccount()});
  header.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAccount();E('swePlayerAccountToggle').focus()}});
@@ -724,7 +754,7 @@ function offerMode(on){
  let back=E('swePlayerOfferBack');if(!back){back=document.createElement('button');back.id='swePlayerOfferBack';back.type='button';back.textContent='← Retour à mon espace joueur';setup.prepend(back);back.onclick=closeOffers}
  window.scrollTo({top:0,behavior:'smooth'});
 }
-function openOffers(){const setup=E('workspaceSetup');if(!setup)return;E('accountOnboarding')?.classList.add('hidden');setup.classList.remove('hidden');setup.style.display='block';const radio=setup.querySelector('input[name="organizerType"][value="group"]');if(radio)radio.checked=true;offerMode(true);setup.scrollIntoView({behavior:'smooth',block:'start'});setup.querySelector('#newWorkspace')?.focus({preventScroll:true})}
+function openOffers(){const setup=E('workspaceSetup');if(!setup)return;recordPanel('setup');E('accountOnboarding')?.classList.add('hidden');setup.classList.remove('hidden');setup.style.display='block';const radio=setup.querySelector('input[name="organizerType"][value="group"]');if(radio)radio.checked=true;offerMode(true);setup.scrollIntoView({behavior:'smooth',block:'start'});setup.querySelector('#newWorkspace')?.focus({preventScroll:true})}
 function closeOffers(){E('workspaceSetup')?.classList.add('hidden');E('workspaceSetup')?.style.removeProperty('display');offerMode(false);if(typeof setView==='function')setView('myplayer');choose('home')}
 function updateAccount(){
  const s=state(),p=s?.playerDashboard?.profile||{},name=p.nickname||p.first_name||p.display_name||'Mon compte';
@@ -905,7 +935,15 @@ async function loadPublicDiscovery(){
 }
 function paint(){
  const active=syncMode(),s=state(),view=E('view-myplayer');if(!active||!view)return;
- const uid=s.session.user.id;if(uid!==userId){userId=uid;selected=new URLSearchParams(location.search).has('joinSwe')?'discover':'home';filter='all';discoveryLoadedAt=0;discoveryLoading=false;sizes.clear();E('sweIndependentDiscoveryRows')?.replaceChildren();community=null;busy=false;loadedAt=0;generation++}
+ const uid=s.session.user.id;if(uid!==userId){
+  userId=uid;
+  const route=history.state?.swePlayer;
+  const restore=route?.user===uid&&panels.includes(route.panel);
+  selected=restore?route.panel:new URLSearchParams(location.search).has('joinSwe')?'discover':'home';
+  filter=restore&&selected==='discover'?route.format:'all';
+  discoveryLoadedAt=0;discoveryLoading=false;sizes.clear();E('sweIndependentDiscoveryRows')?.replaceChildren();community=null;busy=false;loadedAt=0;generation++}
+ if(history.state?.swePlayer?.user!==uid)recordPanel(selected,true);
+ else if(history.state.swePlayer.panel==='creator')recordPanel(selected);
  ensure(view);updateAccount();decorate(view);if(!E('workspaceSetup')?.classList.contains('hidden'))offerMode(true);view.dataset.playerPanel=selected;
  view.querySelectorAll('[data-player-sections]').forEach(n=>n.classList.toggle('swe-player-filtered',!n.dataset.playerSections.split(' ').includes(selected)));
  view.querySelectorAll('#swePlayerNav button').forEach(b=>{const yes=b.dataset.playerPanel===selected;b.setAttribute('aria-current',yes?'page':'false')});

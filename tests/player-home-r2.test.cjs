@@ -112,3 +112,22 @@ test('format cards filter by team size and quick-game capacity without duplicate
   }
  }finally{dom.window.close()}
 });
+test('browser history restores group, offers and discovery format without duplicate entries',async()=>{
+ const {w,d,dom}=await setup();
+ try{
+  w.eval(read('player-organizer-offers-v52.js'));
+  const panel=()=>d.getElementById('view-myplayer').dataset.playerPanel;
+  const travel=direction=>new Promise(resolve=>{
+   w.addEventListener('popstate',resolve,{once:true});w.history[direction]();
+  });
+  d.querySelector('#simpleFilters [data-format="11"]').click();
+  const group=d.querySelector('#swePlayerNav [data-player-panel="group"]');
+  group.click();const length=w.history.length;group.click();assert.equal(w.history.length,length);
+  d.querySelector('#groupHero button').click();assert.equal(panel(),'organizer');
+  await travel('back');assert.equal(panel(),'group');
+  await travel('forward');assert.equal(panel(),'organizer');
+  await travel('back');await travel('back');assert.equal(panel(),'discover');
+  assert.equal(d.querySelector('#simpleFilters [aria-pressed=true]').dataset.format,'11');
+  await travel('back');assert.equal(panel(),'home');
+ }finally{dom.window.close()}
+});
