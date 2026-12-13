@@ -4,15 +4,15 @@ async function render(){
  let s;try{s=S}catch(_){return}
  const view=E('view-myplayer');if(!view?.classList.contains('active')||!s?.session||waiting||document.hidden||!navigator.onLine)return;
  const user=s.session.user.id;
- if(owner===user&&E('sweUnifiedForm')&&E('swePlayerPreferencesTab52')&&E('sweProfileCatalog52')&&E('sweProfileNotifications52'))return;
- if(owner===user&&Date.now()-stamp<60000)return;
+ if(owner===user&&E('sweUnifiedForm')&&E('sweProfileIdentity52')?.parentNode===view&&E('swePlayerPreferencesTab52')&&E('sweProfileCatalog52')&&E('sweProfileNotifications52'))return;
+ if(owner===user&&E('sweUnifiedForm')&&Date.now()-stamp<60000)return;
  owner=user;stamp=Date.now();
  waiting=true;
  try{
  const {data,error}=await sb.rpc('my_player_identity_form_v52');
  if(error||!data?.exists||s.session?.user?.id!==user)return;
  // Preserve live controls and unsaved changes when background refresh runs.
- if(E('swePlayerPreferencesTab52')?.dataset.uid===user&&E('sweUnifiedForm')&&E('sweProfileCatalog52')&&E('sweProfileNotifications52')){stamp=Date.now();return;}
+ if(E('swePlayerPreferencesTab52')?.dataset.uid===user&&E('sweUnifiedForm')&&E('sweProfileIdentity52')?.parentNode===view&&E('sweProfileCatalog52')&&E('sweProfileNotifications52')){stamp=Date.now();return;}
  E('swePlayerPreferencesTab52')?.remove();E('slotCard')?.remove();
  stamp=Date.now();
  let section=E('sweProfileIdentity52');if(!section){section=document.createElement('section');section.id='sweProfileIdentity52';section.className='card';view.append(section)}
@@ -21,20 +21,22 @@ async function render(){
  section.replaceChildren();
 
  const hero=view.querySelector('.player-hub-hero');
- section.classList.remove('card','swe-player-filtered');
- section.removeAttribute('data-player-sections');
- section.innerHTML='<div class="swe-unified-header"><h2>Mes informations personnelles</h2><button type="button" id="sweUnifiedEdit">Modifier mon profil</button></div><div id="sweUnifiedRead" class="swe-unified-read"></div><form id="sweUnifiedForm" hidden><div class="swe-unified-fields"><label>Prénom<input name="first" autocomplete="given-name" maxlength="80" required></label><label>Nom<input name="last" autocomplete="family-name" maxlength="80" required></label><label>Surnom<input name="nickname" maxlength="80" required></label><label>Date de naissance<input type="date" name="birth" min="1900-01-01" required></label><label>Niveau de football (auto-évaluation)<select name="skill" required><option value="">Choisir…</option><option value="1">1 — Débutant</option><option value="2">2 — Occasionnel</option><option value="3">3 — Intermédiaire</option><option value="4">4 — Confirmé</option><option value="5">5 — Excellent</option></select></label><label>Téléphone (facultatif)<input type="tel" name="phone" autocomplete="tel" maxlength="40" disabled></label><label class="swe-unified-wide">Photo de profil<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG ou WebP, 3 Mo maximum. La photo actuelle est conservée si tu ne choisis pas de fichier.</small></label></div><div class="swe-unified-actions"><button type="submit" class="primary">Enregistrer mes modifications</button><button type="button" id="sweUnifiedCancel">Annuler</button></div><p id="sweUnifiedStatus" role="status" aria-live="polite"></p></form>';
+ section.classList.add('card');
+ section.dataset.playerSections='profile';section.style.setProperty('--player-order','0.5');
+ section.innerHTML='<div class="swe-unified-header"><div class="swe-unified-identity"><div id="sweUnifiedAvatar" class="swe-unified-avatar" aria-label="Photo de profil"></div><div><h2>Mon profil joueur</h2><strong id="sweUnifiedName"></strong><p id="sweUnifiedId" class="muted"></p></div></div><button type="button" id="sweUnifiedEdit">Modifier mon profil</button></div><div id="sweUnifiedRead" class="swe-unified-read"></div><form id="sweUnifiedForm" hidden><div class="swe-unified-fields"><label>Prénom<input name="first" autocomplete="given-name" maxlength="80" required></label><label>Nom<input name="last" autocomplete="family-name" maxlength="80" required></label><label>Surnom<input name="nickname" maxlength="80" required></label><label>Date de naissance<input type="date" name="birth" min="1900-01-01" required></label><label>Niveau de football (auto-évaluation)<select name="skill" required><option value="">Choisir…</option><option value="1">1 — Débutant</option><option value="2">2 — Occasionnel</option><option value="3">3 — Intermédiaire</option><option value="4">4 — Confirmé</option><option value="5">5 — Excellent</option></select></label><label>Téléphone (facultatif)<input type="tel" name="phone" autocomplete="tel" maxlength="40" disabled></label><label class="swe-unified-wide">Photo de profil<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG ou WebP, 3 Mo maximum. La photo actuelle est conservée si tu ne choisis pas de fichier.</small></label></div><div class="swe-unified-actions"><button type="submit" class="primary">Enregistrer mes modifications</button><button type="button" id="sweUnifiedCancel">Annuler</button></div><p id="sweUnifiedStatus" role="status" aria-live="polite"></p></form>';
  const form=section.querySelector('#sweUnifiedForm'),read=section.querySelector('#sweUnifiedRead'),edit=section.querySelector('#sweUnifiedEdit'),editStatus=section.querySelector('#sweUnifiedStatus');
  let contact=null,saving=false;
  function syncAvatar(){
    const p=s.playerDashboard?.profile;
    if(p)Object.assign(p,{avatar_url:data.avatar_url,first_name:data.first_name,last_name:data.last_name,nickname:data.nickname,display_name:data.nickname||data.first_name});
-   const avatar=hero?.querySelector('.player-hub-avatar');
+   const avatar=section.querySelector('#sweUnifiedAvatar');
    if(avatar){
     if(data.avatar_url){let img=avatar.querySelector('img');if(!img){img=document.createElement('img');img.alt='Ma photo de profil';avatar.replaceChildren(img)}if(img.getAttribute('src')!==data.avatar_url)img.src=data.avatar_url}
     else avatar.textContent=(data.nickname||data.first_name||'S').slice(0,1).toUpperCase();
    }
-   const name=hero?.querySelector('#sweCompactPlayerName');if(name)name.textContent=data.nickname||data.first_name||'';
+   const name=section.querySelector('#sweUnifiedName');if(name)name.textContent=data.nickname||data.first_name||'';
+   const id=section.querySelector('#sweUnifiedId');if(id)id.textContent=p?.public_player_id?'ID SWÉ : '+p.public_player_id:'';
+   if(s.session?.user?.id===user){const nav=E('swePlayerAvatar');if(nav&&data.avatar_url){let img=nav.querySelector('img');if(!img){img=document.createElement('img');img.alt='';nav.replaceChildren(img)}if(img.getAttribute('src')!==data.avatar_url)img.src=data.avatar_url}}
  }
  function renderRead(){
   read.replaceChildren();
@@ -92,9 +94,9 @@ async function render(){
  panel.id='slotCard';panel.dataset.playerSections='profile preferences';panel.style.setProperty('--player-order','1');
  panel.classList.toggle('swe-player-filtered',!['profile','preferences'].includes(view.dataset.playerPanel));
  panel.insertAdjacentHTML('beforeend','<button type="button" id="saveWeekly" disabled>Enregistrer mes disponibilités</button>');
- view.insertBefore(panel,section);
- if(hero){hero.append(section);hero.dataset.unifiedProfile='1';section.classList.remove('card','swe-player-filtered');}
- else{section.dataset.playerSections='profile';section.classList.add('card');}
+ view.insertBefore(panel,section.nextSibling);
+ if(hero)hero.dataset.unifiedProfile='1';
+ view.dataset.unifiedProfile='1';section.dataset.playerSections='profile';section.classList.add('card');
  E('saveWeekly').onclick=async()=>{if(!loaded)return;const b=E('saveWeekly');b.disabled=true;try{await saveSlots();status.textContent=E('sweProfileNotifications52').checked?'Disponibilités enregistrées.':'Disponibilités enregistrées. Active les alertes dans Mes préférences pour recevoir les invitations.'}catch(e){status.textContent=e.message}finally{b.disabled=false}};
  const slots=E('weeklySlots'),status=E('slotStatus'),add=E('addSlot');
  let loaded=false,dirty=false;
@@ -142,7 +144,7 @@ async function render(){
  await refreshPushPreferences();pushStatus.textContent='Appareil synchronisé'}catch(e){pushStatus.textContent=e?.message||'Activation impossible';pushButton.disabled=false}};
  refreshPushPreferences();
  const profile=s.playerDashboard?.profile||{};E('sweProfileCatalog52').checked=!!profile.is_public&&!!profile.discoverable;E('sweProfileNotifications52').checked=!!profile.notify_upcoming_swes;
- E('sweProfilePrefsSave52').onclick=async()=>{const btn=E('sweProfilePrefsSave52');btn.disabled=true;const show=E('sweProfilePrefsFeedback52');try{await saveSlots()}catch(e){show.textContent=e.message;btn.disabled=false;return}const visible=E('sweProfileCatalog52').checked;const {error}=await sb.rpc('update_my_global_player_profile',{p_display_name:data.nickname||profile.display_name||'',p_is_public:visible,p_discoverable:visible,p_notify_upcoming_swes:E('sweProfileNotifications52').checked,p_home_area:profile.home_area||null});show.textContent=error?'Erreur : '+error.message:(slots.children.length&&!E('sweProfileNotifications52').checked?'Créneaux enregistrés. Active les informations sur les SWÉs pour recevoir les invitations.':'✓ Préférences enregistrées');btn.disabled=false};
+ E('sweProfilePrefsSave52').onclick=async()=>{const btn=E('sweProfilePrefsSave52');btn.disabled=true;const show=E('sweProfilePrefsFeedback52');try{await saveSlots()}catch(e){show.textContent=e.message;btn.disabled=false;return}const visible=E('sweProfileCatalog52').checked;const {error}=await sb.rpc('update_my_global_player_profile',{p_display_name:data.nickname||s.playerDashboard?.profile?.display_name||'',p_is_public:visible,p_discoverable:visible,p_notify_upcoming_swes:E('sweProfileNotifications52').checked,p_home_area:profile.home_area||null});show.textContent=error?'Erreur : '+error.message:(slots.children.length&&!E('sweProfileNotifications52').checked?'Créneaux enregistrés. Active les informations sur les SWÉs pour recevoir les invitations.':'✓ Préférences enregistrées');btn.disabled=false};
  }finally{waiting=false}
 }
 document.addEventListener('swe:rendered',render);document.addEventListener('swe:page-view',render);window.addEventListener('pageshow',()=>{stamp=0;render()});document.addEventListener('visibilitychange',render);

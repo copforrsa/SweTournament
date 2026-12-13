@@ -496,3 +496,16 @@ html:not([data-swe-theme=dark]) #view-myplayer :is(.player-hub-hero,#sweProfileI
 .swe-unified-actions button{min-height:44px}
 #sweUnifiedStatus{font-size:13px;margin:8px 0 0}
 @media(max-width:600px){.swe-unified-fields{grid-template-columns:minmax(0,1fr)}.swe-unified-read{gap:8px}.swe-unified-header button{width:100%}.swe-unified-actions button{flex:1 1 160px}}
+
+/* Keep the editable identity independent of legacy hero visibility and rerenders. */
+html.swe-player-home-active #view-myplayer[data-player-panel="profile"]>#sweProfileIdentity52{display:block!important;grid-column:1/-1!important;order:0.5!important;min-width:0}
+#view-myplayer[data-unified-profile="1"] .player-hub-hero .player-hub-avatar,
+#view-myplayer[data-unified-profile="1"] .player-hub-hero #sweCompact-identity,
+#view-myplayer[data-unified-profile="1"] .player-hub-hero #swePlayerIdentity4321{display:none!important}
+#view-myplayer[data-unified-profile="1"] .player-hub-hero .player-hub-title{display:none!important}
+.swe-unified-identity{display:flex;align-items:center;gap:14px;min-width:0}
+.swe-unified-identity>div:last-child{min-width:0;overflow-wrap:anywhere}
+.swe-unified-avatar{width:84px;height:84px;flex:0 0 84px;border-radius:50%;overflow:hidden;background:#e6f4ec;color:#005f43;display:grid;place-items:center;font-size:30px;font-weight:850}
+#view-myplayer #sweUnifiedAvatar img{width:100%!important;height:100%!important;max-width:100%!important;object-fit:cover!important;display:block!important;border-radius:50%!important}
+#sweUnifiedId{font-size:12px;margin:5px 0 0}
+@media(max-width:600px){.swe-unified-avatar{width:66px;height:66px;flex-basis:66px}}
