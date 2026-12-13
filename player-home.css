@@ -570,3 +570,4 @@ html[data-swe-theme=dark] #workspaceSetup #swe4337Secure{color:#bdcde0!important
 @container(max-width:370px){
  #view-myplayer #sweIndependentDiscoveryRows .matchActions :is(a,span){width:100%}
 }
+html.swe-player-admin #view-myplayer #sweMyGroupLinkCard{display:none!important}

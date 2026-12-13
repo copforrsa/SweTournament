@@ -890,6 +890,7 @@ async function loadCommunity(force=false){
 function syncMode(){
  const s=state(),active=!!s?.session&&!s.publicMode&&!!E('view-myplayer')?.classList.contains('active')&&!E('main')?.classList.contains('hidden');
  document.documentElement.classList.toggle('swe-player-home-active',active);
+ document.documentElement.classList.toggle('swe-player-admin',active && !!(s.isSuperAdmin || s.workspace?.role==='admin' || s.memberships?.some(m=>m.role==='admin')));
  if(!active&&inviteAnchor?.parentNode&&E('inviteBox')?.parentNode===E('view-myplayer'))inviteAnchor.after(E('inviteBox'));
  return active;
 }
