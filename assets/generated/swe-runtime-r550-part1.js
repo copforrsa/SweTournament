@@ -724,9 +724,13 @@ function ensure(view){
  view.append(block);group(block,'discover',19);
  E('myPlayerRefresh')?.addEventListener('click',()=>{discoveryLoadedAt=0;loadPublicDiscovery()});
  if(E('myPlayerOpportunities'))new MutationObserver(filterDiscovery).observe(E('myPlayerOpportunities'),{childList:true});
- const mine=node('section','swePlayerMine','<div class="swe-player-section-head"><h3>SWÉ que j’organise</h3><button type="button" data-player-panel="mine">Tout voir →</button></div><div id="swePlayerMineRows" aria-live="polite"></div><div class="swe-player-actions"><button type="button" id="swePlayerManage">＋ Créer un SWÉ rapide</button><button type="button" id="swePlayerMineRefresh">Actualiser</button></div>');
+ const agenda=node('section','mineBanner','<strong>SWÉ SIMPLE</strong><h1>Mes SWÉ</h1><p>Retrouve tes matchs et tes invitations.</p><div id="mineActions"><button type="button" data-player-panel="discover">Explorer les matchs →</button></div>');
+ view.append(agenda);group(agenda,'mine',3);
+ const mine=node('section','swePlayerMine','<div class="swe-player-section-head"><h3>Mes SWÉ organisés</h3><button type="button" id="swePlayerMineRefresh">Actualiser</button></div><div id="swePlayerMineRows" aria-live="polite"></div>');
  mine.className='swe-player-created-block';view.append(mine);
- E('swePlayerManage').onclick=()=>{creator();E('swe4351Mine')?.scrollIntoView({behavior:'smooth',block:'center'})};
+ const create=node('button','swePlayerManage','＋ Créer un SWÉ rapide');create.type='button';create.onclick=creator;E('mineActions').prepend(create);
+ const manage=node('button','mineTools','Gérer mes matchs →');manage.type='button';
+ manage.onclick=()=>{creator();E('swe4351Mine')?.scrollIntoView({behavior:'smooth',block:'center'})};mine.append(manage);
  E('swePlayerMineRefresh').onclick=()=>loadCommunity(true);
  const commercial=node('section','swePlayerCommercial','<div><span class="swe-player-kicker">ESPACE ORGANISATEUR</span><h2>Organise tes tournois avec SWÉ</h2><p>Compare les formules payantes Standard et Pro pour gérer ton groupe, tes équipes et tes classements.</p></div><button type="button" id="swePlayerOffers">Découvrir les formules →</button>');
  const groupHero=node('section','groupHero','<strong>SWÉ ORGANISATEUR</strong><h2>Crée ton groupe SWÉ</h2><p>Réunis tes joueurs, organise tes tournois et suis les classements de ton groupe. Choisis un abonnement pour profiter des fonctionnalités de SWÉ.</p><button type="button" data-player-panel="organizer">Découvrir les abonnements →</button>');
@@ -820,8 +824,8 @@ function decorate(view){
  group(E('myPlayerCreateCard'),'home profile',1);
  const stats=card('myPlayerStats');group(stats,'stats',10);statsPage(view,stats);
  const title=stats?.querySelector('.sectiontitle');if(title&&title.textContent!=='Mes performances')title.textContent='Mes performances';
- const regs=card('myPlayerMySwes');group(regs,'mine',20);more(regs,'mine');
- const regTitle=regs?.querySelector('.sectiontitle');if(regTitle)regTitle.textContent='Mes SWÉ et inscriptions';
+ const regs=card('myPlayerMySwes');group(regs,'mine',20);regs?.classList.add('mineSchedule');
+ const regTitle=regs?.querySelector('.sectiontitle');if(regTitle)regTitle.textContent='Mes inscriptions';
  // Move the user's created SWÉs inside the native registrations card: one unified destination.
  const created=E('swePlayerMine');if(regs&&created&&created.parentNode!==regs)regs.append(created);
  group(created,'mine',21);
@@ -834,7 +838,7 @@ function decorate(view){
  group(shell(E('sweMyReliability')),'stats profile',45);
  group(card('myPlayerGroups'),'profile group',50);
  group(card('myPlayerInvites'),'home mine',31);
- group(E('swePlayerCommercial'),'home mine',6);
+ group(E('swePlayerCommercial'),'home mine',selected==='mine'?80:6);
  // Keep native invitation nodes and handlers; restore their original location outside player view.
  const inv=E('inviteBox');if(inv&&!new URLSearchParams(location.search).has('invite')){if(!inviteAnchor){inviteAnchor=document.createComment('player-invite-home');inv.before(inviteAnchor)}if(inv.parentNode!==view)view.append(inv);group(inv,'home mine',-10);let refresh=E('swePlayerInviteRefresh');if(!refresh){refresh=document.createElement('button');refresh.id='swePlayerInviteRefresh';refresh.type='button';refresh.textContent='Actualiser';refresh.onclick=async()=>{refresh.disabled=true;try{if(typeof loadInvites==='function')await loadInvites()}finally{refresh.disabled=false}};inv.querySelector('.sectiontitle')?.after(refresh)}}
  const originalCta=shell(E('playerOrganizerCta'));if(originalCta)group(originalCta,'profile',55);
@@ -855,7 +859,8 @@ function renderCommunity(){
  const all=Array.isArray(community.created)?community.created:[];
  const ordered=[...all].sort((a,b)=>(a.status==='finished')-(b.status==='finished')||String(a.start_at).localeCompare(String(b.start_at)));
  const rows=selected==='home'?ordered.slice(0,2):ordered;
- out.innerHTML=rows.length?rows.map(x=>'<article class="swe-player-match"><div><b>'+esc(x.title||'SWÉ rapide')+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div>'+organizerRoster(x)+'</div><span class="swe-player-pill">'+(x.status==='finished'?'Terminé':esc(Number(x.confirmed||0))+' / '+esc(Number(x.max_players||10))+' joueurs')+'</span></article>').join(''):'<p class="muted">Tu n’as pas encore créé de SWÉ rapide. Lance ton premier match !</p>';
+ E('mineTools').hidden=!rows.length;
+ out.innerHTML=rows.length?rows.map(x=>'<article class="swe-player-match"><div><b>'+(x.visibility==='public'&&x.status==='open'&&new Date(x.start_at)>new Date()?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">'+esc(x.title||'SWÉ rapide')+' ↗</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div>'+organizerRoster(x)+'</div><span class="swe-player-pill">'+(x.status==='finished'?'Terminé':esc(Number(x.confirmed||0))+' / '+esc(Number(x.max_players||10))+' joueurs')+'</span></article>').join(''):'<p class="muted">Tu n’as pas encore créé de SWÉ rapide. Lance ton premier match !</p>';
  const regs=E('swePlayerCommunityRegistrations');if(regs){const joins=(Array.isArray(community.participations)?community.participations:[]).filter(x=>!all.some(c=>c.id===x.id));const visible=selected==='home'?joins.slice(0,2):joins;regs.innerHTML=visible.length?'<h3 class="swe-player-small-title">SWÉ auxquels je participe</h3>'+visible.map(x=>'<article class="swe-player-match"><div><b>'+(x.visibility==='public'?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">'+esc(x.title||'SWÉ rapide')+'</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div></div><span class="swe-player-pill">'+esc(({confirmed:'Inscrit',invited:'Invité',requested:'En attente',declined:'Refusé',cancelled:'Annulé',withdrawn:'Désinscrit'})[x.status]||x.status||'À confirmer')+'</span></article>').join(''):''}
 }
 function formatDate(date){if(!date)return 'Date à préciser';const d=new Date(date);return Number.isFinite(d.getTime())?d.toLocaleString('fr-FR',{timeZone:'America/Martinique',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Date à préciser'}

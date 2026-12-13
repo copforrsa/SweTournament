@@ -1,5 +1,5 @@
 /* SWÉ V43.30 — nettoyage durable du parcours ?start=player, sans JS/observer */
-html[data-swe-auth-player-clean="1"] .app{
+html[data-swe-auth-player-clean="1"]:not(.swe-player-home-active) .app{
   max-width:1280px!important;
   width:min(1280px,calc(100% - 32px))!important;
   margin:0 auto!important;
@@ -38,7 +38,7 @@ html[data-swe-auth-player-clean="1"] #loginCard{
     width:100%!important;
     max-width:none!important;
   }
-  html[data-swe-auth-player-clean="1"] .app:has(#main:not(.hidden)){
+  html[data-swe-auth-player-clean="1"]:not(.swe-player-home-active) .app:has(#main:not(.hidden)){
     padding-left:224px!important;
     padding-right:24px!important;
     padding-bottom:30px!important;
@@ -59,7 +59,7 @@ html[data-swe-auth-player-clean="1"] #loginCard{
 }
 
 @media (max-width:899px){
-  html[data-swe-auth-player-clean="1"] .app{
+  html[data-swe-auth-player-clean="1"]:not(.swe-player-home-active) .app{
     width:100%!important;
     max-width:none!important;
   }

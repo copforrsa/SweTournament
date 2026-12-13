@@ -353,3 +353,28 @@ html.swe-player-home-active body:has(#view-myplayer:is([data-player-panel=discov
 .hostRoster{margin-top:8px;font-size:14px}
 .hostRoster summary{color:#005f43;font-weight:750;cursor:pointer}
 .hostRoster ul{padding-left:18px}
+
+/* Mes SWÉ */
+#mineBanner{padding:clamp(24px,4vw,48px);background:linear-gradient(90deg,#02191ff7,#00211ca6 50%,#00181514),url(assets/simple/field-3.webp) center 56%/cover;color:#fff;border-radius:20px;min-height:278px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+#mineBanner strong{color:#ffcf19;letter-spacing:.11em;font-size:13px;font-weight:900}
+#mineBanner h1{color:white;letter-spacing:-.045em;font-size:clamp(36px,4vw,52px);font-weight:950;line-height:1.08;margin:12px 0}
+#mineBanner p{color:white;font-size:17px;margin:0 0 22px}
+#mineActions{display:flex;flex-wrap:wrap;gap:10px}
+#mineActions button,#mineTools{padding:12px 18px;font-size:15px;min-height:46px;color:#07191c;background:white;border-radius:10px;border:none;font-weight:850}
+#mineActions #swePlayerManage{background:#ffcf19}
+#mineTools{color:#005f43;background:#ebf7f1;margin-top:12px}
+#mineTools[hidden]{display:none}
+#view-myplayer[data-player-panel=mine] .card{border-color:#dbe7e2!important;box-shadow:0 4px 16px #042c2006!important}
+#view-myplayer[data-player-panel=mine] .mineSchedule{padding:clamp(16px,2.1vw,28px)!important}
+#view-myplayer .mineSchedule .sectiontitle,#view-myplayer #swePlayerMine.swe-player-created-block .swe-player-section-head h3{color:#091d20;font-size:20px;letter-spacing:-.03em}
+#view-myplayer .mineSchedule .swe-player-match{padding:16px;background:#f5faf7;border:1px solid #dfece5;border-radius:14px;flex-wrap:wrap}
+.mineSchedule .swe-player-match a,#swePlayerMine #swePlayerMineRefresh{color:#005f43!important;text-decoration:none}
+.mineSchedule .swe-player-pill{background:#def4e7;color:#005638}
+#view-myplayer .mineSchedule #swePlayerMine{margin-top:20px!important;padding-top:20px!important;border-radius:0!important}
+#swePlayerMine .swe-player-section-head{flex-wrap:wrap;gap:6px}
+@media(max-width:600px){
+ #mineBanner{padding:22px;background-position:65% center}
+ #mineActions{width:100%;display:grid}
+ #mineActions button{width:100%;font-size:14px}
+ #mineBanner p{font-size:15px}
+}
