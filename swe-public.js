@@ -63,7 +63,7 @@ async function refresh(){
  detail('Places restantes',String(data.remaining)+' / '+data.max_players);
  $('organizer').textContent='Organisé par '+(data.organizer_name||'Organisateur SWÉ');
  const footer=document.querySelector('footer');
- footer.hidden=false;footer.textContent='Paiement sur place';
+ footer.hidden=false;footer.textContent=data.venue_kind==='complex'?'Match · Paiement sur place':'';
  let online=false;
  if(data.payment_url){
   try{
@@ -71,7 +71,7 @@ async function refresh(){
    if(url.protocol==='https:'&&!url.username&&!url.password){
     const link=document.createElement('a');
     link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';
-    link.textContent='Payer en ligne ↗';
+    link.textContent='Payer le match ↗';
     footer.replaceChildren(link,document.createTextNode('Lien de l’organisateur · '+url.hostname+' · Le paiement ne réserve pas ta place.'));
     online=true;
    }
@@ -83,6 +83,31 @@ async function refresh(){
  const guest=!session&&data.my_guest;
  const pending=!!session&&data.my_status==='requested';
  const registered=confirmed||guest;
+ footer.hidden=!online&&data.venue_kind!=='complex';
+ $('manageCooler').hidden=!data.owner;
+ $('manageCooler').onclick=()=>window.sweCooler(id,client);
+ const cooler=data.cooler;
+ $('coolerInvite').hidden=!cooler;
+ if(cooler){
+  $('coolerAmount').textContent=cooler.cents>0?(cooler.cents/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+' par personne':'Participation libre';
+  $('coolerHint').textContent=!registered?'Inscris-toi au match pour confirmer ta présence à la 3ᵉ mitan.':cooler.joined?'Ta participation est confirmée.':'Tu restes après le match ?';
+  const btn=$('coolerJoin');btn.hidden=!registered;
+  btn.textContent=cooler.joined?'Retirer ma participation':'Je participe à la 3ᵉ mitan';
+  btn.onclick=()=>action(btn,async()=>{
+   const r=await client.rpc('swe_cooler_join',{p_id:id,p_join:!cooler.joined,p_token:token});
+   if(r.error)throw r.error;
+   return r.data?'Participation à la glacière confirmée.':'Participation retirée.';
+  });
+  const a=$('coolerPay');a.hidden=true;a.removeAttribute('href');
+  $('coolerPayment').textContent=cooler.cents>0?'Glacière · Règlement sur place.':'';
+  if(cooler.url)try{
+   const u=new URL(cooler.url);
+   if(u.protocol==='https:'&&!u.username&&!u.password){
+    a.href=u.href;a.hidden=false;a.textContent='Payer la glacière ↗';
+    $('coolerPayment').textContent='Paiement externe · '+u.hostname+' · Confirme aussi ta participation ci-dessus.';
+   }
+  }catch(_){}
+ }
  $('players').replaceChildren();
  for(const name of data.players||[]){
   const li=document.createElement('li');li.textContent=name;$('players').append(li);
@@ -153,5 +178,6 @@ $('leaveForm').onsubmit=e=>{
   return data.late?'Désinscription confirmée. Désistement de dernière minute enregistré.':'Désinscription confirmée.';
  });
 };
+document.addEventListener('swe:cooler-updated',()=>refresh().catch(()=>message('Actualise la page.',true)));
 refresh().catch(()=>message('Erreur de chargement. Réessaie.',true));
 })();

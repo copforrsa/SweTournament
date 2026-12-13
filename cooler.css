@@ -1,0 +1,17 @@
+#coolerEditor{width:min(490px,94vw);max-height:90dvh;box-sizing:border-box;overflow:auto;padding:0;border:0;border-radius:20px;box-shadow:0 24px 80px #001c2440;background:white;color:#092922;font:16px/1.45 system-ui}
+#coolerEditor::backdrop{background:#031e22aa}
+#coolerEditor form{display:block;padding:24px;background:white;color:#092922}
+#coolerEditor h2{margin:4px 0;font-size:26px;color:#052f28}
+#coolerEditor small{color:#006348;font-weight:850;letter-spacing:1px}
+#coolerEditor .coolerClose{float:right;width:40px;height:40px;background:#edf5f2;color:#12382d;font-size:22px;border:0;border-radius:50%;padding:0}
+#coolerEditor label{display:block;font-weight:750;color:#092922;margin-top:12px}
+#coolerEditor input{display:block;width:100%;min-width:0;padding:12px;box-sizing:border-box;font:16px system-ui;color:#092922;background:white;border-radius:10px;border:1px solid #adccc0;margin-top:4px}
+#coolerEditor p,#coolerList{font-size:14px;line-height:1.5;color:#36564b;margin:8px 0;overflow-wrap:anywhere}
+#coolerEditor #coolerOffer,#coolerEditor #coolerNotice:not(:empty){border-radius:12px;background:#ebf8ef;color:#075b41;padding:12px;font-weight:700}
+#coolerEditor .coolerPrimary,.coolerBtn,#coolerInvite a,#coolerInvite button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;background:#006348!important;color:white!important;border:none;border-radius:12px;padding:12px 16px;font:750 15px system-ui;cursor:pointer;margin:8px 0;text-decoration:none}
+#coolerEditor .coolerPrimary,#coolerInvite a{width:100%;background:#ffcf19!important;color:#092922!important}
+#coolerInvite{background:#effaf4;border:1px solid #b2dfcb;border-radius:16px;padding:16px;margin-top:18px;color:#093b2d}
+#coolerInvite summary{font-weight:850;cursor:pointer;font-size:19px}
+#coolerInvite strong{display:block;font-size:21px;margin:12px 0}
+#coolerInvite [hidden],#coolerContent[hidden],#coolerInvite[hidden],#manageCooler[hidden]{display:none!important}
+#coolerInvite p{font-size:14px;overflow-wrap:anywhere}
