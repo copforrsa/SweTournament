@@ -1836,7 +1836,15 @@ function matchTeamPlayerIds(matchId,teamId){
   const match=S.matches.find(m=>String(m.id)===String(matchId));
   const rows=S.matchAssignments.filter(a=>String(a.match_id)===String(matchId));
   const officialRoster=teamPlayerIds(teamId);
+  const replacements=Array.isArray(match?.substitutions)?match.substitutions:[];
+  const projected=officialRoster.slice();
+  for(const r of replacements)if(!r.cancelled_at&&String(r.team_id)===String(teamId)){
+    const slot=projected.findIndex(id=>String(id)===String(r.out_id));
+    if(slot>=0)projected.splice(slot,1,r.in_id);
+    else if(!projected.some(id=>String(id)===String(r.in_id)))projected.push(r.in_id);
+  }
   const isScheduledQualification=!!match&&match.competition_type==='championship_qualification'&&match.format_stage==='qualification'&&match.status==='scheduled';
+  if(isScheduledQualification&&replacements.length)return projected;
   if(isScheduledQualification){
     const sides=[match.home_team_id,match.away_team_id].filter(Boolean);
     const assignmentsMatchOfficial=sides.length===2&&sides.every(sideId=>samePlayerRoster(
@@ -1848,7 +1856,7 @@ function matchTeamPlayerIds(matchId,teamId){
     if(!assignmentsMatchOfficial)return officialRoster;
   }
   if(rows.length)return rows.filter(a=>String(a.team_id||'')===String(teamId||'')).map(a=>a.player_id);
-  return officialRoster;
+  return projected;
 }
 function ratingForMatchPlayer(match,playerId,teamId,goalRows=S.goals){
   if(!match||!teamId)return null;
