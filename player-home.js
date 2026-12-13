@@ -173,14 +173,55 @@ function more(n,panel){
  const title=n.querySelector('.sectiontitle');if(!title)return;
  const b=document.createElement('button');b.type='button';b.dataset.playerPanel=panel;b.dataset.playerMore='1';b.className='swe-player-more';b.textContent='Tout voir →';title.after(b);
 }
+function statsPage(view,stats){
+ if(!stats)return;
+ stats.classList.add('statsPanel');
+ if(!E('statsBanner')){
+  const hero=node('section','statsBanner','<strong>SWÉ SIMPLE</strong><h1>Mes statistiques</h1><p>Retrouve tes performances sur le terrain.</p><button type="button" id="swePlayerCardShortcut"><svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="1" y="4" width="22" height="16" rx="3"/><circle cx="8" cy="10" r="2"/><path d="M4 17q4-8 8 0M14 10h6m-6 4h4"/></svg>Ma carte de joueur</button>');
+  group(hero,'stats',5);view.append(hero);E('swePlayerCardShortcut').onclick=openPlayerCard;
+ }
+ const source=E('myPlayerStats');
+ if(source.dataset.cardsReady)return;
+ source.dataset.cardsReady='1';
+ const grid=node('div','statsPanels','');
+ source.after(grid);
+ const sections=[
+  ['Activité','<circle cx="12" cy="7" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M3 6a4 4 0 0 0 0 7l-2 5M21 6a4 4 0 0 1 0 7l2 5"/>',['Groupes','Tournois joués','Matchs']],
+  ['Résultats','<circle cx="12" cy="12" r="10"/><path d="m12 7 5 4-2 5H9l-2-5zM12 7V2m5 9 5-1m-7 6 3 4m-9-4-3 4m1-9-5-1"/>',['Victoires','Buts','Passes décisives']],
+  ['Profil de jeu','<path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v6m-5 0h10"/>',['Trophées','Note moyenne','Rôle préféré']]
+ ];
+ const fields=new Map();
+ for(const [title,icon,labels] of sections){
+  const panel=document.createElement('section');
+  panel.innerHTML='<h3><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7">'+icon+'</svg>'+title+'</h3>';
+  for(const label of labels){
+   const row=document.createElement('div'),value=document.createElement('b');
+   fields.set(label,value);row.append(label,value);panel.append(row);
+  }
+  grid.append(panel);
+ }
+ function refresh(){
+  const values=new Map();
+  for(const item of source.children){
+   const key=item.querySelector('small')?.textContent.trim()||'';
+   const label=/^(tournoi|sw[eé])/i.test(key)?'Tournois joués':/^Passes/i.test(key)?'Passes décisives':/^Note/i.test(key)?'Note moyenne':key;
+   values.set(label,item.querySelector('b')?.textContent);
+  }
+  for(const [label,field] of fields){
+   const value=values.get(label)||'—';
+   if(field.textContent!==value)field.textContent=value;
+  }
+ }
+ refresh();
+ new MutationObserver(refresh).observe(source,{childList:true,subtree:true,characterData:true});
+}
 function decorate(view){
  group(E('swePlayerQuick'),'home',0);
 
  group(view.querySelector('.player-hub-hero'),'profile',1);
  group(E('myPlayerCreateCard'),'home profile',1);
- const stats=card('myPlayerStats');group(stats,'stats',10);more(stats,'stats');
- const title=stats?.querySelector('.sectiontitle');if(title)title.textContent='Mes stats';
- if(stats&&!E('swePlayerCardShortcut')){const b=document.createElement('button');b.id='swePlayerCardShortcut';b.type='button';b.textContent='⭐ Ma carte de joueur';b.onclick=openPlayerCard;(stats.querySelector('.swe4338-stats-head')||title?.parentElement||stats).appendChild(b)}
+ const stats=card('myPlayerStats');group(stats,'stats',10);statsPage(view,stats);
+ const title=stats?.querySelector('.sectiontitle');if(title&&title.textContent!=='Mes performances')title.textContent='Mes performances';
  const regs=card('myPlayerMySwes');group(regs,'mine',20);more(regs,'mine');
  const regTitle=regs?.querySelector('.sectiontitle');if(regTitle)regTitle.textContent='Mes SWÉ et inscriptions';
  // Move the user's created SWÉs inside the native registrations card: one unified destination.

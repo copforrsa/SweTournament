@@ -185,3 +185,16 @@ test('full qualification repair never overwrites an active substitution, even wi
  assert.deepEqual([...ui.roster(w.S.matches[1],'h')],['p','q']);
  dom.window.close();
 });
+
+test('fixture shirts use each team colour and follow colour changes',()=>{
+ const {w,dom}=setup();
+ w.S.teams[0].color='#16a34a';w.S.teams[1].color='#ffffff';
+ w.S.matches[0].status='scheduled';
+ const colors=()=>[...w.document.querySelectorAll('.swe4300-pitch-tab .match-shirt path:first-child')].map(p=>p.getAttribute('fill'));
+ w.SWE_RENDER_MATCHES_4302(false);
+ assert.deepEqual(colors(),['#16a34a','#ffffff']);
+ w.S.teams[1].color='#dc2626';
+ w.SWE_RENDER_MATCHES_4302(false);
+ assert.deepEqual(colors(),['#16a34a','#dc2626']);
+ dom.window.close();
+});

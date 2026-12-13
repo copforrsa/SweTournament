@@ -14,6 +14,15 @@ const context=window.SWE_MATCH_CONTEXT||null;
 const state=context?context.state:S;
 const notify=message=>{if(context)context.notify(message);else if(typeof toast==='function')toast(message)};
 
+function shirt(team){
+ const raw=typeof sweTeamColor==='function'?sweTeamColor(team):team?.color;
+ const color=/^#[0-9a-f]{6}$/i.test(raw)?raw:'#64748b';
+ const label=typeof sweTeamColorLabel==='function'?sweTeamColorLabel(team):color;
+ return '<svg class="match-shirt" role="img" aria-label="Maillot '+safe(label)+'" viewBox="0 0 24 24" width="21" height="21"><path d="M8 3Q12 10 16 3L22 6L20 12L17 11V21H7V11L4 12L2 6Z" fill="'+color+'" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 3Q12 10 16 3L22 6L20 12L17 11V21H7V11L4 12L2 6Z" fill="'+color+'" stroke="#111827" stroke-opacity=".46" stroke-linejoin="round"/></svg>';
+}
+function fixtureTeams(home,away){
+ return '<span class="fixture-team">'+shirt(home)+safe(home?.name||'Équipe 1')+'</span> vs <span class="fixture-team">'+shirt(away)+safe(away?.name||'Équipe 2')+'</span>';
+}
 function teamById(id){return (state.teams||[]).find(t=>String(t.id)===String(id))||null}
 function playerById(id){return (state.players||[]).find(p=>String(p.id)===String(id))||null}
 function sameRoster(left,right){
@@ -102,6 +111,7 @@ function installCss(){
   #matchesList .swe4300-match{background:#fff;border:1px solid #dfe7ef;border-radius:18px;padding:15px;margin:12px 0;box-shadow:0 5px 16px rgba(15,23,42,.06)}
   .swe4300-round-tabs{display:block!important;overflow:visible!important}
   .swe4300-round{margin:0 0 10px;padding:12px;border:1px solid #d5dce5;border-radius:12px;background:#f7f9fc}
+  .match-shirt{vertical-align:middle;flex:none;margin-right:5px}.fixture-team{overflow-wrap:anywhere}.swe4300-pitch-tab .fixture-team{display:block;line-height:1.55}.swe4300-pitch-tab .fixture-pair{font-size:0}.swe4300-pitch-tab .fixture-team,.swe4300-pitch-tab .fixture-score{font-size:14px}
   .swe4300-round h3{margin:0 0 8px;font-size:16px;color:#16283c}
   .swe4300-round-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .swe4300-round-games .swe4300-pitch-tab{white-space:normal;text-align:left;width:100%}
@@ -380,12 +390,17 @@ function renderStableMatches(allowHydrate=true){
       button.textContent=conquest?(m.rotation_role==='championship'?(m.pitch||m.round_label?.split(' · ')[1]||'Terrain')+' · ':'⚔️ ')+(home?.name||'Équipe 1')+' vs '+(away?.name||'Équipe 2')+(m.status==='finished'?' · '+Number(m.home_score||0)+' – '+Number(m.away_score||0)+' ✓':''):'⚽ '+(m.pitch||m.round_label||'Terrain')+' · Match '+number;
       button.onclick=()=>{selectedMatchByTournament.set(String(t.id),String(m.id));renderStableMatches(false)};
       const qualificationPoule=m.competition_type==='championship_qualification'&&m.format_stage==='qualification';
-      if(qualificationPoule){
-        button.style.order=String(pitchRank(m.pitch));
+      if(qualificationPoule)button.style.order=String(pitchRank(m.pitch));
+      if(home||away){
         const pitchLabel=document.createElement('small'),fixture=document.createElement('span');
         pitchLabel.className='swe4300-round-pitch';
-        pitchLabel.textContent=m.pitch||'Terrain à définir';
-        fixture.textContent=(home?.name||'Équipe 1')+' vs '+(away?.name||'Équipe 2')+(m.status==='finished'?' · '+Number(m.home_score||0)+'–'+Number(m.away_score||0)+' ✓':'');
+        pitchLabel.textContent=qualificationPoule?(m.pitch||'Terrain à définir'):conquest?(m.pitch||m.round_label||'Match '+number):(m.pitch||m.round_label||'Terrain')+' · Match '+number;
+        fixture.className='fixture-pair';
+        fixture.innerHTML=fixtureTeams(home,away);
+        if(m.status==='finished'){
+          const score=document.createElement('span');score.className='fixture-score';
+          score.textContent=' · '+Number(m.home_score||0)+(qualificationPoule?'–':' – ')+Number(m.away_score||0)+' ✓';fixture.append(score);
+        }
         button.replaceChildren(pitchLabel,fixture);
       }
       const groupTitle=qualificationPoule?(m.round_label||'Qualifications'):matchSection(m);
@@ -423,7 +438,7 @@ function renderStableMatches(allowHydrate=true){
       const picker=document.createElement('div');picker.className='swe4300-finished-picker';picker.setAttribute('aria-label','Choisir un match terminé');
       finished.slice().reverse().forEach(m=>{
         const number=rows.indexOf(m)+1,button=document.createElement('button');button.type='button';button.className='swe4300-finished-choice'+(String(m.id)===String(selectedFinished.id)?' active':'');button.setAttribute('aria-pressed',String(m.id)===String(selectedFinished.id)?'true':'false');
-        const home=teamById(m.home_team_id),away=teamById(m.away_team_id);button.innerHTML='<b>Match '+number+'</b><span>'+safe(m.pitch||m.round_label||'Terrain')+' · '+safe(home?.name||'Domicile')+' vs '+safe(away?.name||'Extérieur')+'</span><em>'+Number(m.home_score||0)+' - '+Number(m.away_score||0)+'</em>';
+        const home=teamById(m.home_team_id),away=teamById(m.away_team_id);button.innerHTML='<b>Match '+number+'</b><span>'+safe(m.pitch||m.round_label||'Terrain')+' · '+fixtureTeams(home,away)+'</span><em>'+Number(m.home_score||0)+' - '+Number(m.away_score||0)+'</em>';
         button.onclick=()=>{selectedFinishedMatchByTournament.set(String(t.id),String(m.id));renderStableMatches(false)};picker.appendChild(button);
       });
       box.appendChild(picker);

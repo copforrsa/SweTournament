@@ -8,7 +8,7 @@ const refresh = fs.readFileSync(path.join(root, 'match-refresh-coorg-v4458.js'),
 const quick = fs.readFileSync(path.join(root, 'quick-match-v4460.js'), 'utf8');
 const extras = fs.readFileSync(path.join(root, 'match-extras-v4306.js'), 'utf8');
 const permissions = fs.readFileSync(path.join(root, 'supabase/quick-match-permissions-v4472.sql'), 'utf8');
-const loader = fs.readFileSync(path.join(root, 'hotfix-v4244.js'), 'utf8');
+
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 const remount = 'window.SWE_MOUNT_MATCH_EXTRAS_4306?.(true)';
@@ -19,13 +19,15 @@ assert.ok(engine.split(remount).length >= 3,
   'both hydration and ordinary stable rendering must rebuild the launch counter');
 assert.match(refresh, /renderMatches\(\);[\s\S]*SWE_MOUNT_MATCH_EXTRAS_4306\?\.\(true\)/,
   'the desktop targeted refresh must rebuild the launch counter');
-assert.ok(loader.includes('/match-engine-v4300.js?v=5022-king-reign'),
-  'the corrected match engine must use a fresh browser cache key');
-assert.ok(index.includes('match-refresh-coorg-v4458.js?v=4472'),
-  'the corrected desktop refresh must use a fresh browser cache key');
+for(const [part,source] of [[1,engine],[2,refresh]]){
+  const filename='swe-runtime-r550-part'+part+'.js';
+  const bundle=fs.readFileSync(path.join(root,'assets/generated',filename),'utf8');
+  assert.ok(bundle.includes(source.trim()),filename+' must contain the current source');
+  assert.ok(index.includes(filename+'?v='),filename+' must have a browser cache key');
+}
 assert.match(engine, /swe4300-pitch-tabs[\s\S]*role','tablist'/,
   'matches must expose one accessible tab per pitch/match');
-assert.match(engine, /if\(selected\)box\.appendChild\(buildCard\(selected,rows\.indexOf\(selected\)\)\)/,
+assert.match(engine, /if\(selected\)detailHost\.appendChild\(buildCard\(selected,rows\.indexOf\(selected\)\)\)/,
   'only the selected current match must be rendered');
 assert.ok(extras.includes("b.textContent='🏁 Terminer le match'"),
   'the rotation action must expose the finish-match button');
@@ -45,7 +47,7 @@ assert.match(engine, /selectedFinishedMatchByTournament/,
   'the completed-match view must remember one opened match');
 assert.match(engine, /box\.appendChild\(buildCard\(selectedFinished,rows\.indexOf\(selectedFinished\)\)\)/,
   'the completed-match view must render only one selected match');
-assert.match(engine, /const rows=\[\.\.\.\(state\.matches\|\|\[\]\)\]\.sort\(\(a,b\)=>Number\(a\.match_order\|\|0\)-Number\(b\.match_order\|\|0\)\)/,
+assert.ok(engine.includes("const rows=(state.matches||[]).filter(m=>!interrupted||m.status==='finished').sort((a,b)=>Number(a.match_order||0)-Number(b.match_order||0))"),
   'match numbering must stay in chronological order');
 assert.ok(quick.includes("swe4460-goal swe4460-goal-'+teamTone(g.team_id)"),
   'the scorer/assist block must carry the team color');
