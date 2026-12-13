@@ -56,3 +56,31 @@ details[open] summary:after{content:'−'}
 #leaveConfirm{background:#a32520}
 #cancelLeave{color:#005f43}
 textarea{width:100%;border:1px solid #bdcec8;border-radius:10px;font:inherit;padding:12px;resize:vertical}
+
+/* SWÉ public — aligned with the player home visual identity. */
+.wrap{width:min(1160px,94%)}
+header{background:transparent;box-shadow:none;border:0;padding:8px 0}
+.hero{min-height:230px;border-radius:22px;box-shadow:0 12px 30px #052d201a}
+.hero strong{align-self:flex-start;border-radius:999px;background:#082a25c9;border:1px solid #ffffff40;padding:7px 12px;font-size:12px}
+.columns{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+.card{border-radius:20px;box-shadow:0 8px 28px #052d2010}
+#join{border-top:4px solid #005f43}
+.join-kicker{font-size:11px;font-weight:850;letter-spacing:.1em;color:#005f43;margin-bottom:5px}
+.availability{padding:14px;background:#eff8f3;border:1px solid #d7e9df;border-radius:13px;margin:0 0 16px}
+.availability-head{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#005f43;font-size:14px;font-weight:800}
+.availability progress{display:block;width:100%;height:10px;margin-top:10px;border:0;border-radius:999px;overflow:hidden;background:#d8e6df;accent-color:#005f43}
+.availability progress::-webkit-progress-bar{background:#d8e6df;border-radius:999px}
+.availability progress::-webkit-progress-value{background:#005f43;border-radius:999px}
+.availability progress::-moz-progress-bar{background:#005f43;border-radius:999px}
+.availability.is-full{background:#fff5e0;border-color:#ecd8a3}
+.availability.is-full .availability-head{color:#765000}
+#details>div{align-items:flex-start}
+#details>div:last-child strong{font-size:inherit}
+#guestForm{background:#f6faf8;border:1px solid #e0ebe5;padding:16px;border-radius:14px}
+#guestForm .hint{line-height:1.55}
+#loginBox[open] form{padding:8px 0}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #168f70;outline-offset:3px}
+#players{padding-left:25px;margin-bottom:0}
+#players li{padding:10px 6px}
+#leaveForm{background:#fff7f4;padding:14px;border-radius:12px;margin-top:12px}
+@media(max-width:740px){.columns{grid-template-columns:minmax(0,1fr);gap:12px}.hero{min-height:190px;padding:22px 18px}.hero h1{font-size:clamp(28px,8vw,40px);max-width:100%}#when,#organizer:not(:empty){max-width:100%}.card{padding:17px;border-radius:16px}header{padding:6px 0}.availability-head{flex-wrap:wrap}}

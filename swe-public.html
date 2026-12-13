@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#005f43">
 <title>Inscription à un SWÉ • SWÉ Tournament</title>
-<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/swe-public.css?v=roster3">
+<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/swe-public.css?v=layout1">
 </head><body><main class="wrap">
 <header><a href="/connexion.html"><b>SWÉ</b> Simple</a><span>Invitation de match</span></header>
 <section class="hero">
@@ -12,11 +12,11 @@
 </section>
 <p id="feedback" role="status"></p>
 <div class="columns">
-<section class="card" id="info" hidden><h2>Infos du match</h2><div id="details"></div>
+<section class="card" id="info" hidden><h2>Infos du match</h2><div class="availability" id="availability"><div class="availability-head"><strong id="availabilityText">Places disponibles</strong><span id="availabilityCount"></span></div><progress id="availabilityProgress" max="1" value="0" aria-label="Places occupées"></progress></div><div id="details"></div>
 <details id="playerList"><summary id="playerCount">Joueurs inscrits</summary><ol id="players"></ol></details>
 <footer hidden></footer></section>
 <section id="join" class="card hidden">
- <h2 id="joinTitle">Tu joues avec nous ?</h2>
+ <div class="join-kicker">REJOINDRE LE MATCH</div><h2 id="joinTitle">Tu joues avec nous ?</h2>
  <div id="member" class="hidden"><p id="memberInfo">Confirme ta présence avec ton profil SWÉ.</p><button id="memberJoin" class="primary">Je participe →</button></div>
  <div id="withdraw" hidden>
   <button type="button" id="leave">Je me désinscris</button>
@@ -36,4 +36,4 @@
  </div>
 </section>
 </div>
-</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script><script src="/swe-public.js?v=roster3" defer></script></body></html>
+</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script><script src="/swe-public.js?v=layout1" defer></script></body></html>

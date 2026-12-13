@@ -23,6 +23,11 @@ async function refresh(){
  detail(data.venue_kind==='complex'?'Complexe':'Lieu',data.venue_name||'À préciser');
  if(data.terrain_label)detail('Terrain',data.terrain_label);
  if(data.venue_address)detail('Adresse',data.venue_address);
+ const capacity=Number(data.max_players)||0,remaining=Math.max(0,Number(data.remaining)||0),occupied=Math.max(0,Math.min(capacity,capacity-remaining));
+ $('availabilityText').textContent=remaining>0?'Places disponibles':'Match complet';
+ $('availabilityCount').textContent=remaining+' / '+capacity+' restantes';
+ $('availabilityProgress').max=Math.max(1,capacity);$('availabilityProgress').value=occupied;
+ $('availability').classList.toggle('is-full',remaining===0);
  detail('Places restantes',String(data.remaining)+' / '+data.max_players);
  $('organizer').textContent='Organisé par '+(data.organizer_name||'Organisateur SWÉ');
  const footer=document.querySelector('footer');
