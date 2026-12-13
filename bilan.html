@@ -18,6 +18,18 @@ input:checked+span{background:var(--accent);border-color:var(--accent);color:whi
 #customDays{position:static;opacity:1;width:100%;box-sizing:border-box;font:inherit;border:1px solid #b68635;border-radius:9px;padding:10px}
 #customDays[hidden]{display:none}button{box-shadow:0 6px 16px #ab80142b}
 @media(min-width:551px){.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+#receipt{background:linear-gradient(145deg,#daf8e9,white 55%);text-align:center;outline:none}
+#receipt h2{display:block;font-size:clamp(24px,4vw,32px);color:#005740;margin:10px 0}
+#receipt h2:before{display:none}
+#receipt b{display:inline-grid;place-items:center;width:50px;height:50px;border-radius:50%;background:#006449;color:white;font-size:26px}
+#receipt dl{text-align:left;margin:18px 0}
+#receipt dl div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #d6e8df}
+#receipt dt{color:#405953;font-size:15px}
+#receipt dd{margin:0;text-align:right;font-weight:800;overflow-wrap:anywhere;max-width:60%}
+#receipt .note dd{color:#4146b0;background:#eeedff;padding:3px 12px;border-radius:12px;white-space:nowrap}
+#receipt .vote dd{color:#874400}
+#receipt a{display:inline-block;background:#ffd123;color:#10271f;border-radius:12px;padding:12px 20px}
+@media(max-width:480px){#receipt dl div:not(.note){display:block}#receipt dd{max-width:100%;text-align:left}}
 </style></head>
 <body><main><nav><a href="/?start=player">SWÉ Simple</a><a href="/?start=player" style="font:700 14px system-ui;letter-spacing:0">Accueil →</a></nav>
 <header><small>APRÈS LE MATCH</small><h1>Ton bilan du jour</h1><div id="name"></div></header>
@@ -39,6 +51,10 @@ input:checked+span{background:var(--accent);border-color:var(--accent);color:whi
 <label>Mon homme du match<select name="mvp" id="mvp"><option value="">Je passe mon vote</option></select></label>
 <label>Meilleur gardien de mon équipe<select name="keeper" id="keeper"><option value="">Je passe mon vote</option></select></label>
 <p id="hint">Les deux votes sont facultatifs.</p></section>
-<button id="send">Envoyer mon bilan →</button></form>
-<p id="status" role="status">Chargement…</p>
-</main><script src="bilan.js?v=absence9" defer></script></body></html>
+<button id="send">Noter mon match</button></form>
+<section id="receipt" tabindex="-1" aria-labelledby="thanks" hidden>
+<b aria-hidden="true">✓</b><h2 id="thanks">Merci pour ton vote !</h2>
+<p>Voici le récapitulatif de tes réponses.</p><dl id="responses"></dl>
+<a id="next" href="/?start=player">Retour à l’accueil →</a></section>
+<p id="status"  role="status">Chargement…</p>
+</main><script src="bilan.js?v=vote10" defer></script></body></html>

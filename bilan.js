@@ -13,7 +13,7 @@ try{
  if(demo){
   el('notice').hidden=false;
   data={name:'SWÉ du dimanche · Exemple 5V5',players:['Noé','Léo','Mika','Sam','Enzo','Yanis','Tom','Jo','Mathis'].map((name,i)=>({name,id:i,team:i<4}))};
-  el('send').textContent='Tester mon bilan →';
+  el('next').href='bilan.html?demo=1';el('next').textContent='Refaire la démo';
  }else{
   if(!/^[0-9]+$/.test(id))throw Error('Ouvre le lien reçu après ton match.');
   await new Promise((ok,fail)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4';s.onload=ok;s.onerror=()=>fail(Error('Connexion impossible. Recharge la page.'));document.head.append(s)});
@@ -65,9 +65,25 @@ try{
     answers.days=days();
     answers.injury=answers.days==='0'?'injured_playable':'injured_unavailable';
    }
-   if(!demo)await review(answers);
-   status.textContent=demo?'Test réussi. Aucune donnée enregistrée.':'Merci pour ton bilan !';
-   if(!demo)form.hidden=true;
+   const injury={no:'Non, tout va bien',skip:'Je préfère ne pas répondre',injured_playable:'Blessé, mais disponible',injured_unavailable:'Blessé et indisponible'};
+   const vote=key=>answers[key]?el(key).selectedOptions[0].textContent:'Vote passé';
+   const rows=[['Esprit sur le terrain',answers.spirit+' / 5','note'],
+    ['Niveau de jeu',answers.level+' / 5','note'],
+    ['Mon homme du match',vote('mvp'),'vote'],
+    ['Meilleur gardien de mon équipe',vote('keeper'),'vote'],
+    ['Blessure',injury[answers.injury]]];
+   if(answers.injury==='injured_unavailable'){
+    rows.push(['Durée estimée',answers.days==='unknown'?'Encore inconnue':answers.days+(+answers.days===1?' jour':' jours')]);
+    if(answers.days!=='unknown')rows.push(['Reprise prévue',new Date(Date.now()+Number(answers.days)*86400000).toLocaleDateString('fr-FR',{timeZone:'America/Martinique'})]);
+   }
+   status.textContent='Envoi en cours…';
+   if(!demo&&!(await review(answers))?.done)throw Error('Enregistrement non confirmé. Réessaie.');
+   el('responses').replaceChildren(...rows.map(([label,value,kind])=>{
+    const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+    row.className=kind||'';dt.textContent=label;dd.textContent=value;row.append(dt,dd);return row;
+   }));
+   status.textContent='';form.hidden=true;
+   el('receipt').hidden=false;el('receipt').focus({preventScroll:true});window.scrollTo(0,0);
   }catch(err){status.textContent=err.message}finally{el('send').disabled=false}
  };
 }catch(err){status.textContent=err.message}
