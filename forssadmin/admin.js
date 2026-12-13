@@ -86,12 +86,20 @@ async function renderPlaces(p_id=null,p_status=null){
    root.querySelectorAll('[data-approve],[data-hide]').forEach(el=>el.disabled=true);
    renderPlaces(b.dataset.approve||b.dataset.hide,b.dataset.approve?'active':'hidden');
   });
-  E('newPlace').onclick=()=>modal('Ajouter un lieu au catalogue',
-    input('Nom du lieu','venueTitle')+input('Adresse et commune','venueAddress')+input('Latitude','venueLat')+input('Longitude','venueLon'),async()=>{
-     const coordinate=id=>E(id).value.trim().replace(',','.')||null;
-     await rpc('create_community_venue',{p_name:E('venueTitle').value,p_address:E('venueAddress').value,p_latitude:coordinate('venueLat'),p_longitude:coordinate('venueLon'),p_photo_url:null,p_share_on_swe:true});
-     await renderPlaces();
-    },'Enregistrer et publier');
+  E('newPlace').onclick=()=>{
+   let picker;
+   const wrap=modal('Ajouter un lieu au catalogue',input('Nom du lieu','venueTitle')+input('Adresse et commune','venueAddress')+'<div id="venueLocationPicker"></div>',async()=>{
+    const point=picker?.get(),name=E('venueTitle').value.trim(),address=E('venueAddress').value.trim();
+    if(!name||!address)throw Error('Indique le nom du lieu et son adresse ou sa commune.');
+    if(!point)throw Error('Sélectionne le point de rendez-vous avec la recherche, la carte ou ta position.');
+    await rpc('create_community_venue',{p_name:name,p_address:address,p_latitude:point.lat,p_longitude:point.lon,p_photo_url:null,p_share_on_swe:true});
+    picker.destroy();await renderPlaces();
+   },'Enregistrer et publier');
+   if(!window.SWELocationPicker){E('modalError').textContent='Module de localisation indisponible. Actualise la page.';E('modalSave').disabled=true;return}
+   E('modalSave').disabled=true;
+   picker=window.SWELocationPicker.mount(E('venueLocationPicker'),{address:E('venueAddress'),onChange:(point)=>{E('modalSave').disabled=!point}});
+   wrap.querySelectorAll('[data-close]').forEach(btn=>btn.addEventListener('click',()=>picker.destroy(),{once:true}));
+  };
  }catch(e){if(active==='places'){root.textContent=e.message||'Chargement impossible';const retry=document.createElement('button');retry.className='btn';retry.textContent='Actualiser';retry.onclick=()=>renderPlaces();root.append(retry)}}
 }
 function renderVenues(){const cards=cache.complexes.map(c=>{const pitches=cache.pitches.filter(p=>String(p.complex_id)===String(c.complex_id));return `<div class="card venue-card"><div class="card-head"><div><b>${esc(c.name)}</b><div class="muted">${esc(c.city||'')} • ${c.active===false?'Inactif':'Actif'}</div></div><div class="actions">${actionBtn('Modifier','complex-edit',c.complex_id,'primary')}${actionBtn('Terrain +','pitch-new',c.complex_id)}${actionBtn('Supprimer','complex-delete',c.complex_id,'danger')}</div></div><div class="muted">Dimanche ${eur(c.onsite_sunday_price_cents)} • Semaine ${eur(c.onsite_weekday_price_cents)}</div><div class="pitch-list">${pitches.map(p=>`<div class="pitch-row"><span>${p.active===false?'⚪':'🟢'} <b>${esc(p.name)}</b></span><span class="actions">${actionBtn('Modifier','pitch-edit',p.pitch_id)}${actionBtn('Supprimer','pitch-delete',p.pitch_id,'danger')}</span></div>`).join('')||'<div class="muted">Aucun terrain.</div>'}</div></div>`}).join('');E('content').innerHTML=head('Complexes & terrains','Créer, modifier, tarifer, désactiver et gérer les terrains.','<button class="btn primary" id="newComplex">＋ Nouveau complexe</button>')+`<div class="grid settings">${cards||'<div class="card empty">Aucun complexe.</div>'}</div>`;E('newComplex').onclick=()=>complexModal({});bindTableActions()}

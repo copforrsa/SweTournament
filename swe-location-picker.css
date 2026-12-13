@@ -1,0 +1,16 @@
+/* Shared map selector, usable in both player and super-admin forms. */
+.swe-location-picker{margin:12px 0;padding:14px;border:1px solid #c9ded4;border-radius:14px;background:#f2f8f4;color:#163d30;min-width:0}
+.swe-location-tools{display:flex;flex-wrap:wrap;gap:8px}
+.swe-location-picker button{min-height:44px;padding:8px 12px;border:1px solid #b5d2c3;border-radius:9px;background:#fff;color:#005f43;font-weight:750;cursor:pointer;white-space:normal}
+.swe-location-tools button:first-child{background:#005f43;color:#fff}
+.swe-location-note,.swe-location-picker [data-loc-status]{font-size:13px;line-height:1.5;margin:10px 0}
+.swe-location-results{display:grid;gap:5px}
+.swe-location-results button{text-align:left;width:100%}
+.swe-location-map{height:310px;min-height:220px;width:100%;margin:12px 0;border-radius:10px;overflow:hidden;isolation:isolate;color:#142c26;background:#dfece4}
+.swe-location-picker [hidden]{display:none!important}
+.swe-location-picker [data-loc-preview]{display:inline-block;color:#005f43;font-weight:750;font-size:13px;margin-top:8px}
+.swe-location-picker .leaflet-control a{color:#111!important}
+html[data-swe-theme=dark] .swe-location-picker{background:#16263b;color:#e8f0fa;border-color:#40536a}
+html[data-swe-theme=dark] .swe-location-picker button{background:#20354b;color:#e8f0fa;border-color:#526b83}
+html[data-swe-theme=dark] .swe-location-picker [data-loc-preview]{color:#8ce5b5}
+@media(max-width:600px){.swe-location-tools button{flex:1 1 140px}.swe-location-map{height:250px}}

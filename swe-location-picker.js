@@ -1,0 +1,77 @@
+/* Shared place selector: explicit search, GPS permission and map pin; no manual coordinates. */
+(()=>{
+'use strict';
+let leafletPromise;
+function loadLeaflet(){
+ if(window.L?.map)return Promise.resolve(window.L);
+ if(leafletPromise)return leafletPromise;
+ leafletPromise=new Promise((resolve,reject)=>{
+  const css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';css.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';css.crossOrigin='anonymous';document.head.append(css);
+  const script=document.createElement('script');script.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';script.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';script.crossOrigin='anonymous';
+  const fail=()=>{script.remove();css.remove();leafletPromise=null;reject(Error('Carte indisponible. Réessaie ou recherche une adresse.'))};
+  script.onload=()=>window.L?.map?resolve(window.L):fail();script.onerror=fail;document.head.append(script);
+ });return leafletPromise;
+}
+const valid=(lat,lon)=>Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180;
+function features(payload){return (Array.isArray(payload?.features)?payload.features:[]).filter(f=>f.geometry?.type==='Point'&&valid(f.geometry.coordinates?.[1],f.geometry.coordinates?.[0]))}
+function label(f){return f?.properties?.label||[f?.properties?.name,f?.properties?.city].filter(Boolean).join(', ')||'Lieu trouvé'}
+function martinique(f){const [lon,lat]=f.geometry.coordinates;return lat>=14.3&&lat<=15.0&&lon>=-61.4&&lon<=-60.7}
+async function request(path,args,signal){const url=new URL('https://data.geopf.fr/geocodage/'+path);Object.entries(args).forEach(([k,v])=>url.searchParams.set(k,String(v)));const r=await fetch(url.href,{signal});if(!r.ok)throw Error('Service de localisation indisponible.');return features(await r.json())}
+function mount(host,{address,onChange}={}){
+ if(!host||!address)throw Error('Module de localisation indisponible.');
+ if(host.sweLocationPicker)return host.sweLocationPicker;
+ host.classList.add('swe-location-picker');
+ host.innerHTML='<div class="swe-location-tools"><button type="button" data-loc-search>Rechercher l’adresse</button><button type="button" data-loc-gps>⌖ Utiliser ma position</button><button type="button" data-loc-map>Choisir sur la carte</button></div><p class="swe-location-note">Recherche une adresse ou place le repère sur la carte. Vérifie le point de rendez-vous avant de publier.</p><div data-loc-results class="swe-location-results" aria-label="Résultats de recherche"></div><div data-loc-mapwrap hidden><div data-loc-canvas class="swe-location-map" aria-label="Carte du point de rendez-vous"></div><button type="button" data-loc-center>Choisir le centre de la carte</button></div><div data-loc-status role="status" aria-live="polite">Aucun point sélectionné.</div><a data-loc-preview target="_blank" rel="noopener noreferrer" hidden>Vérifier sur Google Maps ↗</a>';
+ const E=k=>host.querySelector('[data-loc-'+k+']'),status=E('status'),results=E('results'),mapWrap=E('mapwrap');
+ let point=null,map=null,marker=null,version=0,controller=null,disposed=false,programmatic=false,opening=null;
+ function stopRequest(){controller?.abort();controller=null;version++;return version}
+ function begin(){const ticket=stopRequest();controller=new AbortController();return {ticket,signal:controller.signal}}
+ function live(ticket){return !disposed&&host.isConnected&&ticket===version}
+ function setAddress(value){if(value){programmatic=true;address.value=value.slice(0,250);programmatic=false}}
+ function selected(lat,lon,{name='',addressText='',message='',pan=true}={}){
+  if(disposed||!valid(lat,lon))return;
+  point={lat,lon};if(addressText)setAddress(addressText);
+  status.textContent=message||'Point de rendez-vous sélectionné. Vérifie son emplacement sur la carte.';
+  const preview=E('preview');preview.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(lat+','+lon);preview.hidden=false;
+  if(map){if(!marker)marker=window.L.circleMarker([lat,lon],{radius:10,color:'#fff',weight:3,fillColor:'#005f43',fillOpacity:1}).addTo(map);else marker.setLatLng([lat,lon]);if(pan)map.setView([lat,lon],Math.max(map.getZoom(),16))}
+  onChange?.(point,name);
+ }
+ function clear(){stopRequest();point=null;if(marker&&map){map.removeLayer(marker);marker=null}E('preview').hidden=true;results.replaceChildren();status.textContent='Aucun point sélectionné.';onChange?.(null)}
+ async function reverse(lat,lon,ticket,signal){try{const rows=await request('reverse',{lat,lon,index:'address',limit:1},signal);if(live(ticket)&&rows[0])setAddress(label(rows[0]));else if(live(ticket)&&!address.value.trim())status.textContent='Point sélectionné. Indique le nom de la commune ou du lieu dans le champ adresse.'}catch(err){if(live(ticket)&&!address.value.trim())status.textContent='Point sélectionné. Indique la commune dans le champ adresse.'}}
+ async function showMap(){
+  mapWrap.hidden=false;
+  if(map){map.invalidateSize();return map}
+  if(opening)return opening;
+  opening=(async()=>{try{const L=await loadLeaflet();if(disposed||!host.isConnected)return null;
+    map=L.map(E('canvas'),{scrollWheelZoom:false}).setView(point?[point.lat,point.lon]:[14.6415,-61.0242],point?16:11);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+    map.on('click',e=>pin(e.latlng.lat,e.latlng.lng));if(point)selected(point.lat,point.lon,{pan:false});requestAnimationFrame(()=>map?.invalidateSize());return map;
+  }catch(err){if(!disposed&&host.isConnected){mapWrap.hidden=true;status.textContent=err.message}return null}finally{opening=null}})();return opening;
+ }
+ function pin(lat,lon){const {ticket,signal}=begin();results.replaceChildren();selected(lat,lon,{pan:false});reverse(lat,lon,ticket,signal)}
+ E('map').onclick=()=>showMap();
+ E('center').onclick=()=>{if(map){const p=map.getCenter();pin(p.lat,p.lng)}};
+ E('search').onclick=async()=>{
+  const q=address.value.trim();if(q.length<3){status.textContent='Indique une adresse, un terrain ou une commune.';address.focus();return}
+  clear();const {ticket,signal}=begin();status.textContent='Recherche en cours…';
+  try{
+   const batches=await Promise.allSettled([request('search',{q,index:'address',limit:8,lat:14.6415,lon:-61.0242},signal),request('search',{q,index:'poi',limit:8,lat:14.6415,lon:-61.0242},signal)]);
+   if(!live(ticket))return;
+   if(batches.every(x=>x.status==='rejected'))throw Error('Recherche indisponible.');
+   const seen=new Set(),rows=batches.flatMap(x=>x.status==='fulfilled'?x.value:[]).filter(martinique).filter(f=>{const key=label(f)+'|'+f.geometry.coordinates.join(',');if(seen.has(key))return false;seen.add(key);return true}).slice(0,8);
+   status.textContent=rows.length?'Sélectionne le résultat correspondant à ton lieu.':'Aucun résultat en Martinique. Choisis le point sur la carte.';
+   for(const f of rows){const btn=document.createElement('button');btn.type='button';btn.textContent=label(f);btn.onclick=()=>{stopRequest();results.replaceChildren();const [lon,lat]=f.geometry.coordinates;selected(lat,lon,{addressText:label(f)});showMap()};results.append(btn)}
+  }catch(err){if(live(ticket))status.textContent=(err?.message||'Recherche impossible.')+' Tu peux choisir le point sur la carte.'}
+ };
+ E('gps').onclick=()=>{
+  if(!navigator.geolocation){status.textContent='Géolocalisation indisponible. Recherche une adresse ou utilise la carte.';return}
+  const {ticket,signal}=begin();status.textContent='Localisation en cours…';results.replaceChildren();
+  navigator.geolocation.getCurrentPosition(({coords})=>{if(!live(ticket))return;selected(coords.latitude,coords.longitude,{message:'Position trouvée. Vérifie le point de rendez-vous.'});showMap();reverse(coords.latitude,coords.longitude,ticket,signal)},()=>{if(live(ticket))status.textContent='Position indisponible ou refusée. Recherche une adresse ou utilise la carte.'},{timeout:12000,enableHighAccuracy:true,maximumAge:0});
+ };
+ address.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();E('search').click()}});
+ address.addEventListener('input',()=>{if(programmatic)return;stopRequest();results.replaceChildren();if(point)status.textContent='Adresse modifiée. Le point sélectionné reste inchangé ; vérifie-le sur la carte.';else status.textContent='Recherche une adresse ou choisis un point sur la carte.'});
+ const api={get:()=>point?{...point}:null,reset:clear,destroy:()=>{disposed=true;stopRequest();map?.remove();delete host.sweLocationPicker}};
+ host.sweLocationPicker=api;return api;
+}
+window.SWELocationPicker={mount};
+})();

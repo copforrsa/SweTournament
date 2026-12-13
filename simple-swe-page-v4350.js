@@ -106,8 +106,7 @@ function pageHtml(){return `
       <div id="simpleSaved"></div>
       <label>Nom du lieu<input id="placeName" maxlength="100" placeholder="Ex. Terrain du quartier"></label>
       <label>Adresse et commune<input id="placeAddress" maxlength="250"></label>
-      <button type="button" id="placeGPS">⌖ Utiliser ma position</button>
-      <div class="swe4351-grid3"><label>Latitude<input id="placeLat" placeholder="14,60"></label><label>Longitude<input id="placeLon" placeholder="-61,08"></label></div>
+      <div id="placeLocationPicker"></div>
       <label><input id="placeShare" type="checkbox"> <span id="placeShareLabel">Proposer ce lieu au catalogue après validation du super admin</span></label>
       <p class="swe4351-muted">Le super admin voit tous les lieux. Si tu organises un match public, son adresse sera visible sur sa fiche.</p>
       <button class="placeAction" type="button" id="placeSave">Enregistrer le lieu</button>
@@ -171,26 +170,19 @@ function placeLink(x){const lat=x?.latitude,lon=x?.longitude;const gps=lat!=null
 function wirePlaces(){
  const input=E('customPlayers'),status=E('placeStatus');
  input.oninput=()=>setCapacity('custom');
- E('placeGPS').onclick=()=>{
-   const fail=()=>status.textContent='Position indisponible. Saisis les coordonnées manuellement.';
-   if(!navigator.geolocation)return fail();
-   status.textContent='Localisation en cours…';
-   navigator.geolocation.getCurrentPosition(({coords})=>{
-     E('placeLat').value=coords.latitude.toFixed(6);E('placeLon').value=coords.longitude.toFixed(6);
-     status.textContent='Vérifie les coordonnées avant d’enregistrer.';
-   },fail,{timeout:12000,enableHighAccuracy:true});
- };
+ const picker=window.SWELocationPicker?.mount(E('placeLocationPicker'),{address:E('placeAddress'),onChange:point=>{E('placeSave').disabled=!point}});
+ E('placeSave').disabled=true;
+ if(!picker)status.textContent='Module de localisation indisponible. Actualise la page.';
  E('placeSave').onclick=async e=>{
-   const coord=id=>Number(E(id).value.trim().replace(',','.')),btn=e.currentTarget;
-   const lat=coord('placeLat'),lon=coord('placeLon'),shared=E('placeShare').checked;
-   if(!E('placeLat').value.trim()||!E('placeLon').value.trim()||!(Math.abs(lat)<=90&&Math.abs(lon)<=180)){
-     status.textContent='Vérifie les coordonnées GPS.';return;
-   }
+   const btn=e.currentTarget,point=picker?.get(),shared=E('placeShare').checked;
+   if(!point){status.textContent='Sélectionne le point sur la carte ou utilise la recherche.';return}
+   const lat=point.lat,lon=point.lon;
+   if(!E('placeName').value.trim()||!E('placeAddress').value.trim()){status.textContent='Indique le nom et l’adresse ou la commune du lieu.';return}
    btn.disabled=true;status.textContent='Enregistrement…';
    try{
      const r=await api().rpc('create_community_venue',{p_name:E('placeName').value.trim(),p_address:E('placeAddress').value.trim(),p_latitude:lat,p_longitude:lon,p_photo_url:null,p_share_on_swe:shared});
      if(r.error)throw r.error;
-     for(const id of ['placeName','placeAddress','placeLat','placeLon'])E(id).value='';
+     for(const id of ['placeName','placeAddress'])E(id).value='';picker.reset();
      E('placeShare').checked=false;
      status.textContent=shared&&!venues.is_super?'Lieu enregistré · Publication en attente de validation.':'Lieu enregistré.';
      const v=await api().rpc('get_community_swe_venues');
@@ -198,7 +190,7 @@ function wirePlaces(){
      venues=v.data;renderVenueOptions();
      E('swe4351Venue').value='community:'+r.data;
      E('swe4351Venue').dispatchEvent(new Event('change'));
-   }catch(err){status.textContent=err.message||'Enregistrement impossible.'}finally{btn.disabled=false}
+   }catch(err){status.textContent=err.message||'Enregistrement impossible.'}finally{btn.disabled=!picker?.get()}
  };
 }
 function selectedVenue(){const val=E('swe4351Venue')?.value||'';if(!val)return null;const [kind,id]=val.split(':');const rows=kind==='complex'?venues.complexes:venues.venues;const item=rows.find(x=>String(x.id)===String(id));return item?{kind,id,item}:null}
