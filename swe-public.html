@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#005f43">
 <title>Inscription à un SWÉ • SWÉ Tournament</title>
-<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/swe-public.css?v=layout1">
+<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/swe-public.css?v=share-map1">
 </head><body><main class="wrap">
 <header><a href="/connexion.html"><b>SWÉ</b> Simple</a><span>Invitation de match</span></header>
 <section class="hero">
@@ -13,6 +13,7 @@
 <p id="feedback" role="status"></p>
 <div class="columns">
 <section class="card" id="info" hidden><h2>Infos du match</h2><div class="availability" id="availability"><div class="availability-head"><strong id="availabilityText">Places disponibles</strong><span id="availabilityCount"></span></div><progress id="availabilityProgress" max="1" value="0" aria-label="Places occupées"></progress></div><div id="details"></div>
+<div id="venueLocation" class="location-box" hidden><div class="location-title"><span aria-hidden="true">📍</span><div><h3>Localisation du SWÉ</h3><p id="venueLocationLabel"></p><small id="venueLocationHint"></small></div></div><div class="location-actions"><a id="venueMap" target="_blank" rel="noopener noreferrer">Voir sur la carte</a><a id="venueRoute" target="_blank" rel="noopener noreferrer">Itinéraire →</a></div></div>
 <details id="playerList"><summary id="playerCount">Joueurs inscrits</summary><ol id="players"></ol></details>
 <footer hidden></footer></section>
 <section id="join" class="card hidden">
@@ -28,6 +29,7 @@
    <button id="cancelLeave" type="button">Garder ma place</button>
   </form>
  </div>
+ <section id="shareInvitation" hidden aria-labelledby="shareTitle"><h3 id="shareTitle">Invite tes amis à jouer</h3><p>Partage le lien de ce SWÉ.</p><div class="share-grid"><a id="shareWhatsApp" class="share-link whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a><a id="shareTelegram" class="share-link telegram" target="_blank" rel="noopener noreferrer">Telegram</a><button type="button" id="shareSignal" class="share-link signal">Signal</button><button type="button" id="shareCopy" class="share-link copy">Copier le lien</button></div><p id="shareFeedback" role="status" aria-live="polite"></p><input id="shareFallback" hidden readonly aria-label="Lien de l’invitation à copier"></section>
  <div id="visitor">
   <form id="guestForm"><h3>Participer sans compte</h3><label for="guestName">Ton nom ou pseudo *</label><input id="guestName" name="name" maxlength="80" minlength="2" autocomplete="name" required placeholder="Ex. Alex Martin"><button class="primary" type="submit">M'inscrire au match</button><p class="hint">Ce nom sera visible dans la liste des joueurs. Utilise un pseudo. Garde ce navigateur pour pouvoir te désinscrire.</p></form>
   <details id="loginBox"><summary>Me connecter à SWÉ</summary>
@@ -36,4 +38,4 @@
  </div>
 </section>
 </div>
-</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script><script src="/swe-public.js?v=layout1" defer></script></body></html>
+</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script><script src="/swe-public.js?v=share-map1" defer></script></body></html>

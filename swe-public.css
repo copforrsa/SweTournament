@@ -84,3 +84,25 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 #players li{padding:10px 6px}
 #leaveForm{background:#fff7f4;padding:14px;border-radius:12px;margin-top:12px}
 @media(max-width:740px){.columns{grid-template-columns:minmax(0,1fr);gap:12px}.hero{min-height:190px;padding:22px 18px}.hero h1{font-size:clamp(28px,8vw,40px);max-width:100%}#when,#organizer:not(:empty){max-width:100%}.card{padding:17px;border-radius:16px}header{padding:6px 0}.availability-head{flex-wrap:wrap}}
+
+/* Invitation sharing and meeting point */
+#shareInvitation{border-top:1px solid #dfe8e5;margin-top:22px;padding-top:18px}
+#shareInvitation h3{font-size:18px;font-weight:850}
+#shareInvitation>p{font-size:14px;color:#536862;margin:5px 0 12px}
+.share-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.share-grid .share-link{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;margin:0;padding:10px 8px;text-decoration:none;font-size:14px;font-weight:800;border-radius:11px;width:100%;border:1px solid transparent;line-height:1.35;cursor:pointer}
+.share-grid .whatsapp{background:#087744;color:white}
+.share-grid .telegram{background:#0876a7;color:white}
+.share-grid .signal{background:#315ecb;color:white}
+.share-grid .copy{background:#f1f7f4;color:#005f43;border-color:#cddfd6}
+#shareFeedback:empty{display:none}
+#shareFallback{font-size:13px;margin-top:8px}
+.location-box{background:#f4faf6;border:1px solid #d8e9df;border-radius:14px;padding:14px;margin-top:14px}
+.location-title{display:flex;align-items:flex-start;gap:8px}
+.location-title h3{font-size:16px;margin:0}
+.location-title p{margin:4px 0;font-size:14px;color:#213b31}
+.location-title small{color:#536862}
+.location-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.location-actions a{display:flex;align-items:center;justify-content:center;text-align:center;border-radius:10px;background:white;border:1px solid #c5e1d3;min-height:44px;padding:8px;font-size:14px;text-decoration:none}
+.location-actions a:last-child{background:#005f43;color:white}
+@media(max-width:350px){.share-grid,.location-actions{grid-template-columns:1fr}}

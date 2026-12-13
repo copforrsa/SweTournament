@@ -131,7 +131,7 @@ function setCapacity(n){
  capacity=preset?Number(n):input.valueAsNumber;
  renderSummary()
 }
-function placeLink(x){return 'https://www.google.com/maps/search/?api=1&query='+Number(x.latitude)+','+Number(x.longitude)}
+function placeLink(x){const lat=x?.latitude,lon=x?.longitude;const gps=lat!=null&&lon!=null&&String(lat).trim()!==''&&String(lon).trim()!==''&&Number.isFinite(Number(lat))&&Number.isFinite(Number(lon))&&Math.abs(Number(lat))<=90&&Math.abs(Number(lon))<=180;const query=gps?Number(lat)+','+Number(lon):[x?.name,x?.address||x?.city,'Martinique'].filter(Boolean).join(', ');return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query)}
 function wirePlaces(){
  const input=E('customPlayers'),status=E('placeStatus');
  input.oninput=()=>setCapacity('custom');
@@ -195,8 +195,8 @@ function simpleFeeCents(){if(selectedVenue()?.kind!=='complex')return 0;
 function renderPrice(){
  const box=E('swe4351Tariffs'),fee=E('swe4351Fee');if(!box||!fee)return;
  const v=selectedVenue(),complex=v?.kind==='complex',map=E('simpleMap');
- map.hidden=v?.kind!=='community';
- if(!map.hidden){map.href=placeLink(v.item);map.textContent=v.item.address+' ↗'}
+ map.hidden=!v?.item;
+ if(!map.hidden){map.href=placeLink(v.item);map.textContent='📍 '+(v.item.address||v.item.city||v.item.name||'Voir la localisation')+' · Voir sur la carte ↗'}
  for(const el of [fee,box,E('swe4351Terrain'),E('swe4351Reservation')])el.parentElement.hidden=!complex;
  E('swe4351Venue').parentElement.style.gridColumn=complex?'':'1 / -1';
  E('payHint').textContent=paymentUrl()?'Paiement en ligne via le lien de l’organisateur.':'Paiement sur place le jour du match.';

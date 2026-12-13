@@ -7,6 +7,36 @@ let event=null,session=null;
 function message(value,error=false){if(error&&$('title').textContent==='Chargement du match…')$('title').textContent='Invitation SWÉ';$('feedback').textContent=value;$('feedback').classList.toggle('error',error)}
 function dateText(s){return new Date(s).toLocaleString('fr-FR',{timeZone:'America/Martinique',weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}
 function detail(label,value){const p=document.createElement('div');const b=document.createElement('strong');b.textContent=value;p.append(document.createTextNode(label),b);$('details').append(p)}
+function invitationUrl(){const url=new URL('/swe-public.html',location.origin);url.searchParams.set('swe',id);return url.href}
+function shareText(){return '⚽ Rejoins notre SWÉ : '+(event?.title||'SWÉ public')+' !'}
+function setShare(data,registered){
+ const section=$('shareInvitation');section.hidden=!registered;
+ if(!registered)return;
+ const url=invitationUrl(),text=shareText();
+ $('shareWhatsApp').href='https://wa.me/?text='+encodeURIComponent(text+'\n'+url);
+ $('shareTelegram').href='https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(text);
+}
+async function copyInvitation(signal=false){
+ const url=invitationUrl();
+ try{if(!navigator.clipboard?.writeText)throw Error('clipboard');await navigator.clipboard.writeText(url);
+ $('shareFeedback').textContent=signal?'Lien copié. Ouvre Signal et colle-le dans la conversation de ton choix.':'Lien copié !';$('shareFallback').hidden=true;
+ }catch(_){const input=$('shareFallback');input.hidden=false;input.value=url;input.select();$('shareFeedback').textContent=signal?'Copie ce lien puis colle-le dans Signal.':'Sélectionne et copie le lien.'}
+}
+$('shareCopy').onclick=()=>copyInvitation();
+$('shareSignal').onclick=async()=>{if(navigator.share){try{await navigator.share({title:event?.title||'SWÉ',text:shareText(),url:invitationUrl()});return}catch(err){if(err?.name==='AbortError')return}}await copyInvitation(true)};
+function mapDestination(data){
+ const lat=data.venue_latitude,lon=data.venue_longitude;
+ if(lat!=null&&lon!=null&&String(lat).trim()!==''&&String(lon).trim()!==''&&Number.isFinite(Number(lat))&&Number.isFinite(Number(lon))&&Math.abs(Number(lat))<=90&&Math.abs(Number(lon))<=180)return {query:Number(lat)+','+Number(lon),gps:true};
+ const query=[data.venue_name,data.venue_address].filter(Boolean).join(', ');
+ return {query:query?query+', Martinique':'',gps:false};
+}
+function renderLocation(data){
+ const destination=mapDestination(data),box=$('venueLocation');box.hidden=!destination.query;if(box.hidden)return;
+ $('venueLocationLabel').textContent=[data.venue_name,data.terrain_label,data.venue_address].filter(Boolean).join(' · ');
+ $('venueLocationHint').textContent=destination.gps?'Point GPS enregistré par SWÉ.':'Recherche par adresse : vérifie le point de rendez-vous.';
+ $('venueMap').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(destination.query);
+ $('venueRoute').href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(destination.query);
+}
 async function refresh(){
  if(!client||!id||!/^[0-9a-f-]{36}$/i.test(id)){message('Lien de match invalide.',true);return}
  let token=null;
@@ -23,6 +53,7 @@ async function refresh(){
  detail(data.venue_kind==='complex'?'Complexe':'Lieu',data.venue_name||'À préciser');
  if(data.terrain_label)detail('Terrain',data.terrain_label);
  if(data.venue_address)detail('Adresse',data.venue_address);
+ renderLocation(data);
  const capacity=Number(data.max_players)||0,remaining=Math.max(0,Number(data.remaining)||0),occupied=Math.max(0,Math.min(capacity,capacity-remaining));
  $('availabilityText').textContent=remaining>0?'Places disponibles':'Match complet';
  $('availabilityCount').textContent=remaining+' / '+capacity+' restantes';
@@ -61,6 +92,7 @@ async function refresh(){
  $('guestForm').hidden=data.remaining<=0;
  $('loginBox').open=data.remaining<=0;
  $('withdraw').hidden=!registered;
+ setShare(data,registered);
  $('leaveForm').hidden=true;
  $('memberJoin').hidden=data.remaining<=0||pending;
  $('memberInfo').textContent=pending?'Ta demande est en attente.':data.remaining<=0?'Ce match est complet.':'Confirme ta présence avec ton profil SWÉ.';
