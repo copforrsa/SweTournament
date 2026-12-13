@@ -59,14 +59,35 @@ const samples={
   ]
  ]
 };
+const support={
+ "playable": [
+  "Merci de nous avoir prévenus. Prends soin de toi, le prochain SWÉ peut attendre.",
+  "On pense à toi, même quand tu dis que ça va aller. Prends ton temps !",
+  "Le plus important, c’est toi. Le ballon, lui, saura patienter.",
+  "On t’envoie de la force ! Ta place dans le groupe ne dépend pas du nombre de matchs que tu joues."
+ ],
+ "away": [
+  "Bon rétablissement ! On te garde une place dans la bande et une boisson au frais pour la 3ᵉ mitan.",
+  "Le prochain coup d’envoi peut attendre. On sera heureux de te retrouver quand tu te sentiras prêt !",
+  "On t’envoie toute la force du groupe. Quel plaisir ce sera de te retrouver !",
+  "Les crampons peuvent rester au placard un moment. Tu fais toujours partie de l’équipe !"
+ ],
+ "unknown": [
+  "Pas besoin de fixer une date pour qu’on pense à toi. Bon rétablissement !",
+  "Chaque chose en son temps. Le plaisir de se retrouver, lui, n’a pas de date limite.",
+  "Prends le temps qu’il te faut. Avec ou sans crampons, tu fais partie de la bande !",
+  "On t’envoie de la force pour la suite. Et pour la 3ᵉ mitan, tu es toujours le bienvenu !"
+ ]
+};
 function remark(topic,score,phrases){
+ if(topic==='injury'&&!phrases?.injury?.length)phrases={injury:support[score]};
  const pool=phrases?.[topic]?.length?phrases[topic]:samples[topic][Number(score)-1];
- const key='swe:remark:'+topic+':'+score;
+ const key=topic==='injury'?'swe:thanks:variant':'swe:remark:'+topic+':'+score;
  let last;
  try{last=sessionStorage.getItem(key)}catch{}
- const choices=pool.filter(x=>x!==last);
+ const choices=pool.filter((x,i)=>topic==='injury'?String(i)!==last:x!==last);
  const text=choices[Math.floor(Math.random()*choices.length)]||pool[0];
- try{sessionStorage.setItem(key,text)}catch{}
+ try{sessionStorage.setItem(key,topic==='injury'?String(pool.indexOf(text)):text)}catch{}
  return text;
 }
 let client;
@@ -143,6 +164,7 @@ try{
     rows.push(['Durée estimée',answers.days==='unknown'?'Encore inconnue':answers.days+(+answers.days===1?' jour':' jours')]);
     if(answers.days!=='unknown')rows.push(['Reprise prévue',new Date(Date.now()+Number(answers.days)*86400000).toLocaleDateString('fr-FR',{timeZone:'America/Martinique'})]);
    }
+   const situation=answers.injury==='injured_playable'?'playable':answers.injury==='injured_unavailable'?(answers.days==='unknown'?'unknown':'away'):null;
    status.textContent='Envoi en cours…';
    const result=demo?{done:true}:await review(answers);
    if(!result?.done)throw Error('Enregistrement non confirmé. Réessaie.');
@@ -154,6 +176,8 @@ try{
     }
     row.append(dt,dd);return row;
    }));
+   el('support').hidden=!situation;
+   el('support').textContent=situation?remark('injury',situation,result.phrases):'';
    status.textContent='';form.hidden=true;
    el('receipt').hidden=false;el('receipt').focus({preventScroll:true});window.scrollTo(0,0);
   }catch(err){status.textContent=err.message}finally{el('send').disabled=false}
