@@ -71,7 +71,7 @@ function mount(host,{address,onChange}={}){
  E('map').onclick=()=>showMap();
  E('center').onclick=()=>{if(map){const p=map.getCenter();pin(p.lat,p.lng)}};
  E('search').onclick=async()=>{
-  const q=address.value.trim();if(q.length<3){status.textContent='Indique une adresse, un terrain ou une commune.';address.focus();return}
+  const q=address.value.trim();if(q.length===2){address.focus();address.dispatchEvent(new Event('input'));return}if(q.length<2){status.textContent='Indique une adresse, un terrain ou une commune.';address.focus();return}
   clear();const {ticket,signal}=begin();status.textContent='Recherche en cours…';
   try{
    const batches=await Promise.allSettled([request('search',{q,index:'address',limit:8,lat:14.6415,lon:-61.0242},signal),request('search',{q,index:'poi',limit:8,lat:14.6415,lon:-61.0242},signal)]);
@@ -79,7 +79,7 @@ function mount(host,{address,onChange}={}){
    if(batches.every(x=>x.status==='rejected'))throw Error('Recherche indisponible.');
    const seen=new Set(),rows=batches.flatMap(x=>x.status==='fulfilled'?x.value:[]).filter(martinique).filter(f=>{const key=label(f)+'|'+f.geometry.coordinates.join(',');if(seen.has(key))return false;seen.add(key);return true}).slice(0,8);
    status.textContent=rows.length?'Sélectionne le résultat correspondant à ton lieu.':'Aucun résultat en Martinique. Choisis le point sur la carte.';
-   for(const f of rows){const btn=document.createElement('button');btn.type='button';btn.textContent=label(f);btn.onclick=()=>{stopRequest();results.replaceChildren();const [lon,lat]=f.geometry.coordinates;selected(lat,lon,{addressText:label(f),message:f.street?'Position approximative de la voie. Déplace le repère sur la carte pour indiquer l’entrée du terrain.':''});showMap()};results.append(btn)}
+   for(const f of rows){const btn=document.createElement('button');btn.type='button';btn.textContent=label(f);btn.onclick=()=>{typed=null;stopRequest();results.replaceChildren();const [lon,lat]=f.geometry.coordinates;selected(lat,lon,{addressText:label(f),message:f.street?'Position approximative de la voie. Déplace le repère sur la carte pour indiquer l’entrée du terrain.':''});showMap()};results.append(btn)}
   }catch(err){if(live(ticket))status.textContent=(err?.message||'Recherche impossible.')+' Tu peux choisir le point sur la carte.'}
  };
  E('gps').onclick=()=>{
@@ -88,15 +88,25 @@ function mount(host,{address,onChange}={}){
   navigator.geolocation.getCurrentPosition(({coords})=>{if(!live(ticket))return;selected(coords.latitude,coords.longitude,{message:'Position trouvée. Vérifie le point de rendez-vous.'});showMap();reverse(coords.latitude,coords.longitude,ticket,signal)},()=>{if(live(ticket))status.textContent='Position indisponible ou refusée. Recherche une adresse ou utilise la carte.'},{timeout:12000,enableHighAccuracy:true,maximumAge:0});
  };
  host.prepend(results,status);address.addEventListener('focus',localRoads,{once:true});address.autocomplete='off';
+ let typed=null;
+ address.setAttribute('aria-autocomplete','both');
+ function discardPreview(){
+  if(typed!==null&&address.value===results.firstChild?.textContent)address.value=typed;
+  typed=null;
+ }
+ address.addEventListener('blur',discardPreview);
  address.placeholder='Rue, chemin, quartier…';
  address.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){stopRequest();results.replaceChildren()}
+  if(e.isComposing)return;
+  if(e.key==='Escape'){discardPreview();clear()}
+  if(typed!==null&&['Tab','ArrowRight'].includes(e.key)&&results.firstChild){if(e.key==='ArrowRight')e.preventDefault();results.firstChild.click();return}
   if(e.key==='ArrowDown'&&results.firstChild){e.preventDefault();results.firstChild.focus()}
-  if(e.key==='Enter'){e.preventDefault();(results.firstChild||E('search')).click()}
+  if(e.key==='Enter'){e.preventDefault();if(point&&!results.firstChild)return;(results.firstChild||E('search')).click()}
  });
- address.addEventListener('input',()=>{
+ address.addEventListener('input',event=>{
   if(programmatic)return;
-  clear();const q=address.value.trim();if(q.length<3)return;status.textContent='Recherche en Martinique…';
+  typed=null;clear();const raw=address.value,q=raw.trim();
+  if(q.length<2||event.isComposing)return;status.textContent='Recherche en Martinique…';
   delay=setTimeout(async()=>{
    const {ticket,signal}=begin();
    try{
@@ -113,11 +123,21 @@ function mount(host,{address,onChange}={}){
     status.textContent=rows[0]?.street?'Base Adresse Nationale · Martinique · 14/12/2026. Vérifie le repère sur la carte.':rows.length?'Choisis une adresse en Martinique.':'Précise la rue ou choisis un point sur la carte.';
     for(const f of rows){
      const btn=document.createElement('button');btn.type='button';btn.textContent=label(f);
-     btn.onclick=()=>{stopRequest();results.replaceChildren();const [lon,lat]=f.geometry.coordinates;selected(lat,lon,{addressText:label(f),message:f.street?'Position approximative de la voie. Déplace le repère sur la carte pour indiquer l’entrée du terrain.':''});showMap()};
+     btn.onclick=()=>{typed=null;stopRequest();results.replaceChildren();const [lon,lat]=f.geometry.coordinates;selected(lat,lon,{addressText:label(f),message:f.street?'Position approximative de la voie. Déplace le repère sur la carte pour indiquer l’entrée du terrain.':''});showMap()};
      results.append(btn);
     }
+    const first=results.firstChild;
+    if(!first||event.inputType?.startsWith('delete')||address.value!==raw||document.activeElement!==address||address.selectionStart!==raw.length)return;
+    const full=first.textContent;
+    if(rows.length===1&&rows[0].street&&q.length>=5){
+     first.click();
+     if(full.toLowerCase().startsWith(raw.toLowerCase()))address.setSelectionRange(raw.length,full.length);
+    }else if(full.length>raw.length&&full.toLowerCase().startsWith(raw.toLowerCase())){
+     typed=raw;address.value=full;address.setSelectionRange(raw.length,full.length);
+     status.textContent='Continue à écrire ou choisis une adresse. Entrée valide la première proposition.';
+    }
    }catch{if(live(ticket))status.textContent='Suggestions indisponibles. Utilise la carte ou ta position.'}
-  },160);
+  },90);
  });
  const api={get:()=>point?{...point}:null,reset:clear,destroy:()=>{disposed=true;stopRequest();map?.remove();delete host.sweLocationPicker}};
  host.sweLocationPicker=api;return api;
