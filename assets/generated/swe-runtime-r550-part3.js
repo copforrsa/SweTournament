@@ -2403,7 +2403,7 @@ function pageHtml(){return `
   <div class="swe4351-brand">SWÉ Simple</div>
   <div class="swe4351-nav"><button type="button" class="mobilekeep" data-swe-go="myplayer">← Mon espace</button></div>
 </div>
-<div id="venueTabs35"><button type="button" aria-pressed="true">Créer mon SWÉ</button><button type="button" aria-pressed="false">Mes lieux</button></div>
+<div id="venueTabs35"><button type="button" aria-pressed="true">Créer mon SWÉ</button><button type="button" data-inbox38="simple" aria-haspopup="dialog">Les invitations</button><button type="button" aria-pressed="false">Mes lieux</button></div>
 <div id="venuePane35" hidden></div>
 <section class="swe4351-hero">
 

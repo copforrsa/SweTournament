@@ -213,6 +213,13 @@ function update(){
     }
    }
   }
+  if(['tournaments','league','simple-swe'].includes(section)){
+   const inbox=button(sub,'Les invitations',()=>menu(false));
+   inbox.dataset.inbox38=section==='simple-swe'?'simple':section;
+   inbox.setAttribute('aria-haspopup','dialog');
+   if(by('mnSwitch'))sub.append(by('mnSwitch'));
+  }
+  sub.style.setProperty('--sub-count',Math.max(1,sub.children.length-(by('mnSwitch')?2:0)));
   by('mnAlerts').hidden=!allowed('notifications');
   if(photo){if(s.workspace.role!=='admin')photo.hidden=true;account.append(photo);}
   for(const m of s.memberships||[]){

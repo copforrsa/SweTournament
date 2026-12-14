@@ -743,7 +743,7 @@ function ensure(view){
  view.append(block);group(block,'discover',19);
  E('myPlayerRefresh')?.addEventListener('click',()=>{discoveryLoadedAt=0;loadPublicDiscovery()});
  if(E('myPlayerOpportunities'))new MutationObserver(filterDiscovery).observe(E('myPlayerOpportunities'),{childList:true});
- const agenda=node('section','mineBanner','<strong>SWÉ SIMPLE</strong><h1>Mes SWÉ</h1><p>Retrouve tes matchs et tes invitations.</p><div id="mineActions"><button type="button" data-player-panel="discover">Explorer les matchs →</button></div>');
+ const agenda=node('section','mineBanner','<strong>SWÉ SIMPLE</strong><h1>Mes SWÉ</h1><p>Retrouve tes matchs et tes invitations.</p><div id="mineActions"><button type="button" data-inbox38="simple" aria-haspopup="dialog">Les invitations</button><button type="button" data-player-panel="discover">Explorer les matchs →</button></div>');
  view.append(agenda);group(agenda,'mine',3);
  const mine=node('section','swePlayerMine','<div class="swe-player-section-head"><h3>Mes SWÉ organisés</h3><button type="button" id="swePlayerMineRefresh">Actualiser</button></div><div id="swePlayerMineRows" aria-live="polite"></div>');
  mine.className='swe-player-created-block';view.append(mine);
