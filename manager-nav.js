@@ -143,8 +143,8 @@ function placesStatus(){
   placesMessage.textContent='Impossible de charger tes lieux. ';
   button(placesMessage,'Réessayer',()=>simplePage(true));
  }else if(sel?.dataset.loaded&&by('simplePlaces')?.hidden){
-  placesMessage.textContent='Mes lieux est réservé aux abonnements payants. Tu peux toujours choisir un complexe ou un lieu validé pour ton SWÉ.';
-  button(placesMessage,'Voir mon abonnement',optionsPage);
+  placesMessage.textContent='Abonne-toi pour enregistrer tes terrains avec leur localisation et jusqu’à 5 photos. Les complexes et les lieux validés restent accessibles gratuitement.';
+  button(placesMessage,'Découvrir les abonnements →',optionsPage);
  }else placesMessage.textContent='Chargement de tes lieux…';
  syncPlaces();
 }

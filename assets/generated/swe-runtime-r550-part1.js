@@ -578,13 +578,21 @@ function group(n,sections,order,half=false){
 }
 function shell(n){return n?.closest('.swe-profile-fold')||n}
 function card(id){return shell(E(id)?.closest('.card'))}
+window.sweVenueOffer=function(host){
+ host.innerHTML='<div class="venueOffer35"><small>MES LIEUX · ABONNEMENT</small><h2>Retrouve tes terrains favoris</h2><p>Abonne-toi pour enregistrer tes terrains, préciser leur emplacement et ajouter jusqu’à 5 photos par lieu.</p><button type="button">Découvrir les abonnements →</button><p>Tu peux déjà jouer dans les complexes et sur les terrains validés.</p></div>';
+ host.querySelector('button').onclick=()=>{
+  if(!E('view-myplayer')?.classList.contains('active'))nativeView('myplayer');
+  choose('organizer',true);window.scrollTo(0,0);
+ };
+};
 async function profilePlaces(){
  const card=E('personalPlaces'),client=api();
  if(!card||!client)return;
  card.hidden=true;
  try{
   const {data,error}=await client.rpc('get_community_swe_venues');
-  if(error||!data?.can_create)return;
+  if(error||!data)return;
+  if(!data.can_create){window.sweVenueOffer(card);card.hidden=false;return}
   card.innerHTML='<h2>Mes lieux</h2>';
   for(const x of data.venues.filter(x=>x.mine)){
    const row=document.createElement('p'),link=document.createElement('a');
