@@ -6579,11 +6579,39 @@ async function loadPublicPage(token,bootState){
       ['An ti lob pou gadyen-an ?','Pa mété balon-an anlè parking-lan !','An ti pon ka vini, séré janm-ou !','Gadé pou wè koté filé-a yé.','Ki moun ka fè premié pas-la ?','Fè soulié-a palé !','Pran an ti dlo ant dé drib.','Si ou maké, fò ou dansé !','Pa kité tout travay-la ba poto-a !','Glasiè-a pé atann tibren.','An ti pas ka fè gran bagay.','Annou fè siwawa !']
     ]
   };
-  function draw43(s,gap,key,used){
+  const president44=[
+    'Forssa di tiraj-la fèt o aza. Mé aza-a ka kriyé’y « Présidan » ! 😂',
+    'Machin-lan ka travay bien… jis lè Présidan-an ka di « lésé mwen wè sa » !',
+    'Moboutou mandé an vòt. I genyen 35 a 0. Nou té 22 ! 😂',
+    'Bukiele di tout moun lib chwazi… koulè chosèt-yo !',
+    'Forssa pa ka chanjé rézilta. Sé rézilta-a ki ka chanjé lidé’y !',
+    'Présidan-an lévé lanmen’y. Tout moun dakò. Ki té kèsion-an ? 😂',
+    'Machin-lan mandé « Ès ou sé an robo ? » Forssa réponn « Non, sé mwen ki chèf ou ! »',
+    'Moboutou di ni dé kandida. Forssa épi Présidan-an !',
+    'Bukiele ba nou dwa palé. Mikwo-a kay limen apré match-la !',
+    'Forssa di « Mwen pa touché ayen ! » Poutji souri-a cho konsa ? 😂',
+    'Tiraj-la fèt an dirèk. Présidan-an té ja ni foto-a dépi yè !',
+    'Lè Forssa ka pèd, menm kronomèt-la ka mandé si i pé siflé !',
+    'Moboutou di manda’y ka fini dimanch. I pa di ki dimanch !',
+    'Bukiele ouvè bwat a lidé-a. Sé li sèl ki ni laklé-a !',
+    'Forssa mété machin-lan an mòd avion. Tout bon jwè ateri adan ékip-li !',
+    'Présidan-an di « Dènié aksion ! » Sa ka fè twa kòné épi dé penalti !',
+    'Yo mandé an tiraj san Forssa. Machin-lan di « Mot de passe ? » 😂',
+    'Moboutou fè an sondaj. Ou ni lechwa ant « Wi » épi « Wi, Présidan » !',
+    'Bukiele ka jwé an défans. Menm opozision-an pa ka pasé !',
+    'Lè Forssa ka di « sé an ti bug », gadé bien ki ékip ou yé !'
+  ];
+  function draw43(s,gap,key,used,president=false){
     const category=s.games>50?'legend':s.back?'back':!s.n?'first':gap>=60||s.sporadic?'return':'regular';
     const [heads,tails]=messages43[category];
     let hash=2166136261;
     for(const c of key)hash=Math.imul(hash^c.charCodeAt(0),16777619)>>>0;
+    if(president){
+      for(let i=0;i<president44.length;i++){
+        const line=president44[(hash+i)%president44.length];
+        if(!used.has(line)){used.set(line,1);return line}
+      }
+    }
     const size=heads.length*tails.length;
     let best=null,score=Infinity;
     for(let i=0;i<size;i++){
@@ -6611,7 +6639,9 @@ async function loadPublicPage(token,bootState){
     if(s.back)add('Retour de blessure','rose42');
     if(s.pioneer)add('Pionnier','first');
     if(s.games>50)add('★ Légende · '+Number(s.games)+' matchs','gold42');
-    const line=draw43(s,gap,regTour.id+pl.id,used);
+    const president=testing?pl.demoPresident===true:pl.id==='fc36cc8b-fa48-4e24-bfd5-64a651ea4c4e';
+    if(president)add('👑 Président','gold42');
+    const line=draw43(s,gap,regTour.id+pl.id,used,president);
     return '<span class="chips42">'+chips.join('')+'</span><span class="story42">'+
       (s.last?'Dernier SWÉ le '+esc(s.last.split('-').reverse().join('/'))+' · ':'')+'<i>'+line+'</i></span>';
   }

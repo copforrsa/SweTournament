@@ -12,6 +12,7 @@ async function fridayTest40(client,id){
    }
   }
  }catch{}
+ if(new URLSearchParams(location.search).get('president')==='1')personal=false;
  if(!personal)people=Array.from({length:22},(_,i)=>({name:'Joueur test '+(i+1),n:i<12?4:i<18?1:0,avatar_url:'./assets/avatars-v4405/'+SWE_SIGNATURE_BALLONS[i%3]}));
  const date=new Date();date.setUTCDate(date.getUTCDate()+7-date.getUTCDay());
  if(!personal)people.forEach((p,i)=>{
@@ -19,6 +20,9 @@ async function fridayTest40(client,id){
    p.story={n,last:n?new Date(+date-(i===3?70:7*(1+i%4))*86400000).toISOString().slice(0,10):null,pioneer:i===0,games:i===0?54:n*4,back:i===4,sporadic:i===2};
  });
  const t={id,name:'SWÉ test · Feuille du vendredi',status:'draft',format:'classic',registration_open:true,tournament_date:date.toISOString().slice(0,10),start_time:'09:00',venue:'Arena',max_players:35,team_size:5,entry_fee_cents:800,online_payment_enabled:false,admin_payment_link_enabled:false};
+ if(!personal&&new URLSearchParams(location.search).get('president')==='1'){
+   Object.assign(people[0],{name:'Forssa · démo',demoPresident:true});
+ }
  const players=[...people,...['Alex','Sam','Charlie','Max'].map(name=>({name:name+' · test',n:0}))].map((p,i)=>({...p,id:crypto.randomUUID(),active:true,is_group_member:true}));
  const entry=p=>({player_id:p.id,tournament_id:id,present:true,registration_status:'confirmed',registered_at:new Date().toISOString()});
  const snapshot={workspace:{id:crypto.randomUUID(),name:'SWÉ test',third_half_enabled:true},players,tournaments:[t],tournament_players:players.slice(0,22).map(entry),matches:[],teams:[],team_players:[],goals:[],seasons:[],features:{}};
