@@ -102,3 +102,17 @@ html.mnReady #homeSettingsDisclosure>summary{background:#073b31;color:white;font
 html[data-swe-theme=dark] #mnSummary>div{background:#12332c;color:white}
 html[data-swe-theme=dark] #mnSummary :is(strong,small){color:#9ceac4}
 @media(max-width:410px){#managerNav #mnMain button{font-size:12px!important;padding-inline:1px!important}}
+#mnPlacesHero{display:none}
+html.mnPlaces body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+html.mnPlaces body>.app{flex:1 0 auto}
+html.mnPlaces body #platformFooter{margin-top:auto!important;width:100%}
+html.mnPlaces #mnPlacesHero{display:flex;flex-direction:column;justify-content:center;min-height:clamp(230px,32vh,360px);padding:clamp(22px,4vw,54px);border-radius:20px;background:linear-gradient(95deg,#021f1ef7 0%,#002b24b8 48%,#002b241a),url('/assets/simple/field-1.webp') center/cover;color:white;margin:0 0 18px}
+html.mnPlaces #mnPlacesHero small{color:#ffda35;font:850 13px system-ui;letter-spacing:1.6px}
+html.mnPlaces #mnPlacesHero h1{color:#fff;font:900 clamp(30px,4vw,50px)/1.08 system-ui;letter-spacing:-1.3px;margin:12px 0}
+html.mnPlaces #mnPlacesHero p{font:500 16px/1.55 system-ui;max-width:480px;margin:0;color:white}
+html.mnPlaces #main #view-simple-swe .swe4351-wrap{max-width:none!important;width:100%!important;padding:0!important}
+html.mnPlaces #main #view-simple-swe :is(.swe4351-columns,.swe4351-form-col,.swe4351-card){max-width:none!important}
+html.mnPlaces #main #view-simple-swe .swe4351-card:has(#simplePlaces[hidden]){display:none!important}
+html.mnPlaces #simplePlaces{background:transparent;border:none;padding:0}
+html.mnPlaces #simpleSaved:empty:after{content:"Aucun terrain enregistré pour le moment.";display:block;margin:12px 0;color:#446155}
+@media(max-width:600px){html.mnPlaces #mnPlacesHero{background-position:62% center}html.mnPlaces #mnPlacesHero p{font-size:15px}}

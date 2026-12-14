@@ -52,7 +52,9 @@ let key='';
 const disclosure=by('homeSettingsDisclosure'),stats=by('homeWorkspaceStats').closest('.card');
 const summary=document.createElement('div');summary.id='mnSummary';
 const placesMessage=document.createElement('section');placesMessage.id='mnPlacesMessage';placesMessage.hidden=true;
-nav.after(placesMessage);
+const banner=document.createElement('section');banner.id='mnPlacesHero';
+banner.innerHTML='<small>SWÉ · MES LIEUX</small><h1>Tes terrains favoris</h1><p>Enregistre la position de tes terrains pour les retrouver dès la création de ton prochain SWÉ.</p>';
+nav.after(banner,placesMessage);
 let detailsKey='',placesMode=false,request=0;
 function configureOptions(s){
  const admin=s.workspace.role==='admin';
