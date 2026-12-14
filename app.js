@@ -6576,7 +6576,7 @@ async function loadPublicPage(token,bootState){
     ],
     regular:[
       ['Ou ja viré ?','Mi an vré fanatik !','Ankò an SWÉ !','Kranpon paré ?','Balon ka kriyé’w !','Mi konpè-a !','Jòdi-a nou ka jwé !','Ou pa ka raté sa !','Randévou pran !','Dépi ni balon, ou la !','Nou ansanm ankò !','Mi an bel jounen !'],
-      ['An ti lob pou gadyen-an ?','Pa mété balon-an anlè parking-lan !','An ti pon ka vini, séré janm-ou !','Gadé pou wè koté filé-a yé.','Ki moun ka fè premié pas-la ?','Fè soulié-a palé !','Pran an ti dlo ant dé drib.','Si ou maké, fò ou dansé !','Pa kité tout travay-la ba poto-a !','Glasiè-a pé atann tibren.','An ti pas ka fè gran bagay.','Annou fè siwawa !']
+      ['An ti lob pou gadyen-an ?','Balon anlè tèt, mezi pran !','An kroché konsa ka kité tras fren !','An ti pon san péyaj, sa ka di’w ?','Pa mété balon-an anlè parking-lan !','An ti pon ka vini, séré janm-ou !','Gadé pou wè koté filé-a yé.','Ki moun ka fè premié pas-la ?','Fè soulié-a palé !','Pran an ti dlo ant dé drib.','Si ou maké, fò ou dansé !','Pa kité tout travay-la ba poto-a !','Glasiè-a pé atann tibren.','An ti pas ka fè gran bagay.','Annou fè siwawa !']
     ]
   };
   const president44=[
@@ -6601,14 +6601,15 @@ async function loadPublicPage(token,bootState){
     'Bukiele ka jwé an défans. Menm opozision-an pa ka pasé !',
     'Lè Forssa ka di « sé an ti bug », gadé bien ki ékip ou yé !'
   ];
-  function draw43(s,gap,key,used,president=false){
+  function draw43(s,gap,key,used,president=false,portrait=null){
     const category=s.games>50?'legend':s.back?'back':!s.n?'first':gap>=60||s.sporadic?'return':'regular';
     const [heads,tails]=messages43[category];
     let hash=2166136261;
     for(const c of key)hash=Math.imul(hash^c.charCodeAt(0),16777619)>>>0;
-    if(president){
-      for(let i=0;i<president44.length;i++){
-        const line=president44[(hash+i)%president44.length];
+    const special=president?president44:portrait?.lines;
+    if(special){
+      for(let i=0;i<special.length;i++){
+        const line=special[(hash+i)%special.length];
         if(!used.has(line)){used.set(line,1);return line}
       }
     }
@@ -6632,7 +6633,7 @@ async function loadPublicPage(token,bootState){
     const s=testing?pl.story||{n:pl.n||0}:context42.rows?.[pl.id];
     if(!s)return '';
     const gap=s.last?(Date.parse(regTour.tournament_date)-Date.parse(s.last))/86400000:0;
-    const chips=s.sporadic?[]:[rosterTag39(s.n)];
+    const chips=s.sporadic||s.preview?[]:[rosterTag39(s.n)];
     function add(label,color){chips.push('<span class="rosterTag39 '+color+'">'+label+'</span>')}
     if(s.sporadic)add('Occasionnel','blue42');
     if(gap>=60)add('Retour après une longue absence','blue42');
@@ -6641,7 +6642,8 @@ async function loadPublicPage(token,bootState){
     if(s.games>50)add('★ Légende · '+Number(s.games)+' matchs','gold42');
     const president=testing?pl.demoPresident===true:pl.id==='fc36cc8b-fa48-4e24-bfd5-64a651ea4c4e';
     if(president)add('👑 Président','gold42');
-    const line=draw43(s,gap,regTour.id+pl.id,used,president);
+    const portrait=typeof players45==='undefined'?null:players45[testing?pl.portraitId:pl.id];
+    const line=draw43(s,gap,regTour.id+pl.id,used,president,portrait);
     return '<span class="chips42">'+chips.join('')+'</span><span class="story42">'+
       (s.last?'Dernier SWÉ le '+esc(s.last.split('-').reverse().join('/'))+' · ':'')+'<i>'+line+'</i></span>';
   }
