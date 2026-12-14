@@ -1,0 +1,20 @@
+body .rosterTag39{display:table!important;width:fit-content!important;max-width:100%;margin:5px 0;padding:4px 9px;border-radius:9px;font:800 12px/1.35 system-ui!important;white-space:normal!important}
+.rosterTag39.first{color:#774600!important;background:#ffedab!important}
+.rosterTag39.new{color:#6033a0!important;background:#f0e5ff!important}
+.rosterTag39.regular{color:#00583d!important;background:#d8f6e8!important}
+body button.rosterPhoto39,#publicView button.rosterPhoto39{display:grid!important;place-items:center;position:relative;cursor:zoom-in;flex:none!important;width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;background:none!important;border:none!important;padding:0!important;margin:0!important;box-shadow:none!important;overflow:visible!important}
+.rosterPhoto39:after{content:'+';display:grid;place-items:center;position:absolute;bottom:0;right:-1px;width:17px;height:17px;border-radius:50%;background:#005e44;color:white;font:900 14px/1 system-ui}
+body .rosterRow39,#publicView .rosterRow39{display:grid!important;grid-template-columns:24px 46px minmax(0,1fr) auto;align-items:center!important;gap:8px;overflow-wrap:anywhere;padding:12px 6px;border-bottom:1px solid #8da49e44}
+body .rosterRow39>b:first-child{min-width:0!important;font-size:13px;text-align:center}
+body .rosterRow39>:last-child{font-size:12px;font-weight:800;color:#006344}
+dialog.roster39{box-sizing:border-box;width:min(560px,96vw);padding:0;max-height:85dvh;margin:auto;border:0;border-radius:20px;overscroll-behavior:contain;background:#fff;color:#10352e;font:500 15px/1.45 system-ui}
+dialog.roster39::backdrop{background:#031c1ce0}
+dialog.roster39 header{display:flex;position:sticky;top:0;z-index:2;align-items:center;justify-content:space-between;padding:12px 16px;background:#004d39;color:white;font-size:19px}
+dialog.roster39 header button{background:#fff;color:#004d39;width:44px;height:44px;border-radius:50%;font-size:24px;padding:0}
+dialog.roster39 section{padding:0 12px 14px}
+dialog.zoom39 img{display:block;width:100%;max-height:68dvh;object-fit:contain;background:#061d1a}
+@container roster (max-width:410px){
+ body .rosterRow39,#publicView .rosterRow39{grid-template-columns:22px 46px minmax(0,1fr);row-gap:0}
+ .rosterRow39>:last-child{grid-column:3;text-align:left}
+}
+#publicRegisteredList,#publicWaitList,dialog.roster39 section{container:roster / inline-size}

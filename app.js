@@ -104,6 +104,62 @@ function playerAvatarHtml(pl,size='sm'){
   const src=String(pl?.avatar_url||defaultPlayerBalloonAvatar(pl)).trim();
   return '<img class="swe-player-avatar swe-player-avatar-'+size+'" src="'+esc(src)+'" alt="Avatar de '+esc(pl?.name||'joueur')+'" loading="lazy" decoding="async">';
 }
+function rosterPhoto39(pl){
+ const img=playerAvatarHtml(pl);
+ return pl?.avatar_url?'<button type="button" class="rosterPhoto39" aria-label="Agrandir la photo de '+esc(pl.name)+'">'+img+'</button>':img;
+}
+function rosterTag39(n){
+ const [style,title]=n===0?['first','Première participation']:n<3?['new','Nouveau']:['regular','Habitué'];
+ return '<span class="rosterTag39 '+style+'">'+title+'</span>';
+}
+const rosterCache39=new Map();
+function adminTag39(pl,tid){
+ if(!pl||!tid)return '';
+ const counts=rosterCache39.get(tid);
+ if(counts)return rosterTag39(counts[pl.id]||0);
+ if(!rosterCache39.has(tid)){
+  rosterCache39.set(tid,null);
+  Promise.resolve(sb.rpc('swe_roster_history_v1',{p_tournament:tid})).then(({data,error})=>{
+   if(error||!data){rosterCache39.delete(tid);return}
+   rosterCache39.set(tid,data);
+   document.querySelectorAll('[data-roster-tid]').forEach(node=>{
+    if(node.dataset.rosterTid===tid)node.outerHTML=rosterTag39(data[node.dataset.pid]||0);
+   });
+  }).catch(()=>rosterCache39.delete(tid));
+ }
+ return '<span data-roster-tid="'+esc(tid)+'" data-pid="'+esc(pl.id)+'"></span>';
+}
+function rosterDialog39(title,body,photo=false){
+ const dialog=document.createElement('dialog');dialog.className=photo?'roster39 zoom39':'roster39';
+ dialog.setAttribute('aria-label',title);
+ dialog.innerHTML='<header><b>'+esc(title)+'</b><button type="button" aria-label="Fermer">×</button></header>'+body;
+ document.body.append(dialog);dialog.onclose=()=>dialog.remove();
+ dialog.querySelector('header button').onclick=()=>dialog.close();
+ dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+ dialog.showModal();return dialog;
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('.rosterPhoto39');if(!button)return;
+ e.preventDefault();e.stopPropagation();
+ const img=button.querySelector('img');
+ const dlg=rosterDialog39(img.alt.replace(/^Avatar de /,''),'<div></div>',true);
+ const large=new Image();large.alt=img.alt;large.src=img.currentSrc||img.src;dlg.lastChild.append(large);
+},true);
+let previewTried39=false;
+async function previewRoster39(){
+ if(previewTried39||!isAdmin()||!S.players.length||new URLSearchParams(location.search).get('testRoster')!=='22')return;
+ previewTried39=true;
+ const id=S.workspace.id;
+ const {data,error}=await sb.rpc('swe_roster_preview_v1',{p_workspace:id});
+ if(S.workspace?.id!==id||!isAdmin())return;
+ if(error||!data){previewTried39=false;return toast('Aperçu indisponible dans ce groupe.')}
+ const rows=data.entrants.map(({id,n},i)=>{
+  const pl=S.players.find(p=>p.id===id);
+  return '<div class="player row rosterRow39"><b>'+(i+1)+'</b>'+rosterPhoto39(pl)+'<div><strong>'+esc(pl?.name||'Profil indisponible')+'</strong>'+rosterTag39(n)+'</div><small>Confirmé</small></div>';
+ });
+ const dialog=rosterDialog39(data.title,'<section><p>Aperçu privé · Aucune inscription réelle</p><p>Touche une photo pour l’agrandir.</p>'+rows.join('')+'</section>');
+ dialog.addEventListener('close',()=>{const u=new URL(location.href);u.searchParams.delete('testRoster');history.replaceState(history.state,'',u)});
+}
 function renderPlatformFooter(){
   const footer=$('#platformFooter');
   if(!footer)return;
@@ -2187,6 +2243,7 @@ function renderPermissions(){
   });
 }
 function renderAll(){
+  previewRoster39().catch(console.warn);
   syncTournamentPlayerCapControl();
   renderHostWelcome();
   renderHome();
@@ -2226,7 +2283,7 @@ async function renderRegisteredPlayersAdmin(){
   rows.filter(r=>r.present).forEach((r,i)=>{
     const pl=(S.players||[]).find(p=>String(p.id)===String(r.player_id));
     const d=document.createElement('div');d.className='player row';d.style.marginBottom='8px';
-    d.innerHTML='<b style="min-width:28px">'+(i+1)+'.</b>'+playerAvatarHtml(pl)+'<span style="flex:1">'+esc(r.player_name)+(r.is_group_member===false?' <span class="guest-badge">Guest</span>':'')+'</span><span class="guest-badge">'+(r.registration_status==='waitlist'||r.is_substitute?'Remplaçant':'Confirmé')+'</span>';
+    d.innerHTML='<b style="min-width:28px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(r.player_name)+adminTag39(pl,t.id)+(r.is_group_member===false?' <span class="guest-badge">Guest</span>':'')+'</span><span class="guest-badge">'+(r.registration_status==='waitlist'||r.is_substitute?'Remplaçant':'Confirmé')+'</span>';
     const remove=document.createElement('button');remove.className='danger';remove.textContent='Retirer';remove.onclick=async()=>{
       if(!confirm('Retirer '+r.player_name+' de cette inscription ?'))return;
       const {error}=await sb.rpc('remove_registered_member_from_tournament',{p_tournament_id:t.id,p_player_id:r.player_id});
@@ -3311,7 +3368,7 @@ function registrationSummaryHtml(tournamentId){
     ? freeRegs.map(r=>{
         const pl=playerMap.get(r.player_id);
         const guest=registrationGuestText(r,playerMap);
-        return '<div class="player row"><span style="flex:1">'+esc(pl?.name||'Joueur')+
+        return '<div class="player row">'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl?.name||'Joueur')+adminTag39(pl,tournamentId)+
           (guest?' <span class="guest-badge">'+esc(guest)+'</span>':'')+
           '</span><span class="muted">'+(r.is_substitute?'🟠 Remplaçant commun':'Équipe aléatoire')+'</span></div>';
       }).join('')
@@ -3324,7 +3381,7 @@ function registrationSummaryHtml(tournamentId){
         const membersHtml=memberRows.length?memberRows.map(tp=>{
           const pl=playerMap.get(tp.player_id);
           const guest=registrationGuestText(regMap.get(tp.player_id),playerMap);
-          return '<div style="margin-top:4px">• '+esc(pl?.name||'Joueur')+(guest?' <span class="guest-badge">'+esc(guest)+'</span>':'')+'</div>';
+          return '<div class="row" style="margin-top:4px">'+rosterPhoto39(pl)+esc(pl?.name||'Joueur')+adminTag39(pl,tournamentId)+(guest?' <span class="guest-badge">'+esc(guest)+'</span>':'')+'</div>';
         }).join(''):'<div class="muted" style="margin-top:5px">Aucun joueur</div>';
         return '<div class="player" style="margin-top:8px">'+
           '<div class="row"><span style="width:18px;height:18px;border-radius:50%;background:'+esc(color.hex)+';border:1px solid #cbd5e1;flex:0 0 auto"></span>'+
@@ -4345,7 +4402,7 @@ function renderTeams(){
     att.innerHTML+='<div class="muted" style="margin:10px 0 6px">'+(t.format==='league'
       ?'<b>Important :</b> cette liste contient uniquement les inscrits à ce Swé, pas tous les membres de la Ligue.'
       :'Liste des inscrits à ce tournoi.')+'</div>'+
-      (registeredPlayers.map(x=>'<div class="player row">'+playerAvatarHtml(x)+'<span style="flex:1">'+esc(playerDisplayName(x))+'</span><span class="guest-badge">'+((()=>{const z=S.tPlayers.find(tp=>tp.player_id===x.id);return z&&(z.registration_status==='waitlist'||z.is_substitute)})()?'Remplaçant':'Inscrit au Swé')+'</span></div>').join('')||'<p class="muted">Aucun inscrit à cette compétition.</p>');
+      (registeredPlayers.map(x=>'<div class="player row">'+rosterPhoto39(x)+'<span style="flex:1">'+esc(playerDisplayName(x))+adminTag39(x,t.id)+'</span><span class="guest-badge">'+((()=>{const z=S.tPlayers.find(tp=>tp.player_id===x.id);return z&&(z.registration_status==='waitlist'||z.is_substitute)})()?'Remplaçant':'Inscrit au Swé')+'</span></div>').join('')||'<p class="muted">Aucun inscrit à cette compétition.</p>');
   }else{
     const prs=presentIds();
     if(t.format==='league'){
@@ -4353,7 +4410,7 @@ function renderTeams(){
       att.innerHTML='<div class="readonly-note"><b>🏁 Inscrits à CE Swé de Ligue uniquement</b><div style="margin-top:5px">Être membre de la Ligue ne signifie pas participer automatiquement à ce Swé. Les membres de la Ligue qui ne se sont pas inscrits à ce Swé ne sont pas affichés ici.</div></div>'+
         (sessionRows.map(tp=>{
           const x=p(tp.player_id);if(!x)return '';
-          return '<div class="player row">'+playerAvatarHtml(x)+'<span style="flex:1">'+esc(playerDisplayName(x))+'</span><span class="guest-badge">'+((tp.registration_status==='waitlist'||tp.is_substitute)?'Remplaçant':'Inscrit au Swé')+'</span></div>';
+          return '<div class="player row">'+rosterPhoto39(x)+'<span style="flex:1">'+esc(playerDisplayName(x))+adminTag39(x,t.id)+'</span><span class="guest-badge">'+((tp.registration_status==='waitlist'||tp.is_substitute)?'Remplaçant':'Inscrit au Swé')+'</span></div>';
         }).join('')||'<p class="muted">Aucun joueur inscrit à ce Swé pour le moment.</p>');
     }else{
       S.players.filter(x=>x.active).forEach(x=>{
@@ -6478,22 +6535,29 @@ async function loadPublicPage(token,bootState){
     const playerMap=new Map(players.map(x=>[x.id,x]));
     const tournamentTeams=new Map(teams.filter(team=>team.tournament_id===regTour.id).map(team=>[String(team.id),team]));
     const playerTeam=new Map(teamPlayers.filter(row=>tournamentTeams.has(String(row.team_id))).map(row=>[String(row.player_id),tournamentTeams.get(String(row.team_id))]));
+    const previous=new Set(tournaments.filter(t=>t.status==='finished'&&t.tournament_date<regTour.tournament_date).map(t=>t.id));
+    const history=new Map();
+    for(const row of registrations){
+      if(!previous.has(row.tournament_id)||!row.present||['waitlist','cancelled'].includes(row.registration_status))continue;
+      if(!history.has(row.player_id))history.set(row.player_id,new Set());
+      history.get(row.player_id).add(row.tournament_id);
+    }
     const listRows=confirmed.map((r,i)=>{
       const pl=playerMap.get(r.player_id);if(!pl)return '';
       const team=playerTeam.get(String(r.player_id));
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
-      const first=isFirstTimePublicPlayer(pl.id,regTour.id);
+      const tag=rosterTag39(history.get(pl.id)?.size||0);
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
-      return '<div class="player row" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+playerAvatarHtml(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r,team)+(first?' <span class="guest-badge">🆕 1ère fois</span>':'')+(guest&&!first?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(team?'<div class="muted" style="margin-top:3px;font-size:12px;font-weight:800;color:#145b9b">⚽ Équipe '+esc(team.name||'sans nom')+'</div>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:'+(r.is_substitute?'#b45309':'#15803d')+'">'+(r.is_substitute?'Remplaçant':'Confirmé')+'</span></div>';
+      return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r,team)+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(team?'<div class="muted" style="margin-top:3px;font-size:12px;font-weight:800;color:#145b9b">⚽ Équipe '+esc(team.name||'sans nom')+'</div>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:'+(r.is_substitute?'#b45309':'#15803d')+'">'+(r.is_substitute?'Remplaçant':'Confirmé')+'</span></div>';
     }).filter(Boolean);
     const waitRows=waiting.map((r,i)=>{
       const pl=playerMap.get(r.player_id);if(!pl)return '';
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
-      const first=isFirstTimePublicPlayer(pl.id,regTour.id);
+      const tag=rosterTag39(history.get(pl.id)?.size||0);
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
-      return '<div class="player row" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+playerAvatarHtml(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r,playerTeam.get(String(r.player_id)))+(first?' <span class="guest-badge">🆕 1ère fois</span>':'')+(guest&&!first?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:#b45309">Attente</span></div>';
+      return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r,playerTeam.get(String(r.player_id)))+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:#b45309">Attente</span></div>';
     }).join('');
     const maxPublic=Number(regTour.max_players||20);
     const activePublic=regs.filter(r=>r.present);
