@@ -116,3 +116,21 @@ html.mnPlaces #main #view-simple-swe .swe4351-card:has(#simplePlaces[hidden]){di
 html.mnPlaces #simplePlaces{background:transparent;border:none;padding:0}
 html.mnPlaces #simpleSaved:empty:after{content:"Aucun terrain enregistré pour le moment.";display:block;margin:12px 0;color:#446155}
 @media(max-width:600px){html.mnPlaces #mnPlacesHero{background-position:62% center}html.mnPlaces #mnPlacesHero p{font-size:15px}}
+#managerNav #mnSub #mnSwitch{background:#ffcf24!important;color:#10271e!important;margin-left:auto}
+#managerNav #mnChoice:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:clamp(12px,2vw,24px);color:#102d25}
+#managerNav #mnChoice header{display:flex;align-items:center;justify-content:space-between;font-size:clamp(17px,2vw,22px)}
+#mnChoice input{box-sizing:border-box;width:100%;min-width:0;padding:13px;border:1px solid #91b6aa;border-radius:12px;font:inherit;font-size:16px;background:transparent;color:inherit}
+#mnChoice [role=status]{font-size:14px;font-weight:650}
+#mnChoice section{max-height:48vh;overflow:auto;overscroll-behavior:contain}
+#mnChoice h3{margin:8px 0 4px;padding:8px 12px;border-radius:8px;background:#e4f4ec;color:#006044;text-transform:capitalize;font-size:15px}
+#managerNav #mnChoice section button{width:100%!important;display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:12px;text-align:left;align-items:center;white-space:normal;overflow-wrap:anywhere;border-bottom:1px solid #879e9438!important;min-height:56px}
+#mnChoice section span:first-child{font-variant-numeric:tabular-nums;font-weight:550}
+#mnChoice section span:nth-child(2){font-size:16px}
+#mnChoice section span:last-child{font-size:13px;text-align:right}
+@media(max-width:640px){
+ #managerNav #mnChoice section button{grid-template-columns:1fr auto;gap:6px;padding:12px 8px!important}
+ #mnChoice section span:nth-child(2){grid-column:1/-1;grid-row:2}
+ #managerNav #mnSub #mnSwitch{width:100%!important}
+}
+html[data-swe-theme=dark] #managerNav #mnChoice:not([hidden]){background:#102a25;color:white}
+html[data-swe-theme=dark] #managerNav #mnChoice button:not(:hover){color:white!important}

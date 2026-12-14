@@ -26,27 +26,51 @@ function go(v){
  menu(false);by('mnChoice').hidden=true;
  if(allowed(v))tab(v).click();
 }
-function competition(v,league){
- const candidates=S.tournaments.filter(t=>(t.format==='league')===league&&(v!=='matches'||t.status!=='finished'));
- if(candidates.some(t=>t.id===S.activeTour))return go(v);
- const area=by('mnChoice');area.hidden=false;area.replaceChildren();
- const label=document.createElement('b');
- label.textContent=candidates.length?(league?'Choisis un SWÉ de ligue':'Choisis un tournoi'):'Aucune compétition disponible pour cet onglet.';
- area.append(label);
- for(const t of candidates){
-  button(area,[t.name,t.tournament_date].filter(Boolean).join(' · '),async()=>{
-   if(!allowed(v)||area.inert)return;
-   const previous=S.activeTour;
-   area.inert=true;
-   try{
-    S.activeTour=t.id;
-    await loadTournament();
-    if(S.activeTour===t.id){renderAll();go(v)}
-   }catch(e){if(S.activeTour===t.id)S.activeTour=previous;toast('Impossible de charger la compétition.')}
-   finally{area.inert=false}
-  });
+function competition(v,league,force=false){
+ const candidates=S.tournaments.filter(t=>(t.format==='league')===league&&(v!=='matches'||t.status!=='finished'))
+  .sort((a,b)=>String(b.tournament_date||'').localeCompare(String(a.tournament_date||'')));
+ if(!force&&candidates.some(t=>t.id===S.activeTour))return go(v);
+ const area=by('mnChoice');if(area.inert)return;
+ area.hidden=false;
+ area.innerHTML='<header><b></b><button type="button">Fermer ×</button></header><input type="search" aria-label="Rechercher un SWÉ" placeholder="Nom, mois ou date du SWÉ…"><div role="status"></div><section></section>';
+ area.querySelector('b').textContent=league?'Choisir une ligue':'Choisir un tournoi';
+ area.querySelector('button').onclick=()=>{area.hidden=true;by('mnSwitch')?.focus()};
+ const search=area.querySelector('input'),list=area.querySelector('section'),status=area.querySelector('[role=status]');
+ const fold=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const workspace=S.workspace.id;
+ function draw(){
+  list.replaceChildren();let month='',count=0;
+  for(const t of candidates){
+   const iso=String(t.tournament_date||'').slice(0,10),d=new Date(iso+'T12:00:00Z');
+   const group=isNaN(d)?'Date à préciser':d.toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'});
+   const date=isNaN(d)?'—':iso.split('-').reverse().join('/');
+   const name=t.name||'SWÉ sans titre',active=t.id===S.activeTour;
+   const text=fold([name,group,date,iso].join(' '));
+   if(!fold(search.value.trim()).split(/\s+/).every(word=>text.includes(word)))continue;
+   if(group!==month){month=group;const h=document.createElement('h3');h.textContent=month;list.append(h)}
+   count++;
+   const row=button(list,'',async()=>{
+    if(!allowed(v)||area.inert||S.workspace.id!==workspace)return;
+    const previous=S.activeTour;
+    area.inert=true;status.textContent='Ouverture du SWÉ…';
+    try{
+     S.activeTour=t.id;
+     await loadTournament();
+     if(S.activeTour===t.id&&S.workspace.id===workspace){
+      S.teamCompetitionId=t.id;renderAll();go(v);update();
+     }
+    }catch(e){
+     if(S.activeTour===t.id)S.activeTour=previous;
+     status.textContent='Impossible de charger ce SWÉ. Réessaie.';
+    }finally{area.inert=false}
+   },active);
+   for(const value of [date,name,active?'✓ Sélectionné':t.status==='finished'?'Terminé  ›':'Ouvrir  ›']){
+    const span=document.createElement('span');span.textContent=value;row.append(span);
+   }
+  }
+  status.textContent=count?count+' SWÉ'+(count>1?' disponibles':' disponible'):'Aucun SWÉ trouvé.';
  }
- button(area,'Fermer',()=>area.hidden=true);
+ search.oninput=draw;draw();search.focus({preventScroll:true});area.scrollIntoView({block:'nearest'});
 }
 let key='';
 const disclosure=by('homeSettingsDisclosure'),stats=by('homeWorkspaceStats').closest('.card');
@@ -145,7 +169,7 @@ function update(){
  const s=typeof S==='undefined'?null:S;
  const active=!!(s?.session&&s.spacesReady&&!s.publicMode&&!s.isSuperAdmin&&document.body.classList.contains('swe-management-space')&&['admin','coorganizer'].includes(s.workspace?.role)&&!main.classList.contains('hidden'));
  root.classList.toggle('mnReady',active);
- if(!active){placesMode=false;syncPlaces();key='';menu(false);if(s?.spacesReady||s?.publicMode||s?.isSuperAdmin)root.classList.remove('mnLoad');return}
+ if(!active){by('mnChoice').hidden=true;placesMode=false;syncPlaces();key='';menu(false);if(s?.spacesReady||s?.publicMode||s?.isSuperAdmin)root.classList.remove('mnLoad');return}
  configureOptions(s);
  avatar(s);
  const wrapped=by('sweWrappedPreviewButton'),ranking=by('view-ranking');
@@ -170,6 +194,14 @@ function update(){
   }
   const options=section==='players'?['players','ranking']:section==='league'?['league','teams','matches','cooler']:section==='tournaments'?['tournaments','teams','matches','cooler']:[];
   for(const name of options)if(allowed(name))button(sub,labels[name],()=>['teams','matches'].includes(name)?competition(name,section==='league'):go(name),name===v);
+  if(['tournaments','league','teams','matches'].includes(v)&&allowed(v)){
+   const current=s.tournaments.find(t=>t.id===s.activeTour&&(t.format==='league')===(section==='league'));
+   const change=button(sub,current?'Changer de SWÉ ▾':'Choisir un SWÉ ▾',()=>{
+    if(!by('mnChoice').hidden){by('mnChoice').hidden=true;return}
+    competition(v,section==='league',true);
+   });
+   change.id='mnSwitch';change.setAttribute('aria-controls','mnChoice');
+  }
   for(const name of ['coorganizers','permissions'])if(allowed(name))button(account,labels[name]+(name==='coorganizers'&&accepted?' · '+accepted:''),()=>go(name),name===v);
   if(s.workspace.role==='admin'){
    button(account,'Mon espace SWÉ & options',optionsPage);
