@@ -85,3 +85,20 @@ html.mnReady:not([data-swe-theme="dark"]) #main .view>.card:not(#homeNextTournam
  html.mnReady #main .view :is(select,input,textarea){font-size:16px}
 }
 html.mnReady #view-home #homeNextTournamentContent:not(:has(.swe-next-tour-name)) button[data-go="tournaments"]{display:none!important}
+html.mnReady #view-simple-swe .swe4351-sitebar,html.mnReady #sweSpaceBar [data-space-switch]{display:none!important}
+html.mnReady[data-simple-swe-premium="1"] body .app{max-width:1260px!important;margin:auto!important;padding:14px clamp(10px,2vw,24px) 48px!important}
+html.mnPlaces #view-simple-swe :is(.swe4351-hero,.swe4351-wrap):not(:has(#simplePlaces)),html.mnPlaces #view-simple-swe :is(.swe4351-wrap,.swe4351-columns,.swe4351-form-col,.swe4351-card)>:not(:has(#simplePlaces),#simplePlaces),html.mnPlaces #view-simple-swe>:not(:has(#simplePlaces)),html.mnPlaces #simplePlaces[hidden]{display:none!important}
+html.mnPlaces #view-simple-swe :is(.swe4351-wrap,.swe4351-columns,.swe4351-form-col,.swe4351-card){display:block!important;width:100%;margin:0 auto!important;max-width:940px}
+html.mnPlaces #simplePlaces{padding:18px;margin:0}
+html.mnPlaces #simplePlaces summary{font-size:22px}
+#mnPlacesMessage:not([hidden]){display:grid;gap:14px;padding:24px;border-radius:16px;background:#e8f6ee;color:#123e31;font:600 16px/1.5 system-ui}
+#mnPlacesMessage button{background:#005e45;color:white;width:fit-content;padding:12px 18px}
+#mnSummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px}
+#mnSummary>div{background:white;border:1px solid #dce8e2;border-radius:16px;padding:18px;display:grid;gap:6px;color:#0b3026}
+#mnSummary span{font-size:15px;font-weight:750}
+#mnSummary strong{font-size:24px;color:#006347}
+#mnSummary small{color:#49665d}
+html.mnReady #homeSettingsDisclosure>summary{background:#073b31;color:white;font-size:18px}
+html[data-swe-theme=dark] #mnSummary>div{background:#12332c;color:white}
+html[data-swe-theme=dark] #mnSummary :is(strong,small){color:#9ceac4}
+@media(max-width:410px){#managerNav #mnMain button{font-size:12px!important;padding-inline:1px!important}}
