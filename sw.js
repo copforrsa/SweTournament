@@ -1,4 +1,4 @@
-const SW_BUILD='maps41';
+const SW_BUILD='roster42';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
 const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png'];
 

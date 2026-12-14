@@ -109,7 +109,7 @@ function rosterPhoto39(pl){
  return pl?.avatar_url?'<button type="button" class="rosterPhoto39" aria-label="Agrandir la photo de '+esc(pl.name)+'">'+img+'</button>':img;
 }
 function rosterTag39(n){
- const [style,title]=n===0?['first','Première participation']:n<3?['new','Nouveau']:['regular','Habitué'];
+ const [style,title]=n===0?['first','Nouveau']:n<3?['new','De retour']:['regular','Habitué'];
  return '<span class="rosterTag39 '+style+'">'+title+'</span>';
 }
 const rosterCache39=new Map();
@@ -6536,6 +6536,45 @@ async function loadPublicPage(token,bootState){
     return ' <span class="guest-badge" style="background:#dcfce7;color:#166534">✓ Payé</span>';
   }
 
+  let context42={},request42=0;
+  async function refresh42(show=null){
+    if(testing)return;
+    const seq=++request42;
+    try{
+      const {data,error}=await sb.rpc('swe_roster42',{p_tournament:regTour.id,p_token:token,p_show:show});
+      if(seq!==request42)return;
+      if(error||!data)throw Error();
+      context42=data;
+      renderPublicRegistrationList();
+    }catch{
+      if(show!==null)alert('Modification non confirmée. Actualise la feuille pour vérifier.');
+    }
+  }
+  function legend42(){
+    const mine=context42.rows?.[context42.mine];
+    return '<details id="legend42"'+($('#legend42')?.open?' open':'')+'><summary>Comprendre les badges</summary>'+
+      '<div><b>Nouveau</b> · Première participation<br><b>De retour</b> · 1 ou 2 participations passées<br><b>Habitué</b> · Dès 3 participations passées<br><b>Occasionnel</b> · Au moins deux retours après avoir manqué un ou plusieurs SWÉ<br><b>Longue absence</b> · Retour après 60 jours ou plus<br><b>Retour de blessure</b> · Affiché au choix du joueur<br><b>Pionnier</b> · Présent au premier SWÉ enregistré du groupe<br><b>Légende</b> · Plus de 50 matchs joués avec le groupe</div></details>'+
+      (mine?'<button type="button" class="soft" id="back42">'+(mine.back?'Retirer mon badge':'Afficher publiquement « Retour de blessure »')+' sur cette feuille</button>':'');
+  }
+  function badges42(pl){
+    const s=testing?pl.story||{n:pl.n||0}:context42.rows?.[pl.id];
+    if(!s)return '';
+    const gap=s.last?(Date.parse(regTour.tournament_date)-Date.parse(s.last))/86400000:0;
+    const chips=s.sporadic?[]:[rosterTag39(s.n)];
+    function add(label,color){chips.push('<span class="rosterTag39 '+color+'">'+label+'</span>')}
+    if(s.sporadic)add('Occasionnel','blue42');
+    if(gap>=60)add('Retour après une longue absence','blue42');
+    if(s.back)add('Retour de blessure','rose42');
+    if(s.pioneer)add('Pionnier','first');
+    if(s.games>50)add('★ Légende · '+Number(s.games)+' matchs','gold42');
+    const words=s.back?['Dousman épi fòs !','Fòs ba’w, pran tan’w !']:
+      !s.n?['Bienvini an fanmi-an !','Premié SWÉ, annou alé !','Balon-an ka atann ou !']:
+      gap>=60||s.sporadic?['Mi moun-lan viré !','Nou té ka atann ou !','Ou viré, balon-an kontan !']:
+      ['Ou ja viré ? Balon-an dous !','Pa ni poz pou’w !','Ankò an dimanch pou fè siwawa !','Sé wou ki ka fè balon-an dansé !'];
+    const seed=Array.from(pl.name+regTour.id).reduce((a,c)=>a+c.charCodeAt(0),s.n);
+    return '<span class="chips42">'+chips.join('')+'</span><span class="story42">'+
+      (s.last?'Dernier SWÉ le '+esc(s.last.split('-').reverse().join('/'))+' · ':'')+'<i>'+words[seed%words.length]+'</i></span>';
+  }
   function renderPublicRegistrationList(){
     if(!regTour||!regBox)return;
     const regs=registrations.filter(r=>r.tournament_id===regTour.id).sort((a,b)=>String(a.registered_at||a.created_at||'').localeCompare(String(b.registered_at||b.created_at||'')));
@@ -6544,19 +6583,12 @@ async function loadPublicPage(token,bootState){
     const playerMap=new Map(players.map(x=>[x.id,x]));
     const tournamentTeams=new Map(teams.filter(team=>team.tournament_id===regTour.id).map(team=>[String(team.id),team]));
     const playerTeam=new Map(teamPlayers.filter(row=>tournamentTeams.has(String(row.team_id))).map(row=>[String(row.player_id),tournamentTeams.get(String(row.team_id))]));
-    const previous=new Set(tournaments.filter(t=>t.status==='finished'&&t.tournament_date<regTour.tournament_date).map(t=>t.id));
-    const history=new Map();
-    for(const row of registrations){
-      if(!previous.has(row.tournament_id)||!row.present||['waitlist','cancelled'].includes(row.registration_status))continue;
-      if(!history.has(row.player_id))history.set(row.player_id,new Set());
-      history.get(row.player_id).add(row.tournament_id);
-    }
     const listRows=confirmed.map((r,i)=>{
       const pl=playerMap.get(r.player_id);if(!pl)return '';
       const team=playerTeam.get(String(r.player_id));
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
-      const tag=rosterTag39(testing?pl.n:history.get(pl.id)?.size||0);
+      const tag=badges42(pl);
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
       return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r,team)+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(team?'<div class="muted" style="margin-top:3px;font-size:12px;font-weight:800;color:#145b9b">⚽ Équipe '+esc(team.name||'sans nom')+'</div>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:'+(r.is_substitute?'#b45309':'#15803d')+'">'+(r.is_substitute?'Remplaçant':'Confirmé')+'</span></div>';
     }).filter(Boolean);
@@ -6564,7 +6596,7 @@ async function loadPublicPage(token,bootState){
       const pl=playerMap.get(r.player_id);if(!pl)return '';
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
-      const tag=rosterTag39(testing?pl.n:history.get(pl.id)?.size||0);
+      const tag=badges42(pl);
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
       return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r,playerTeam.get(String(r.player_id)))+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:#b45309">Attente</span></div>';
     }).join('');
@@ -6575,8 +6607,9 @@ async function loadPublicPage(token,bootState){
     const count=$('#publicRegCount');if(count)count.textContent=activePublic.length+'/'+maxPublic+' inscrits • '+remainingPublic+' place'+(remainingPublic>1?'s':'')+' restante'+(remainingPublic>1?'s':'')+(subsPublic.length?' • '+subsPublic.length+' remplaçant'+(subsPublic.length>1?'s':''):'')+(waiting.length?' • '+waiting.length+' en attente':'');
     const list=$('#publicRegisteredList');if(list){
       const expanded=!!$('#publicMoreRegistrations')?.open;
-      setStableHtml(list,listRows.slice(0,5).join('')+(listRows.length>5?'<details id="publicMoreRegistrations"'+(expanded?' open':'')+'><summary><span class="when-closed">Voir les '+(listRows.length-5)+' autres inscrits</span><span class="when-open">Masquer la suite de la liste</span></summary>'+listRows.slice(5).join('')+'</details>':''));
+      setStableHtml(list,legend42()+listRows.slice(0,5).join('')+(listRows.length>5?'<details id="publicMoreRegistrations"'+(expanded?' open':'')+'><summary><span class="when-closed">Voir les '+(listRows.length-5)+' autres inscrits</span><span class="when-open">Masquer la suite de la liste</span></summary>'+listRows.slice(5).join('')+'</details>':''));
     }
+    const back=$('#back42');if(back)back.onclick=async()=>{back.disabled=true;await refresh42(!context42.rows[context42.mine].back);back.disabled=false};
     const wlist=$('#publicWaitList');if(wlist){setStableHtml(wlist,waitRows);wlist.parentElement.classList.toggle('hidden',!waiting.length)}
   }
 
@@ -6624,7 +6657,7 @@ async function loadPublicPage(token,bootState){
       '<div id="publicRegStatus" class="player" style="margin-top:12px;background:#fff7ed;border:1px solid #fed7aa;line-height:1.6"><b>🟠 Comment fonctionne le statut « Remplaçant » ?</b><div class="muted" style="margin-top:6px">Le statut remplaçant est attribué uniquement lorsqu’il n’y a pas encore assez de joueurs pour constituer une équipe complète supplémentaire de <b>5 joueurs</b>.<br><br><b>Exemple :</b> avec <b>14 inscrits</b>, on peut former <b>2 équipes complètes de 5</b> : les joueurs classés de la 11e à la 14e place sont donc <b>4 remplaçants</b>. Dès qu’un <b>15e joueur</b> s’inscrit, ces 5 joueurs forment la <b>3e équipe complète</b> et ne sont plus remplaçants.<br><br>Même principe ensuite : 16 à 19 inscrits = remplaçants pour préparer la 4e équipe ; à 20 inscrits = 4 équipes complètes. L’ordre est basé sur la <b>date et l’heure d’inscription</b>, affichées sous le nom de chaque joueur dans la liste.</div></div>'+
       '<h3 style="margin-top:18px">👥 Liste des inscrits</h3><div id="publicRegisteredList"></div>'+
       '<div id="publicWaitWrap" class="'+(waiting?'':'hidden')+'"><h3 style="margin-top:14px">⏳ Liste d’attente</h3><div id="publicWaitList"></div></div>';
-    renderPublicRegistrationList();
+    renderPublicRegistrationList();refresh42();
     updateTournamentCountdowns();
     const publicDeadline=tournamentDeadlineMs(regTour);
     const publicRegistrationExpired=regTour.format!=='league'&&publicDeadline!==null&&Date.now()>=publicDeadline;
@@ -7423,7 +7456,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
         teamInvitations=data.team_player_invitations||teamInvitations;
         matchAssignments=data.match_player_assignments||matchAssignments;
         publishPublicCompositionContext();
-        renderPublicRegistrationList();
+        renderPublicRegistrationList();refresh42();
         refreshPublicPlayerSelect();
         document.dispatchEvent(new Event('swe:public-roster-updated'));
         updateSelectedRegistrationStatus();
