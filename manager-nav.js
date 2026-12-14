@@ -109,22 +109,23 @@ function simplePage(places){
  if(S.workspace.role!=='admin'||!allowed('simple-swe'))return;
  placesMode=places;key='';
  if(!by('view-simple-swe')?.classList.contains('active'))go('simple-swe');
- if(places){
-  placesMessage.textContent='Vérification de ton abonnement…';
-  const uid=S.session.user.id;
-  sb.rpc('can_create_community_venue').then(({data,error})=>{
-   if(!placesMode||S.session?.user?.id!==uid)return;
-   if(error||data)placesMessage.textContent=error?'Vérification impossible. Réessaie.':'Chargement de tes lieux…';
-   else{
-    placesMessage.textContent='Mes lieux est réservé aux abonnements payants. Tu peux toujours choisir un complexe ou un lieu validé pour ton SWÉ.';
-    button(placesMessage,'Voir mon abonnement',optionsPage);
-   }
-   syncPlaces();
-  });
- }
+ document.dispatchEvent(new Event('simple:request-places'));
+ if(places)placesStatus();
  update();window.scrollTo(0,0);
 }
-document.addEventListener('simple:places-ready',syncPlaces);
+function placesStatus(){
+ const sel=by('swe4351Venue');
+ if(sel?.dataset.failed){
+  placesMessage.textContent='Impossible de charger tes lieux. ';
+  button(placesMessage,'Réessayer',()=>simplePage(true));
+ }else if(sel?.dataset.loaded&&by('simplePlaces')?.hidden){
+  placesMessage.textContent='Mes lieux est réservé aux abonnements payants. Tu peux toujours choisir un complexe ou un lieu validé pour ton SWÉ.';
+  button(placesMessage,'Voir mon abonnement',optionsPage);
+ }else placesMessage.textContent='Chargement de tes lieux…';
+ syncPlaces();
+}
+document.addEventListener('simple:places-ready',placesStatus);
+document.addEventListener('simple:places-error',placesStatus);
 
 function avatar(s){
  const host=by('mnAvatar'),p=s.playerDashboard?.profile,linked=s.players?.find(x=>x.id===s.myLinkedPlayerId);

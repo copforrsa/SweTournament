@@ -170,7 +170,7 @@ function placeLink(x){const lat=x?.latitude,lon=x?.longitude;const gps=lat!=null
 function wirePlaces(){
  const input=E('customPlayers'),status=E('placeStatus');
  input.oninput=()=>setCapacity('custom');
- const sheet=window.VenueSheet.mount(E("venueDetails"),api());
+ const sheet=window.VenueSheet?.mount(E("venueDetails"),api());
  const picker=window.SWELocationPicker?.mount(E('placeLocationPicker'),{address:E('placeAddress'),onChange:point=>{E('placeSave').disabled=!point}});
  E('placeSave').disabled=true;
  if(!picker)status.textContent='Module de localisation indisponible. Actualise la page.';
@@ -181,6 +181,7 @@ function wirePlaces(){
    if(!E('placeName').value.trim()||!E('placeAddress').value.trim()){status.textContent='Indique le nom et l’adresse ou la commune du lieu.';return}
    btn.disabled=true;status.textContent='Enregistrement…';
    try{
+     if(!sheet)throw Error("Actualise la page pour charger la fiche du terrain.");
      const r=await sheet.save({p_name:E('placeName').value.trim(),p_address:E('placeAddress').value.trim(),p_latitude:lat,p_longitude:lon,p_photo_url:null,p_share_on_swe:shared});
      if(r.error)throw r.error;
      for(const id of ['placeName','placeAddress'])E(id).value='';picker.reset();
@@ -203,7 +204,7 @@ function renderVenueOptions(){const sel=E('swe4351Venue');if(!sel)return;const o
  E('simplePlaces').hidden=!venues.can_create;
  E('placeShareLabel').textContent=venues.is_super?'Publier dans le catalogue':'Proposer ce lieu au catalogue après validation du super admin';
  E('simpleSaved').innerHTML=own.map(x=>'<p><a target="_blank" rel="noopener noreferrer" href="'+placeLink(x)+'">'+esc(x.name)+' ↗</a> · '+(!x.shared?'Privé':x.status==='active'?'Publié':'En attente')+'<br>'+esc(x.address)+'</p>').join('');
- Array.from(E('simpleSaved').children).forEach((el,i)=>el.append(window.VenueSheet.card(own[i],api())));
+ if(window.VenueSheet)Array.from(E('simpleSaved').children).forEach((el,i)=>el.append(window.VenueSheet.card(own[i],api())));
  sel.innerHTML=html;if([...sel.options].some(o=>o.value===old))sel.value=old
 }
 function renderTerrainOptions(){
@@ -226,7 +227,7 @@ function renderPrice(){
  const box=E('swe4351Tariffs'),fee=E('swe4351Fee');if(!box||!fee)return;
  const v=selectedVenue(),complex=v?.kind==='complex',map=E('simpleMap');
  E('selectedGround')?.remove();
- if(v?.kind==='community'){const card=window.VenueSheet.card(v.item,api());card.id='selectedGround';E('venuePoint16').after(card)}
+ if(window.VenueSheet&&v?.kind==='community'){const card=window.VenueSheet.card(v.item,api());card.id='selectedGround';E('venuePoint16').after(card)}
  E('venuePoint16').hidden=map.hidden=!v?.item;
  E('venueFields16').hidden=!complex;
  if(v?.item){
@@ -252,9 +253,55 @@ function renderSummary(){const box=E('swe4351Summary');if(!box)return;const v=se
 function saveDraft(){const v=selectedVenue();const draft={visibility,capacity,payment:paymentUrl()||null,title:E('swe4351Title')?.value||'',date:E('swe4351Date')?.value||'',time:E('swe4351Time')?.value||'',venue:v?E('swe4351Venue').value:'',terrain:E('swe4351Terrain')?.value||'',reservation:E('swe4351Reservation')?.value||'',staged};localStorage.setItem(DRAFT_KEY,JSON.stringify(draft));toastMsg('Brouillon enregistré sur cet appareil ✅')}
 function restoreDraft(){try{const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');if(!d)return;if(d.payment)E('simplePayUrl').value=d.payment;if(d.title)E('swe4351Title').value=d.title;if(d.date)E('swe4351Date').value=d.date;if(d.time)E('swe4351Time').value=d.time;if(d.terrain)E('swe4351Terrain').dataset.restoreValue=d.terrain;if(d.reservation)E('swe4351Reservation').value=d.reservation;if(Array.isArray(d.staged))staged=d.staged.slice(0,34);if(d.visibility)setVisibility(d.visibility);if(d.capacity)setCapacity(d.capacity);E('swe4351Venue').dataset.restoreValue=d.venue||''}catch(_){}}
 let lastCreatorLoad=0,lastCreatorUser='';
+let placesTask,placesUser,placesAt=0;
+function timedRpc(c,name){
+ let id;
+ return Promise.race([c.rpc(name),new Promise((_,reject)=>{id=setTimeout(()=>reject(Error(name+' timeout')),12000)})]).finally(()=>clearTimeout(id));
+}
+function ensurePlaces(force=false){
+ const c=api(),user=state()?.session?.user?.id,sel=E('swe4351Venue');
+ if(!sel||!c||!user)return;
+ if(user===placesUser&&(placesTask||(!force&&Date.now()-placesAt<30000&&sel.dataset.loaded)))return placesTask;
+ if(user!==placesUser){
+  E('simplePlaces').hidden=true;E('simpleSaved').replaceChildren();sel.replaceChildren(new Option('Chargement…',''));
+  delete sel.dataset.loaded;placesAt=0;placesUser=user;
+ }
+ E('retryGrounds')?.remove();delete sel.dataset.failed;
+ const current=()=>user===state()?.session?.user?.id&&sel===E('swe4351Venue')&&placesTask===task;
+ const task=timedRpc(c,'get_community_swe_venues').then(({data,error})=>{
+  if(!current())return;
+  if(error||!data)throw error||Error('Catalogue vide');
+  venues={...data,complexes:data.complexes||[],venues:data.venues||[]};
+  renderVenueOptions();
+  sel.dataset.loaded='1';placesAt=Date.now();
+  document.dispatchEvent(new Event('simple:places-ready'));
+  const saved=sel.dataset.restoreValue;
+  if(saved&&[...sel.options].some(o=>o.value===saved)){sel.value=saved;delete sel.dataset.restoreValue}
+  renderTerrainOptions();renderPrice();renderSummary();
+ }).catch(err=>{
+  console.warn('Catalogue des lieux',err);
+  if(!current()||sel.dataset.loaded)return;
+  sel.dataset.failed='1';sel.replaceChildren(new Option('Lieux indisponibles',''));
+  const retry=document.createElement('button');retry.type='button';retry.id='retryGrounds';retry.textContent='Réessayer';
+  retry.onclick=()=>ensurePlaces(true);sel.parentElement.after(retry);
+  document.dispatchEvent(new Event('simple:places-error'));
+ }).finally(()=>{if(task===placesTask)placesTask=null});
+ placesTask=task;return task;
+}
+document.addEventListener('simple:request-places',()=>ensurePlaces());
+document.addEventListener('swe:page-view',()=>{if(E('view-simple-swe')?.classList.contains('active'))ensurePlaces()});
 async function loadData(force=false){const c=api(),user=state()?.session?.user?.id;
- if(!c||loading||(!force&&user===lastCreatorUser&&Date.now()-lastCreatorLoad<30000))return;
- loading=true;try{const [v,m,e]=await Promise.all([c.rpc('get_community_swe_venues'),c.rpc('get_my_community_swes_v2'),c.rpc('community_swe_third_half_entitlement_v1')]);if(v.error)throw v.error;venues=v.data||{complexes:[],venues:[]};if(m.error)throw m.error;mine=m.data||{created:[],participations:[]};thirdIncluded=!e.error&&e.data===true;renderVenueOptions();document.dispatchEvent(new Event('simple:places-ready'));const saved=E('swe4351Venue')?.dataset.restoreValue;if(saved&&[...E('swe4351Venue').options].some(o=>o.value===saved)){E('swe4351Venue').value=saved;delete E('swe4351Venue').dataset.restoreValue}renderTerrainOptions();renderPrice();renderThird();renderMine();renderSummary();await loadOrganizerTools();lastCreatorLoad=Date.now();lastCreatorUser=user;refreshAvailableInvite()}catch(err){console.warn('simple swe load',err);const out=E('swe4351Mine');if(out)out.innerHTML='<div class="swe4351-empty">Impossible de charger tes SWÉ pour le moment.</div>'}finally{loading=false}}
+ ensurePlaces(force);
+ if(!c||!user||loading||(!force&&user===lastCreatorUser&&Date.now()-lastCreatorLoad<30000))return;
+ loading=true;
+ try{
+  const [m,e]=await Promise.all([timedRpc(c,'get_my_community_swes_v2'),timedRpc(c,'community_swe_third_half_entitlement_v1').catch(error=>({error}))]);
+  if(user!==state()?.session?.user?.id)return;
+  if(m.error)throw m.error;
+  mine=m.data||{created:[],participations:[]};thirdIncluded=!e.error&&e.data===true;
+  renderThird();renderMine();renderSummary();lastCreatorLoad=Date.now();lastCreatorUser=user;refreshAvailableInvite();
+  loadOrganizerTools().catch(console.warn);
+ }catch(err){console.warn('simple swe load',err);const out=E('swe4351Mine');if(out)out.innerHTML='<div class="swe4351-empty">Impossible de charger tes SWÉ pour le moment.</div>'}finally{loading=false}}
 function fmtDate(v){if(!v)return 'Date à préciser';try{return new Date(v).toLocaleString('fr-FR',{timeZone:'America/Martinique',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(_){return String(v)}}
 function renderSimpleTeams(x){
  const full=Number(x.confirmed||0)===Number(x.max_players||10);
