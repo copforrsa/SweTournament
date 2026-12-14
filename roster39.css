@@ -18,3 +18,4 @@ dialog.zoom39 img{display:block;width:100%;max-height:68dvh;object-fit:contain;b
  .rosterRow39>:last-child{grid-column:3;text-align:left}
 }
 #publicRegisteredList,#publicWaitList,dialog.roster39 section{container:roster / inline-size}
+.fridayNotice{background:#ffcf24;color:#082a23;padding:14px 18px;font:800 14px/1.5 system-ui;border-radius:12px;margin:12px auto;max-width:1100px}

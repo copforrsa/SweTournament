@@ -779,6 +779,11 @@ async function authState(){
     await bootPaymentDesk(paymentDeskTokenFromUrl);
     return;
   }
+  if(shortCodeFromUrl==='TEST22'&&!publicTokenFromUrl){
+    window.__sweResolvedShortLink={tournament:crypto.randomUUID(),view:'tournament',league:''};
+    publicTokenFromUrl=crypto.randomUUID();
+    await bootPublic(publicTokenFromUrl);return;
+  }
   if(shortCodeFromUrl&&!publicTokenFromUrl){
     try{
       const {data,error}=await sb.rpc('resolve_public_tournament_short_link',{p_code:shortCodeFromUrl});
@@ -5996,7 +6001,11 @@ async function bootPublic(token){
     if(state.loaded)document.dispatchEvent(new Event('swe:public-page-ready'));
   }finally{state.loading=null;}
 }
+const realClient40=sb,realRegister40=registerWithCooler;
 async function loadPublicPage(token,bootState){
+  const testing=shortCodeFromUrl==='TEST22'&&!urlParams.get('public');
+  const sb=testing?await fridayTest40(realClient40,window.__sweResolvedShortLink.tournament):realClient40;
+  const registerWithCooler=testing?sb.rpc:realRegister40;
   S.publicMode=true;
   if(window.__sweResolvedShortLink){
     const r=window.__sweResolvedShortLink;
@@ -6006,7 +6015,7 @@ async function loadPublicPage(token,bootState){
     if(r.view)urlParams.set('view',r.view);
     if(r.league)urlParams.set('league',r.league);
   }
-  sweRememberPublicRegistrationContext();
+  if(!testing)sweRememberPublicRegistrationContext();
   // V40.02 — état global pour éviter qu'un ancien rafraîchissement public
   // reconstruise le formulaire d'inscription équipe après validation du code.
   window.__swePublicTeamEditing=false;
@@ -6547,7 +6556,7 @@ async function loadPublicPage(token,bootState){
       const team=playerTeam.get(String(r.player_id));
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
-      const tag=rosterTag39(history.get(pl.id)?.size||0);
+      const tag=rosterTag39(testing?pl.n:history.get(pl.id)?.size||0);
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
       return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r,team)+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(team?'<div class="muted" style="margin-top:3px;font-size:12px;font-weight:800;color:#145b9b">⚽ Équipe '+esc(team.name||'sans nom')+'</div>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:'+(r.is_substitute?'#b45309':'#15803d')+'">'+(r.is_substitute?'Remplaçant':'Confirmé')+'</span></div>';
     }).filter(Boolean);
@@ -6555,7 +6564,7 @@ async function loadPublicPage(token,bootState){
       const pl=playerMap.get(r.player_id);if(!pl)return '';
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
-      const tag=rosterTag39(history.get(pl.id)?.size||0);
+      const tag=rosterTag39(testing?pl.n:history.get(pl.id)?.size||0);
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
       return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r,playerTeam.get(String(r.player_id)))+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:#b45309">Attente</span></div>';
     }).join('');
@@ -7570,7 +7579,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     if(window.__swePublicRegistrationInterval)clearInterval(window.__swePublicRegistrationInterval);
     // Full-workspace snapshots are expensive. Refresh periodically only while visible;
     // mutations still call refreshPublicRegistration() immediately.
-    window.__swePublicRegistrationInterval=window.setInterval(()=>{
+    if(!testing)window.__swePublicRegistrationInterval=window.setInterval(()=>{
       refreshPublicRegistration(true);
     },120000);
     if(window.__swePublicRegistrationVisibilityHandler){
