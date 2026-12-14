@@ -1,7 +1,25 @@
 /* Shared place selector: explicit search, GPS permission and map pin; no manual coordinates. */
 (()=>{
 'use strict';
-let leafletPromise;
+let leafletPromise,roads;
+// Base Adresse Nationale 972, extraction 14/12/2026, Licence Ouverte 2.0
+// https://adresse.data.gouv.fr/data/ban/adresses/latest/csv/adresses-972.csv.gz
+const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function localRoads(){
+ if(!roads)roads=fetch('/voies-972.json?v=32').then(r=>r.json()).then(rows=>rows.map(([name,x,y])=>({name,x,y,key:fold(name)}))).catch(()=>{roads=null;return []});
+ return roads;
+}
+async function suggest(q){
+ const key=fold(q);
+ if(!key||/^\d/.test(key))return [];
+ const all=await localRoads(),tokens=key.split(' ');
+ const matches=all.filter(r=>r.key.startsWith(key));
+ if(matches.length<6)for(const r of all){
+  if(!r.key.startsWith(key)&&tokens.every(t=>(' '+r.key).includes(' '+t)))matches.push(r);
+  if(matches.length>=6)break;
+ }
+ return matches.slice(0,6).map(r=>({geometry:{coordinates:[r.x,r.y]},properties:{label:r.name},street:true}));
+}
 function loadLeaflet(){
  if(window.L?.map)return Promise.resolve(window.L);
  if(leafletPromise)return leafletPromise;
@@ -61,7 +79,7 @@ function mount(host,{address,onChange}={}){
    if(batches.every(x=>x.status==='rejected'))throw Error('Recherche indisponible.');
    const seen=new Set(),rows=batches.flatMap(x=>x.status==='fulfilled'?x.value:[]).filter(martinique).filter(f=>{const key=label(f)+'|'+f.geometry.coordinates.join(',');if(seen.has(key))return false;seen.add(key);return true}).slice(0,8);
    status.textContent=rows.length?'Sélectionne le résultat correspondant à ton lieu.':'Aucun résultat en Martinique. Choisis le point sur la carte.';
-   for(const f of rows){const btn=document.createElement('button');btn.type='button';btn.textContent=label(f);btn.onclick=()=>{stopRequest();results.replaceChildren();const [lon,lat]=f.geometry.coordinates;selected(lat,lon,{addressText:label(f)});showMap()};results.append(btn)}
+   for(const f of rows){const btn=document.createElement('button');btn.type='button';btn.textContent=label(f);btn.onclick=()=>{stopRequest();results.replaceChildren();const [lon,lat]=f.geometry.coordinates;selected(lat,lon,{addressText:label(f),message:f.street?'Position approximative de la voie. Déplace le repère sur la carte pour indiquer l’entrée du terrain.':''});showMap()};results.append(btn)}
   }catch(err){if(live(ticket))status.textContent=(err?.message||'Recherche impossible.')+' Tu peux choisir le point sur la carte.'}
  };
  E('gps').onclick=()=>{
@@ -69,7 +87,7 @@ function mount(host,{address,onChange}={}){
   const {ticket,signal}=begin();status.textContent='Localisation en cours…';results.replaceChildren();
   navigator.geolocation.getCurrentPosition(({coords})=>{if(!live(ticket))return;selected(coords.latitude,coords.longitude,{message:'Position trouvée. Vérifie le point de rendez-vous.'});showMap();reverse(coords.latitude,coords.longitude,ticket,signal)},()=>{if(live(ticket))status.textContent='Position indisponible ou refusée. Recherche une adresse ou utilise la carte.'},{timeout:12000,enableHighAccuracy:true,maximumAge:0});
  };
- host.prepend(results);address.autocomplete='off';
+ host.prepend(results,status);address.addEventListener('focus',localRoads,{once:true});address.autocomplete='off';
  address.placeholder='Rue, chemin, quartier…';
  address.addEventListener('keydown',e=>{
   if(e.key==='Escape'){stopRequest();results.replaceChildren()}
@@ -78,12 +96,13 @@ function mount(host,{address,onChange}={}){
  });
  address.addEventListener('input',()=>{
   if(programmatic)return;
-  clear();const q=address.value.trim();if(q.length<3)return;
+  clear();const q=address.value.trim();if(q.length<3)return;status.textContent='Recherche en Martinique…';
   delay=setTimeout(async()=>{
    const {ticket,signal}=begin();
    try{
-    let rows=[];
-    try{
+    let rows=await suggest(q);
+    if(!live(ticket))return;
+    if(!rows.length)try{
      const url=new URL('https://data.geopf.fr/geocodage/completion');
      url.search=new URLSearchParams({text:q,terr:972,maximumResponses:5});
      const data=await (await fetch(url,{signal})).json();
@@ -91,14 +110,14 @@ function mount(host,{address,onChange}={}){
     }catch{if(!live(ticket))return}
     if(!rows.length)rows=(await request('search',{q,index:'address',autocomplete:1,limit:10,lat:14.6415,lon:-61.0242},signal)).filter(martinique).slice(0,5);
     if(!live(ticket))return;
-    status.textContent=rows.length?'Choisis une adresse en Martinique.':'Précise la rue ou choisis un point sur la carte.';
+    status.textContent=rows[0]?.street?'Base Adresse Nationale · Martinique · 14/12/2026. Vérifie le repère sur la carte.':rows.length?'Choisis une adresse en Martinique.':'Précise la rue ou choisis un point sur la carte.';
     for(const f of rows){
      const btn=document.createElement('button');btn.type='button';btn.textContent=label(f);
-     btn.onclick=()=>{stopRequest();results.replaceChildren();const [lon,lat]=f.geometry.coordinates;selected(lat,lon,{addressText:label(f)});showMap()};
+     btn.onclick=()=>{stopRequest();results.replaceChildren();const [lon,lat]=f.geometry.coordinates;selected(lat,lon,{addressText:label(f),message:f.street?'Position approximative de la voie. Déplace le repère sur la carte pour indiquer l’entrée du terrain.':''});showMap()};
      results.append(btn);
     }
    }catch{if(live(ticket))status.textContent='Suggestions indisponibles. Utilise la carte ou ta position.'}
-  },350);
+  },160);
  });
  const api={get:()=>point?{...point}:null,reset:clear,destroy:()=>{disposed=true;stopRequest();map?.remove();delete host.sweLocationPicker}};
  host.sweLocationPicker=api;return api;

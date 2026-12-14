@@ -1,4 +1,4 @@
-const SW_BUILD='grounds31';
+const SW_BUILD='roads32';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
 const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png'];
 
