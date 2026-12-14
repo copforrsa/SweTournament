@@ -219,6 +219,11 @@ function update(){
    if(m.workspace_id!==s.workspace.id&&['admin','coorganizer'].includes(m.role))
     button(account,m.workspaces?.name||'Changer de groupe',()=>window.SWE_SPACES.selectGroup(m.workspace_id));
   }
+  const themeTitle=()=>root.dataset.sweTheme==='dark'?'Passer au mode clair':'Passer au mode sombre';
+  const theme=button(account,themeTitle(),()=>{
+   by('sweThemeToggle')?.click();theme.textContent=themeTitle();
+  });
+  theme.id='mnTheme';
   button(account,'Déconnexion',()=>{menu(false);by('logout')?.click()});
   const alerts=by('mnAlerts');
   alerts.textContent='Notifications';
@@ -230,7 +235,7 @@ function update(){
 by('mnProfile').onclick=()=>menu(by('mnAccount').hidden);
 by('mnAlerts').onclick=()=>go('notifications');
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){menu(false);by('mnChoice').hidden=true}});
-document.addEventListener('click',e=>{if(!e.target.closest('#managerNav,#main>header,#sweSpaceBar'))menu(false)});
+document.addEventListener('click',e=>{if(!e.target.closest('#mnAccount,#mnProfile,#sweThemeToggle'))menu(false)});
 const cooler=by('view-cooler');
 if(cooler)new MutationObserver(()=>{
  const select=by('sweCoolerTour4278');

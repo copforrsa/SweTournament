@@ -134,3 +134,34 @@ html.mnPlaces #simpleSaved:empty:after{content:"Aucun terrain enregistré pour l
 }
 html[data-swe-theme=dark] #managerNav #mnChoice:not([hidden]){background:#102a25;color:white}
 html[data-swe-theme=dark] #managerNav #mnChoice button:not(:hover){color:white!important}
+/* Manager navigation: reserve the system insets in standalone mode. */
+html.mnReady body #sweThemeToggle{display:none!important}
+html.mnReady body div.app{
+ padding-top:calc(12px + env(safe-area-inset-top,0px))!important;
+ padding-left:max(clamp(10px,2vw,24px),env(safe-area-inset-left,0px))!important;
+ padding-right:max(clamp(10px,2vw,24px),env(safe-area-inset-right,0px))!important
+}
+html.mnReady.mnOpen #managerNav{z-index:2147483640}
+#managerNav #mnAccount{justify-content:flex-start;overscroll-behavior:contain;max-height:calc(100dvh - 106px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+#managerNav #mnAccount>*{flex-shrink:0;max-width:100%;overflow-wrap:anywhere}
+#managerNav #mnAccount button{min-height:46px;white-space:normal}
+#managerNav #mnProfile{min-height:46px;min-width:46px;touch-action:manipulation}
+@media(max-width:1024px){
+ #managerNav .mnTop{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;padding:8px;gap:6px}
+ #managerNav .mnTop strong{font-size:23px}
+ #managerNav .mnTop small{display:none}
+ #managerNav #mnAlerts{grid-column:2;grid-row:1;padding:5px!important;display:flex;align-items:center}
+ #managerNav #mnProfile{grid-column:3;grid-row:1}
+ #managerNav #mnMain,#managerNav #mnSub{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;align-items:stretch;width:100%}
+ #managerNav #mnMain{grid-column:1/-1;grid-row:2;border-top:1px solid #769e8f38;padding-top:6px}
+ #managerNav #mnSub{margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:row}
+ #managerNav #mnSub:has(#mnSwitch){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #managerNav #mnSub:has(#mnSwitch):has(button:nth-child(5)){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #managerNav #mnSub:not(:has(#mnSwitch)){grid-auto-flow:column;grid-template-columns:none}
+ #managerNav #mnSub #mnSwitch{grid-column:1/-1;width:100%!important}
+ #managerNav :is(#mnMain,#mnSub) button{min-width:0!important;width:100%!important;margin:0!important;padding:6px 1px!important;font-size:clamp(11px,3.3vw,14px)!important;letter-spacing:-.25px;white-space:normal;overflow-wrap:anywhere;line-height:1.2!important}
+ #managerNav #mnAccount{top:58px;right:0}
+}
+html.mnReady[data-swe-theme=dark] #managerNav :is(.mnTop,#mnAccount){background:#102e28;color:white}
+html.mnReady[data-swe-theme=dark] #managerNav :is(strong,#mnMain button,#mnAccount button,#mnAlerts){color:#ebfff6!important}
+html.mnReady[data-swe-theme=dark] #managerNav :is(#mnMain,#mnAccount,.mnTop) button:hover{background:#17604d!important;color:white!important}
