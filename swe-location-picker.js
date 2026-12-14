@@ -77,7 +77,36 @@ function mount(host,{address,onChange}={}){
   if(opening)return opening;
   opening=(async()=>{try{const L=await loadLeaflet();if(disposed||!host.isConnected)return null;
     map=L.map(E('canvas'),{scrollWheelZoom:false}).setView(point?[point.lat,point.lon]:[14.6415,-61.0242],point?16:11);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+    const bar=document.createElement('div'),info=document.createElement('p');
+    bar.className='locLayers41';info.setAttribute('role','status');info.hidden=true;
+    E('canvas').before(bar,info);
+    const layers=[
+     ['Plan','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','png'],
+     ['Vue aérienne','ORTHOIMAGERY.ORTHOPHOTOS','jpeg']
+    ];
+    let current=null;
+    function displayLayer(index,fallback=false){
+     if(current){current.off('load');map.removeLayer(current)}
+     const [title,layer,format]=layers[index];
+     Array.from(bar.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+     info.hidden=!fallback;
+     if(fallback)info.textContent='Plan indisponible. Vue aérienne activée.';
+     const url='https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER='+layer+'&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}&FORMAT=image/'+format;
+     const tiles=L.tileLayer(url,{minZoom:6,maxZoom:20,maxNativeZoom:18,updateWhenIdle:true,keepBuffer:1,attribution:'© <a href="https://www.ign.fr/" target="_blank" rel="noopener noreferrer">IGN</a> · '+title});
+     current=tiles;
+     tiles.on('load',()=>{
+      if(disposed||current!==tiles)return;
+      if(tiles.getContainer().querySelector('img.leaflet-tile-loaded')){if(!fallback)info.hidden=true;return}
+      if(index===0){queueMicrotask(()=>{if(!disposed&&current===tiles)displayLayer(1,true)});return}
+      info.hidden=false;info.textContent='Carte indisponible. Tu peux réessayer avec Plan, utiliser le GPS ou rechercher une adresse.';
+     });
+     tiles.addTo(map);
+    }
+    layers.forEach(([title],index)=>{
+     const btn=document.createElement('button');btn.type='button';btn.textContent=title;
+     btn.onclick=()=>displayLayer(index);bar.append(btn);
+    });
+    displayLayer(0);
     map.on('click',e=>pin(e.latlng.lat,e.latlng.lng));if(point)selected(point.lat,point.lon,{pan:false});requestAnimationFrame(()=>map?.invalidateSize());return map;
   }catch(err){if(!disposed&&host.isConnected){mapWrap.hidden=true;status.textContent=err.message}return null}finally{opening=null}})();return opening;
  }

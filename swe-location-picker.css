@@ -59,3 +59,7 @@ html[data-swe-theme=dark] #view-simple-swe .swe4351-summary-col :is(.swe4351-sec
  #view-simple-swe .swe4351-grid3 input::-webkit-date-and-time-value{text-align:left}
  body:has(#view-simple-swe.active) #sweNewVersionReady550{position:static!important;margin:12px 12px calc(16px + env(safe-area-inset-bottom));background:#064634!important}
 }
+.swe-location-picker .locLayers41{display:flex;gap:6px;flex-wrap:wrap}
+.swe-location-picker .locLayers41 button{flex:1;min-width:100px}
+.swe-location-picker .locLayers41 button[aria-pressed=true]{background:#005e44!important;color:#fff!important}
+.swe-location-picker .leaflet-tile{max-width:none!important;max-height:none!important}
