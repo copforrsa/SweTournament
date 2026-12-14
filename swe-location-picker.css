@@ -47,3 +47,15 @@ html.mnReady #view-simple-swe #venueTabs35,#view-simple-swe #venuePane35[hidden]
 :is(#venuePane35,#personalPlaces) .venueOffer35 p:last-child{font-size:14px;margin-bottom:0}
 html[data-swe-theme=dark] #view-simple-swe .swe4351-summary-col .swe4351-card:first-child{background:#102e28!important;color:white;border-color:#31594f!important}
 html[data-swe-theme=dark] #view-simple-swe .swe4351-summary-col :is(.swe4351-section-title,.swe4351-muted),html[data-swe-theme=dark] #view-simple-swe #swe4351Summary :is(span,b){color:#e2fff0!important}
+.swe-location-picker .locReview{margin-top:14px;padding-top:12px;border-top:1px solid #85ad98;overflow-wrap:anywhere}
+.swe-location-picker .locReview textarea{display:block;width:100%;box-sizing:border-box;font:500 16px/1.4 system-ui;padding:10px;min-height:84px;border:1px solid #87b2a1;border-radius:10px;margin:6px 0}
+.swe-location-picker .locReview button{background:#005e44!important;color:#fff!important;width:100%;font-size:15px}
+.locReview [role=status]{margin-top:8px;font-weight:650}
+.locPin37{display:grid;place-items:center;touch-action:none}
+.locPin37:before{content:"";width:23px;height:23px;background:#006244;border:4px solid white;box-shadow:0 2px 6px #0006;border-radius:50%}
+@media(max-width:900px){
+ #view-simple-swe .swe4351-grid3,#view-simple-swe .swe4351-grid3 label,#view-simple-swe .swe4351-grid3 input{min-width:0!important;max-width:100%!important;width:100%!important;box-sizing:border-box!important}
+ #view-simple-swe .swe4351-grid3 input:is([type=date],[type=time]){-webkit-appearance:none;appearance:none;min-height:48px}
+ #view-simple-swe .swe4351-grid3 input::-webkit-date-and-time-value{text-align:left}
+ body:has(#view-simple-swe.active) #sweNewVersionReady550{position:static!important;margin:12px 12px calc(16px + env(safe-area-inset-bottom));background:#064634!important}
+}

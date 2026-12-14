@@ -39,23 +39,37 @@ function mount(host,{address,onChange}={}){
  if(!host||!address)throw Error('Module de localisation indisponible.');
  if(host.sweLocationPicker)return host.sweLocationPicker;
  host.classList.add('swe-location-picker');
- host.innerHTML='<div class="swe-location-tools"><button type="button" data-loc-search>Rechercher l’adresse</button><button type="button" data-loc-gps>⌖ Utiliser ma position</button><button type="button" data-loc-map>Choisir sur la carte</button></div><p class="swe-location-note">Recherche une adresse ou place le repère sur la carte. Vérifie le point de rendez-vous avant de publier.</p><div data-loc-results class="swe-location-results" aria-label="Résultats de recherche"></div><div data-loc-mapwrap hidden><div data-loc-canvas class="swe-location-map" aria-label="Carte du point de rendez-vous"></div><button type="button" data-loc-center>Choisir le centre de la carte</button></div><div data-loc-status role="status" aria-live="polite">Aucun point sélectionné.</div><a data-loc-preview target="_blank" rel="noopener noreferrer" hidden>Vérifier sur Google Maps ↗</a>';
+ host.innerHTML='<div class="swe-location-tools"><button type="button" data-loc-search>Rechercher l’adresse</button><button type="button" data-loc-gps>⌖ Utiliser ma position</button><button type="button" data-loc-map>Choisir sur la carte</button></div><p class="swe-location-note">Touche la carte ou déplace le repère jusqu’à l’entrée du terrain. Tu peux corriger l’adresse sous la carte.</p><div data-loc-results class="swe-location-results" aria-label="Résultats de recherche"></div><div data-loc-mapwrap hidden><div data-loc-canvas class="swe-location-map" aria-label="Carte du point de rendez-vous"></div><button type="button" data-loc-center>Choisir le centre de la carte</button></div><div data-loc-status role="status" aria-live="polite">Aucun point sélectionné.</div><a data-loc-preview target="_blank" rel="noopener noreferrer" hidden>Vérifier sur Google Maps ↗</a>';
  const E=k=>host.querySelector('[data-loc-'+k+']'),status=E('status'),results=E('results'),mapWrap=E('mapwrap');
+ const panel=document.createElement('div');
+ panel.className='locReview';panel.hidden=true;
+ panel.innerHTML='<label>Adresse du rendez-vous<textarea rows="2" maxlength="250"></textarea></label><p>Modifier le texte ne déplace pas le repère.</p><button type="button">Confirmer cette localisation</button><div role="status"></div>';
+ host.append(panel);
+ const review=panel.querySelector('textarea'),confirm=panel.querySelector('button'),notice=panel.lastChild;
+ function pending(){confirm.textContent='Confirmer cette localisation';notice.textContent='';}
+ review.oninput=()=>{stopRequest();address.value=review.value;pending()};
+ confirm.onclick=()=>{
+  if(!point)return;
+  if(!review.value.trim()){notice.textContent='Indique une adresse ou une commune.';review.focus();return}
+  stopRequest();address.value=review.value.trim();confirm.textContent='✓ Localisation confirmée';
+  status.textContent='Localisation confirmée.';notice.textContent='Complète la fiche du terrain puis enregistre le lieu.';
+  onChange?.(point);
+ };
  let point=null,map=null,marker=null,version=0,controller=null,disposed=false,programmatic=false,opening=null;
  let delay;
  function stopRequest(){clearTimeout(delay);controller?.abort();controller=null;version++;return version}
  function begin(){const ticket=stopRequest();controller=new AbortController();return {ticket,signal:controller.signal}}
  function live(ticket){return !disposed&&host.isConnected&&ticket===version}
- function setAddress(value){if(value){programmatic=true;address.value=value.slice(0,250);programmatic=false}}
+ function setAddress(value){if(value){programmatic=true;review.value=address.value=value.slice(0,250);programmatic=false}}
  function selected(lat,lon,{name='',addressText='',message='',pan=true}={}){
   if(disposed||!valid(lat,lon))return;
-  point={lat,lon};if(addressText)setAddress(addressText);
+  point={lat,lon};panel.hidden=false;pending();review.value=address.value;if(addressText)setAddress(addressText);
   status.textContent=message||'Point de rendez-vous sélectionné. Vérifie son emplacement sur la carte.';
   const preview=E('preview');preview.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(lat+','+lon);preview.hidden=false;
-  if(map){if(!marker)marker=window.L.circleMarker([lat,lon],{radius:10,color:'#fff',weight:3,fillColor:'#005f43',fillOpacity:1}).addTo(map);else marker.setLatLng([lat,lon]);if(pan)map.setView([lat,lon],Math.max(map.getZoom(),16))}
+  if(map){if(!marker)marker=window.L.marker([lat,lon],{draggable:true,title:'Déplacer le point de rendez-vous',icon:window.L.divIcon({className:'locPin37',iconSize:[44,44]})}).addTo(map).on('dragend',()=>{const p=marker.getLatLng();pin(p.lat,p.lng)});else marker.setLatLng([lat,lon]);if(pan)map.setView([lat,lon],Math.max(map.getZoom(),16))}
   onChange?.(point,name);
  }
- function clear(){stopRequest();point=null;if(marker&&map){map.removeLayer(marker);marker=null}E('preview').hidden=true;results.replaceChildren();status.textContent='Aucun point sélectionné.';onChange?.(null)}
+ function clear(){stopRequest();point=null;panel.hidden=true;review.value="";if(marker&&map){map.removeLayer(marker);marker=null}E('preview').hidden=true;results.replaceChildren();status.textContent='Aucun point sélectionné.';onChange?.(null)}
  async function reverse(lat,lon,ticket,signal){try{const rows=await request('reverse',{lat,lon,index:'address',limit:1},signal);if(live(ticket)&&rows[0])setAddress(label(rows[0]));else if(live(ticket)&&!address.value.trim())status.textContent='Point sélectionné. Indique le nom de la commune ou du lieu dans le champ adresse.'}catch(err){if(live(ticket)&&!address.value.trim())status.textContent='Point sélectionné. Indique la commune dans le champ adresse.'}}
  async function showMap(){
   mapWrap.hidden=false;
@@ -67,7 +81,7 @@ function mount(host,{address,onChange}={}){
     map.on('click',e=>pin(e.latlng.lat,e.latlng.lng));if(point)selected(point.lat,point.lon,{pan:false});requestAnimationFrame(()=>map?.invalidateSize());return map;
   }catch(err){if(!disposed&&host.isConnected){mapWrap.hidden=true;status.textContent=err.message}return null}finally{opening=null}})();return opening;
  }
- function pin(lat,lon){const {ticket,signal}=begin();results.replaceChildren();selected(lat,lon,{pan:false});reverse(lat,lon,ticket,signal)}
+ function pin(lat,lon){const {ticket,signal}=begin();results.replaceChildren();selected(lat,lon,{pan:false,message:'Repère déplacé. Vérifie l’adresse avant de confirmer.'});if(!address.value.trim())reverse(lat,lon,ticket,signal)}
  E('map').onclick=()=>showMap();
  E('center').onclick=()=>{if(map){const p=map.getCenter();pin(p.lat,p.lng)}};
  E('search').onclick=async()=>{
@@ -139,7 +153,7 @@ function mount(host,{address,onChange}={}){
    }catch{if(live(ticket))status.textContent='Suggestions indisponibles. Utilise la carte ou ta position.'}
   },90);
  });
- const api={get:()=>point?{...point}:null,reset:clear,destroy:()=>{disposed=true;stopRequest();map?.remove();delete host.sweLocationPicker}};
+ const api={get:()=>point?{...point}:null,reset:()=>{clear();mapWrap.hidden=true},destroy:()=>{disposed=true;stopRequest();map?.remove();delete host.sweLocationPicker}};
  host.sweLocationPicker=api;return api;
 }
 window.SWELocationPicker={mount};

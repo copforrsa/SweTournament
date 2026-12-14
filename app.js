@@ -5522,7 +5522,8 @@ if('serviceWorker' in navigator){
         bar.style.cssText='position:fixed;bottom:15px;left:16px;right:16px;z-index:999999;background:#0e3155;color:#fff;border:1px solid #66c4ed;border-radius:15px;padding:14px 17px;box-shadow:0 12px 32px #0003;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap';
         const text=document.createElement('span');text.textContent='Une nouvelle version de SWÉ est prête. Termine tes saisies puis actualise.';
         const button=document.createElement('button');button.type='button';button.textContent='Actualiser SWÉ';button.onclick=()=>location.reload();
-        bar.append(text,button);document.body.append(bar);
+        const later=document.createElement('button');later.type='button';later.textContent='Plus tard';later.onclick=()=>bar.remove();
+        bar.append(text,button,later);document.body.append(bar);
       };
       navigator.serviceWorker.addEventListener('controllerchange',promptRefresh,{once:true});
       reg.update().catch(()=>{});
