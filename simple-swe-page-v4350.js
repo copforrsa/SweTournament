@@ -106,7 +106,7 @@ function pageHtml(){return `
       <div id="simpleSaved"></div>
       <label>Nom du lieu<input id="placeName" maxlength="100" placeholder="Ex. Terrain du quartier"></label>
       <label>Adresse et commune<input id="placeAddress" maxlength="250"></label>
-      <div id="placeLocationPicker"></div>
+      <div id="placeLocationPicker"></div><div id="venueDetails"></div>
       <label><input id="placeShare" type="checkbox"> <span id="placeShareLabel">Proposer ce lieu au catalogue après validation du super admin</span></label>
       <p class="swe4351-muted">Le super admin voit tous les lieux. Si tu organises un match public, son adresse sera visible sur sa fiche.</p>
       <button class="placeAction" type="button" id="placeSave">Enregistrer le lieu</button>
@@ -170,6 +170,7 @@ function placeLink(x){const lat=x?.latitude,lon=x?.longitude;const gps=lat!=null
 function wirePlaces(){
  const input=E('customPlayers'),status=E('placeStatus');
  input.oninput=()=>setCapacity('custom');
+ const sheet=window.VenueSheet.mount(E("venueDetails"),api());
  const picker=window.SWELocationPicker?.mount(E('placeLocationPicker'),{address:E('placeAddress'),onChange:point=>{E('placeSave').disabled=!point}});
  E('placeSave').disabled=true;
  if(!picker)status.textContent='Module de localisation indisponible. Actualise la page.';
@@ -180,7 +181,7 @@ function wirePlaces(){
    if(!E('placeName').value.trim()||!E('placeAddress').value.trim()){status.textContent='Indique le nom et l’adresse ou la commune du lieu.';return}
    btn.disabled=true;status.textContent='Enregistrement…';
    try{
-     const r=await api().rpc('create_community_venue',{p_name:E('placeName').value.trim(),p_address:E('placeAddress').value.trim(),p_latitude:lat,p_longitude:lon,p_photo_url:null,p_share_on_swe:shared});
+     const r=await sheet.save({p_name:E('placeName').value.trim(),p_address:E('placeAddress').value.trim(),p_latitude:lat,p_longitude:lon,p_photo_url:null,p_share_on_swe:shared});
      if(r.error)throw r.error;
      for(const id of ['placeName','placeAddress'])E(id).value='';picker.reset();
      E('placeShare').checked=false;
@@ -202,6 +203,7 @@ function renderVenueOptions(){const sel=E('swe4351Venue');if(!sel)return;const o
  E('simplePlaces').hidden=!venues.can_create;
  E('placeShareLabel').textContent=venues.is_super?'Publier dans le catalogue':'Proposer ce lieu au catalogue après validation du super admin';
  E('simpleSaved').innerHTML=own.map(x=>'<p><a target="_blank" rel="noopener noreferrer" href="'+placeLink(x)+'">'+esc(x.name)+' ↗</a> · '+(!x.shared?'Privé':x.status==='active'?'Publié':'En attente')+'<br>'+esc(x.address)+'</p>').join('');
+ Array.from(E('simpleSaved').children).forEach((el,i)=>el.append(window.VenueSheet.card(own[i],api())));
  sel.innerHTML=html;if([...sel.options].some(o=>o.value===old))sel.value=old
 }
 function renderTerrainOptions(){
@@ -223,6 +225,8 @@ function simpleFeeCents(){if(selectedVenue()?.kind!=='complex')return 0;
 function renderPrice(){
  const box=E('swe4351Tariffs'),fee=E('swe4351Fee');if(!box||!fee)return;
  const v=selectedVenue(),complex=v?.kind==='complex',map=E('simpleMap');
+ E('selectedGround')?.remove();
+ if(v?.kind==='community'){const card=window.VenueSheet.card(v.item,api());card.id='selectedGround';E('venuePoint16').after(card)}
  E('venuePoint16').hidden=map.hidden=!v?.item;
  E('venueFields16').hidden=!complex;
  if(v?.item){

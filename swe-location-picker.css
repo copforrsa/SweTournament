@@ -14,3 +14,14 @@ html[data-swe-theme=dark] .swe-location-picker{background:#16263b;color:#e8f0fa;
 html[data-swe-theme=dark] .swe-location-picker button{background:#20354b;color:#e8f0fa;border-color:#526b83}
 html[data-swe-theme=dark] .swe-location-picker [data-loc-preview]{color:#8ce5b5}
 @media(max-width:600px){.swe-location-tools button{flex:1 1 140px}.swe-location-map{height:250px}}
+.ground{min-width:0;margin:20px 0;padding:16px;border:1px solid #80bba37a;border-radius:18px;background:#25ac7210}
+.ground legend{font-size:1.2rem;font-weight:900;padding:0 6px}
+.ground-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;margin-bottom:16px}
+.ground label:not([hidden]){display:grid;gap:6px;min-width:0;font-weight:700}
+.ground label[hidden]{display:none!important}
+.ground select,.ground input[type=file]{min-width:0;width:100%;padding:10px;border:1px solid #87ac9f;border-radius:12px;font:inherit;box-sizing:border-box}
+.ground input::file-selector-button,.ground-info button,.ground-images button{background:#005e45;color:white;padding:10px;border:0;border-radius:10px;cursor:pointer;font-weight:700}
+.ground-info:not(:empty),.ground-images:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.ground-info>span:not(.ground-images){font-size:.875rem;font-weight:700;border-radius:10px;background:#dff5e9;color:#064b36;padding:6px 10px}
+.ground-images img{width:86px;height:68px;border-radius:8px;object-fit:cover;vertical-align:middle}
+.ground-images button{padding:4px 8px;font-size:20px}

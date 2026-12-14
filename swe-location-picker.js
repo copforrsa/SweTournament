@@ -24,7 +24,8 @@ function mount(host,{address,onChange}={}){
  host.innerHTML='<div class="swe-location-tools"><button type="button" data-loc-search>Rechercher l’adresse</button><button type="button" data-loc-gps>⌖ Utiliser ma position</button><button type="button" data-loc-map>Choisir sur la carte</button></div><p class="swe-location-note">Recherche une adresse ou place le repère sur la carte. Vérifie le point de rendez-vous avant de publier.</p><div data-loc-results class="swe-location-results" aria-label="Résultats de recherche"></div><div data-loc-mapwrap hidden><div data-loc-canvas class="swe-location-map" aria-label="Carte du point de rendez-vous"></div><button type="button" data-loc-center>Choisir le centre de la carte</button></div><div data-loc-status role="status" aria-live="polite">Aucun point sélectionné.</div><a data-loc-preview target="_blank" rel="noopener noreferrer" hidden>Vérifier sur Google Maps ↗</a>';
  const E=k=>host.querySelector('[data-loc-'+k+']'),status=E('status'),results=E('results'),mapWrap=E('mapwrap');
  let point=null,map=null,marker=null,version=0,controller=null,disposed=false,programmatic=false,opening=null;
- function stopRequest(){controller?.abort();controller=null;version++;return version}
+ let delay;
+ function stopRequest(){clearTimeout(delay);controller?.abort();controller=null;version++;return version}
  function begin(){const ticket=stopRequest();controller=new AbortController();return {ticket,signal:controller.signal}}
  function live(ticket){return !disposed&&host.isConnected&&ticket===version}
  function setAddress(value){if(value){programmatic=true;address.value=value.slice(0,250);programmatic=false}}
@@ -68,8 +69,37 @@ function mount(host,{address,onChange}={}){
   const {ticket,signal}=begin();status.textContent='Localisation en cours…';results.replaceChildren();
   navigator.geolocation.getCurrentPosition(({coords})=>{if(!live(ticket))return;selected(coords.latitude,coords.longitude,{message:'Position trouvée. Vérifie le point de rendez-vous.'});showMap();reverse(coords.latitude,coords.longitude,ticket,signal)},()=>{if(live(ticket))status.textContent='Position indisponible ou refusée. Recherche une adresse ou utilise la carte.'},{timeout:12000,enableHighAccuracy:true,maximumAge:0});
  };
- address.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();E('search').click()}});
- address.addEventListener('input',()=>{if(programmatic)return;stopRequest();results.replaceChildren();if(point)status.textContent='Adresse modifiée. Le point sélectionné reste inchangé ; vérifie-le sur la carte.';else status.textContent='Recherche une adresse ou choisis un point sur la carte.'});
+ host.prepend(results);address.autocomplete='off';
+ address.placeholder='Rue, chemin, quartier…';
+ address.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){stopRequest();results.replaceChildren()}
+  if(e.key==='ArrowDown'&&results.firstChild){e.preventDefault();results.firstChild.focus()}
+  if(e.key==='Enter'){e.preventDefault();(results.firstChild||E('search')).click()}
+ });
+ address.addEventListener('input',()=>{
+  if(programmatic)return;
+  clear();const q=address.value.trim();if(q.length<3)return;
+  delay=setTimeout(async()=>{
+   const {ticket,signal}=begin();
+   try{
+    let rows=[];
+    try{
+     const url=new URL('https://data.geopf.fr/geocodage/completion');
+     url.search=new URLSearchParams({text:q,terr:972,maximumResponses:5});
+     const data=await (await fetch(url,{signal})).json();
+     rows=data.results.filter(r=>r.fulltext&&valid(r.y,r.x)).map(r=>({geometry:{coordinates:[r.x,r.y]},properties:{label:r.fulltext}})).filter(martinique);
+    }catch{if(!live(ticket))return}
+    if(!rows.length)rows=(await request('search',{q,index:'address',autocomplete:1,limit:10,lat:14.6415,lon:-61.0242},signal)).filter(martinique).slice(0,5);
+    if(!live(ticket))return;
+    status.textContent=rows.length?'Choisis une adresse en Martinique.':'Précise la rue ou choisis un point sur la carte.';
+    for(const f of rows){
+     const btn=document.createElement('button');btn.type='button';btn.textContent=label(f);
+     btn.onclick=()=>{stopRequest();results.replaceChildren();const [lon,lat]=f.geometry.coordinates;selected(lat,lon,{addressText:label(f)});showMap()};
+     results.append(btn);
+    }
+   }catch{if(live(ticket))status.textContent='Suggestions indisponibles. Utilise la carte ou ta position.'}
+  },350);
+ });
  const api={get:()=>point?{...point}:null,reset:clear,destroy:()=>{disposed=true;stopRequest();map?.remove();delete host.sweLocationPicker}};
  host.sweLocationPicker=api;return api;
 }

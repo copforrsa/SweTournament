@@ -82,21 +82,23 @@ async function renderPlaces(p_id=null,p_status=null){
     return '<article class="card venue-card"><div class="card-head"><b>'+esc(x.name)+'</b><strong>'+label+'</strong></div><p>'+esc(x.owner)+' · '+esc(dt(x.created_at))+'</p><p><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query='+Number(x.latitude)+','+Number(x.longitude)+'">'+esc(x.address)+' ↗</a></p>'+
      (x.shared?'<div class="actions">'+(!published?'<button class="btn primary" data-approve="'+esc(x.id)+'">Valider et publier</button>':'')+(x.status!=='hidden'?'<button class="btn danger" data-hide="'+esc(x.id)+'">'+(published?'Masquer':'Refuser')+'</button>':'')+'</div>':'')+'</article>';
    }).join('');
+  root.querySelectorAll('.venue-card').forEach((el,i)=>el.append(window.VenueSheet.card(rows[i],sb)));
   root.querySelectorAll('[data-approve],[data-hide]').forEach(b=>b.onclick=()=>{
    root.querySelectorAll('[data-approve],[data-hide]').forEach(el=>el.disabled=true);
    renderPlaces(b.dataset.approve||b.dataset.hide,b.dataset.approve?'active':'hidden');
   });
   E('newPlace').onclick=()=>{
-   let picker;
-   const wrap=modal('Ajouter un lieu au catalogue',input('Nom du lieu','venueTitle')+input('Adresse et commune','venueAddress')+'<div id="venueLocationPicker"></div>',async()=>{
+   let picker,sheet;
+   const wrap=modal('Ajouter un lieu au catalogue',input('Nom du lieu','venueTitle')+input('Adresse et commune','venueAddress')+'<div id="venueLocationPicker"></div><div id="venueDetails"></div>',async()=>{
     const point=picker?.get(),name=E('venueTitle').value.trim(),address=E('venueAddress').value.trim();
     if(!name||!address)throw Error('Indique le nom du lieu et son adresse ou sa commune.');
     if(!point)throw Error('Sélectionne le point de rendez-vous avec la recherche, la carte ou ta position.');
-    await rpc('create_community_venue',{p_name:name,p_address:address,p_latitude:point.lat,p_longitude:point.lon,p_photo_url:null,p_share_on_swe:true});
+    await sheet.save({p_name:name,p_address:address,p_latitude:point.lat,p_longitude:point.lon,p_photo_url:null,p_share_on_swe:true});
     picker.destroy();await renderPlaces();
    },'Enregistrer et publier');
    if(!window.SWELocationPicker){E('modalError').textContent='Module de localisation indisponible. Actualise la page.';E('modalSave').disabled=true;return}
    E('modalSave').disabled=true;
+   sheet=window.VenueSheet.mount(E("venueDetails"),sb);
    picker=window.SWELocationPicker.mount(E('venueLocationPicker'),{address:E('venueAddress'),onChange:(point)=>{E('modalSave').disabled=!point}});
    wrap.querySelectorAll('[data-close]').forEach(btn=>btn.addEventListener('click',()=>picker.destroy(),{once:true}));
   };
