@@ -6556,7 +6556,51 @@ async function loadPublicPage(token,bootState){
       '<div><b>Nouveau</b> · Première participation<br><b>De retour</b> · 1 ou 2 participations passées<br><b>Habitué</b> · Dès 3 participations passées<br><b>Occasionnel</b> · Au moins deux retours après avoir manqué un ou plusieurs SWÉ<br><b>Longue absence</b> · Retour après 60 jours ou plus<br><b>Retour de blessure</b> · Affiché au choix du joueur<br><b>Pionnier</b> · Présent au premier SWÉ enregistré du groupe<br><b>Légende</b> · Plus de 50 matchs joués avec le groupe</div></details>'+
       (mine?'<button type="button" class="soft" id="back42">'+(mine.back?'Retirer mon badge':'Afficher publiquement « Retour de blessure »')+' sur cette feuille</button>':'');
   }
-  function badges42(pl){
+  // Chaque feuille partage la même réserve entre titulaires et liste d’attente.
+  const messages43={
+    legend:[
+      ['Respé ba’w, Légann !','Ou sé an poto mitan !','Lonnè épi respé !','Ou sé an modèl ba nou !','Ou sé fyèrté ékip-la !','Gwo fòs ba’w, chanpyon !','Ou ja maké listwa SWÉ !','Chapo ba pou fidélité’w !','Ou ni an plas an lò isi !','Tout ékip-la ka salué’w !','An gran mèsi ba’w !','Ou sé an gran non adan SWÉ !'],
+      ['Sé gras a moun kon’w SWÉ ka viv.','Ou ka ba tout ékip-la balan.','Fidélité’w sé an trézò.','Ou ka montré jenn-jwè ki chimen pou pran.','Lanmou’w pou balon ka sanblé nou.','Ou ka fè fanmi SWÉ grandi.','Chak fwa ou la, nou pli fò.','Ou ka pòté koulè nou bien wo.','Nou fiè jwé épi’w.','Sé moun kon’w ki ka fè machin-lan tounen.','Ou ka ba nouvo jwè anvi viré.','Ou ka fè tjè SWÉ bat.']
+    ],
+    back:[
+      ['Sa ka fè nou plézi wè’w !','Bienvini ankò !','Mi souri-a viré !','Tout ékip-la kontan wè’w !','Fòs ba’w !','An bel jou pou nou !','Mi an bel nouvèl !','Bon ritou !','Fanmi SWÉ la épi’w !','Ou la, nou kontan !'],
+      ['Pran tan’w.','Nou épi’w.','Dousman épi fòs.','Chak ti pa ka konté.','Jwé a ritm ou.','Pli bel bagay-la sé jwenn kò-nou ansanm.','Pwofité ti moman-tala.','Plézi avan tout bagay.','An ti pas, an gran souri.','Annou pran plézi ansanm.']
+    ],
+    first:[
+      ['Bienvini an fanmi-an !','Mi an nouvo talan !','Premié SWÉ’w !','Nou kontan jwenn ou !','An nouvo paj ka ouvè !','Bienvini anlè téren-an !','Mi an nouvo konpè !','Jòdi-a sé jou’w !','Nou kontan ou la !','Premié randévou épi nou !'],
+      ['Balon-an ka atann ou.','Annou fè dé ti pas.','Fè kò’w plézi.','An ti pon pou koumansé ?','Pa bliyé souri pou foto-a !','Ba nou an ti démo.','Annou fè filé-a tranblé.','Chwazi bò’w, annou alé !','Ki moun ki ké ba’w premié pas-la ?','An ti kontrol, épi hop !']
+    ],
+    return:[
+      ['Mi moun-lan viré !','Nou té ka atann ou !','Ou viré, nou kontan !','Mi ki moun ki la !','Ou jwenn chimen téren-an !','Sa bon wè’w ankò !','Mi an bel sipriz !','Ou la ankò, konpè !','Nou té ka palé di’w !','Mi an ritou an fòs !'],
+      ['Balon-an té ka mandé nouvèl ou.','Plas ou té la toujou.','Kranpon-an sòti an vakans.','Filé-a ja ka tranblé.','An ti pas pou fété sa !','Gadyen-an ja wè’w.','Téren-an té ka sonjé’w.','Nou gadé an ti pon ba’w.','Mizik-la pé koumansé.','Glasiè-a ka di’w bonjou !']
+    ],
+    regular:[
+      ['Ou ja viré ?','Mi an vré fanatik !','Ankò an SWÉ !','Kranpon paré ?','Balon ka kriyé’w !','Mi konpè-a !','Jòdi-a nou ka jwé !','Ou pa ka raté sa !','Randévou pran !','Dépi ni balon, ou la !','Nou ansanm ankò !','Mi an bel jounen !'],
+      ['An ti lob pou gadyen-an ?','Pa mété balon-an anlè parking-lan !','An ti pon ka vini, séré janm-ou !','Gadé pou wè koté filé-a yé.','Ki moun ka fè premié pas-la ?','Fè soulié-a palé !','Pran an ti dlo ant dé drib.','Si ou maké, fò ou dansé !','Pa kité tout travay-la ba poto-a !','Glasiè-a pé atann tibren.','An ti pas ka fè gran bagay.','Annou fè siwawa !']
+    ]
+  };
+  function draw43(s,gap,key,used){
+    const category=s.games>50?'legend':s.back?'back':!s.n?'first':gap>=60||s.sporadic?'return':'regular';
+    const [heads,tails]=messages43[category];
+    let hash=2166136261;
+    for(const c of key)hash=Math.imul(hash^c.charCodeAt(0),16777619)>>>0;
+    const size=heads.length*tails.length;
+    let best=null,score=Infinity;
+    for(let i=0;i<size;i++){
+      const n=(hash+i)%size;
+      const head=heads[n%heads.length],tail=tails[Math.floor(n/heads.length)];
+      const line=head+' '+tail;
+      if(used.has(line))continue;
+      const penalty=(used.get(head)||0)+(used.get(tail)||0);
+      if(penalty<score){best={line,head,tail};score=penalty}
+      if(!score)break;
+    }
+    if(!best)return '';
+    used.set(best.line,1);
+    for(const part of [best.head,best.tail])used.set(part,(used.get(part)||0)+1);
+    return best.line;
+  }
+  function badges42(pl,used){
     const s=testing?pl.story||{n:pl.n||0}:context42.rows?.[pl.id];
     if(!s)return '';
     const gap=s.last?(Date.parse(regTour.tournament_date)-Date.parse(s.last))/86400000:0;
@@ -6567,13 +6611,9 @@ async function loadPublicPage(token,bootState){
     if(s.back)add('Retour de blessure','rose42');
     if(s.pioneer)add('Pionnier','first');
     if(s.games>50)add('★ Légende · '+Number(s.games)+' matchs','gold42');
-    const words=s.back?['Dousman épi fòs !','Fòs ba’w, pran tan’w !']:
-      !s.n?['Bienvini an fanmi-an !','Premié SWÉ, annou alé !','Balon-an ka atann ou !']:
-      gap>=60||s.sporadic?['Mi moun-lan viré !','Nou té ka atann ou !','Ou viré, balon-an kontan !']:
-      ['Ou ja viré ? Balon-an dous !','Pa ni poz pou’w !','Ankò an dimanch pou fè siwawa !','Sé wou ki ka fè balon-an dansé !'];
-    const seed=Array.from(pl.name+regTour.id).reduce((a,c)=>a+c.charCodeAt(0),s.n);
+    const line=draw43(s,gap,regTour.id+pl.id,used);
     return '<span class="chips42">'+chips.join('')+'</span><span class="story42">'+
-      (s.last?'Dernier SWÉ le '+esc(s.last.split('-').reverse().join('/'))+' · ':'')+'<i>'+words[seed%words.length]+'</i></span>';
+      (s.last?'Dernier SWÉ le '+esc(s.last.split('-').reverse().join('/'))+' · ':'')+'<i>'+line+'</i></span>';
   }
   function renderPublicRegistrationList(){
     if(!regTour||!regBox)return;
@@ -6583,12 +6623,13 @@ async function loadPublicPage(token,bootState){
     const playerMap=new Map(players.map(x=>[x.id,x]));
     const tournamentTeams=new Map(teams.filter(team=>team.tournament_id===regTour.id).map(team=>[String(team.id),team]));
     const playerTeam=new Map(teamPlayers.filter(row=>tournamentTeams.has(String(row.team_id))).map(row=>[String(row.player_id),tournamentTeams.get(String(row.team_id))]));
+    const used43=new Map();
     const listRows=confirmed.map((r,i)=>{
       const pl=playerMap.get(r.player_id);if(!pl)return '';
       const team=playerTeam.get(String(r.player_id));
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
-      const tag=badges42(pl);
+      const tag=badges42(pl,used43);
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
       return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r,team)+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(team?'<div class="muted" style="margin-top:3px;font-size:12px;font-weight:800;color:#145b9b">⚽ Équipe '+esc(team.name||'sans nom')+'</div>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:'+(r.is_substitute?'#b45309':'#15803d')+'">'+(r.is_substitute?'Remplaçant':'Confirmé')+'</span></div>';
     }).filter(Boolean);
@@ -6596,7 +6637,7 @@ async function loadPublicPage(token,bootState){
       const pl=playerMap.get(r.player_id);if(!pl)return '';
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
-      const tag=badges42(pl);
+      const tag=badges42(pl,used43);
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
       return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r,playerTeam.get(String(r.player_id)))+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:#b45309">Attente</span></div>';
     }).join('');
