@@ -6629,7 +6629,7 @@ async function loadPublicPage(token,bootState){
     for(const part of [best.head,best.tail])used.set(part,(used.get(part)||0)+1);
     return best.line;
   }
-  function badges42(pl,used){
+  function badges42(pl,used,special){
     const s=testing?pl.story||{n:pl.n||0}:context42.rows?.[pl.id];
     if(!s)return '';
     const gap=s.last?(Date.parse(regTour.tournament_date)-Date.parse(s.last))/86400000:0;
@@ -6643,9 +6643,11 @@ async function loadPublicPage(token,bootState){
     const president=testing?pl.demoPresident===true:pl.id==='fc36cc8b-fa48-4e24-bfd5-64a651ea4c4e';
     if(president)add('👑 Président','gold42');
     const portrait=typeof players45==='undefined'?null:players45[testing?pl.portraitId:pl.id];
-    const line=draw43(s,gap,regTour.id+pl.id,used,president,portrait);
+    const profile=typeof portraits46==='undefined'?null:portraits46[testing?pl.portraitId:pl.id];
+    const line=special?draw43(s,gap,regTour.id+pl.id,used,president,portrait):profile?.[1]||'';
+    const story=[s.last?'Dernier SWÉ le '+esc(s.last.split('-').reverse().join('/')):'',line?'<i>'+esc(line)+'</i>':''].filter(Boolean).join(' · ');
     return '<span class="chips42">'+chips.join('')+'</span><span class="story42">'+
-      (s.last?'Dernier SWÉ le '+esc(s.last.split('-').reverse().join('/'))+' · ':'')+'<i>'+line+'</i></span>';
+      story+'</span>';
   }
   function renderPublicRegistrationList(){
     if(!regTour||!regBox)return;
@@ -6655,13 +6657,15 @@ async function loadPublicPage(token,bootState){
     const playerMap=new Map(players.map(x=>[x.id,x]));
     const tournamentTeams=new Map(teams.filter(team=>team.tournament_id===regTour.id).map(team=>[String(team.id),team]));
     const playerTeam=new Map(teamPlayers.filter(row=>tournamentTeams.has(String(row.team_id))).map(row=>[String(row.player_id),tournamentTeams.get(String(row.team_id))]));
+    const special=testing?urlParams.get('portraits')==='1'||urlParams.get('president')==='1':
+      typeof special46==='function'&&special46(regTour,tournaments);
     const used43=new Map();
     const listRows=confirmed.map((r,i)=>{
       const pl=playerMap.get(r.player_id);if(!pl)return '';
       const team=playerTeam.get(String(r.player_id));
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
-      const tag=badges42(pl,used43);
+      const tag=badges42(pl,used43,special);
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
       return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r,team)+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(team?'<div class="muted" style="margin-top:3px;font-size:12px;font-weight:800;color:#145b9b">⚽ Équipe '+esc(team.name||'sans nom')+'</div>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:'+(r.is_substitute?'#b45309':'#15803d')+'">'+(r.is_substitute?'Remplaçant':'Confirmé')+'</span></div>';
     }).filter(Boolean);
@@ -6669,7 +6673,7 @@ async function loadPublicPage(token,bootState){
       const pl=playerMap.get(r.player_id);if(!pl)return '';
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
-      const tag=badges42(pl,used43);
+      const tag=badges42(pl,used43,special);
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
       return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r,playerTeam.get(String(r.player_id)))+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:#b45309">Attente</span></div>';
     }).join('');

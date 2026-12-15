@@ -108,9 +108,115 @@ const players45={
     ]
   }
 };
+const portraits46={
+  "0a6d9bcc-ef7e-4bb1-a4bb-86ef2fb55193": [
+    "Charly",
+    "Son pied gauche est redoutable. Quand il te fait une passe du droit, c’est qu’il a décidé d’épargner le gardien."
+  ],
+  "31501e4a-d5a5-4ef1-9720-587e7ea4b08a": [
+    "Riri",
+    "Il te parle tout le match pour te faire perdre le fil. Parfois, c’est son équipe qui décroche !"
+  ],
+  "48daaf97-7330-4ce9-b77e-bc268e999048": [
+    "Andy",
+    "Complet, décisif et excellent à la récupération. Même quand tu crois l’avoir passé, il lui reste un bout de pied."
+  ],
+  "92735408-c67b-4c0a-835b-5340e849c793": [
+    "Jean Phillipe",
+    "Un charbonneur avec le coffre d’un sportif de haut niveau. Et quelle aisance balle au pied !"
+  ],
+  "76adb9eb-a327-4a7c-8aad-af0737fcdd83": [
+    "Emrick",
+    "Un calme trompeur et beaucoup d’adresse devant la cage. Il lui faut peu d’espace pour finir."
+  ],
+  "1921070c-b43b-4b55-b5b6-58a08e256050": [
+    "Cédric",
+    "Le porte-bonheur du groupe. Avec lui, le podium est en vue. Au duel, attention au pare-chocs ventral !"
+  ],
+  "fc36cc8b-fa48-4e24-bfd5-64a651ea4c4e": [
+    "Forssa",
+    "Le président buteur. Tu le crois occupé à gérer le tournoi, il surgit au deuxième poteau !"
+  ],
+  "4fdec598-a8e3-4931-84a2-343260e490e1": [
+    "Thomax",
+    "Il charbonne et sait tout faire. Il ne lui manque qu’un peu de réalisme devant le but pour être injouable."
+  ],
+  "617b942b-26ca-48a6-bda7-5879f7105be8": [
+    "Marc",
+    "Djoukeur professionnel. Son arme fatale, c’est le djouk. Même prévenu, tu pars du mauvais côté !"
+  ],
+  "276751e6-d978-4401-ae66-be1f7bb81ffb": [
+    "Baptiste",
+    "Il sait tout faire balle au pied. Il aurait pu passer pro. Vu tous les maillots floqués à son nom, on cherche encore dans quel grand club il a joué !"
+  ],
+  "5fa98c03-2645-49a6-a118-3b487e1cf2b0": [
+    "Johnathan Rasta",
+    "La force tranquille. C’est quand tu crois avoir le temps qu’il vient te piquer le ballon."
+  ],
+  "6fe0ac3f-9dd6-4151-b6d0-57303343e7ce": [
+    "Tony",
+    "Des réflexes à la Casillas. Tu lèves les bras pour fêter ton but et sa main surgit sur la ligne !"
+  ],
+  "6e635d72-0c4a-4181-b3fb-7d507b7998c8": [
+    "Mendy",
+    "Le défenseur qui n’abandonne jamais. Tu gagnes le premier duel, il est déjà là pour le deuxième."
+  ],
+  "2c61dc6c-28c8-4e5a-93e0-00f21df6ca62": [
+    "Wilson",
+    "Adroit devant le but. Une demi-occasion lui suffit pour trouver le petit filet."
+  ],
+  "d0cf68e8-21b3-4b5f-b980-1cdf8f6ad68d": [
+    "Manu",
+    "Solide dans les duels. À chaque arrêt de jeu, les autres soufflent, lui enchaîne ses 15 pompes !"
+  ],
+  "0895731e-09f1-49a1-b8fb-61bb6842e465": [
+    "Steeve",
+    "Il joue juste et fait gagner du temps à toute l’équipe. Le genre de coéquipier qui simplifie le match."
+  ],
+  "efde0d11-d758-4133-b1bd-216f04173633": [
+    "Joker",
+    "Il sent le jeu et va droit à l’essentiel. Une valeur sûre pour rendre son équipe plus efficace."
+  ],
+  "6a060e8e-c573-408e-a00d-d377b6a15f23": [
+    "Tity",
+    "Dribbleur et buteur. Il élimine son vis-à-vis et peut faire basculer le match dans la foulée."
+  ],
+  "53e371c7-3e85-4ad1-afca-8d072c0411f9": [
+    "Imad",
+    "Dès qu’il touche le ballon, il n’entend plus personne. Tu peux toujours appeler, c’est son précieux !"
+  ],
+  "253d56e1-dd23-4e01-84f8-8fbd76cbc7a3": [
+    "Mika",
+    "Passeur dans l’âme. Même seul devant le gardien, il vérifie si tu es encore mieux placé."
+  ],
+  "680d684f-7def-41a9-a2d9-8827318b40f3": [
+    "Miguel",
+    "Un toucher de balle tout en finesse et une frappe du droit qui change le rythme du match."
+  ],
+  "6528bf55-f026-40f5-b006-d62a95afe835": [
+    "Johnathan Biker",
+    "La fougue du groupe. Il adore les sensations fortes et attaque les espaces à pleine vitesse."
+  ],
+  "pendingG": [
+    "Gilles",
+    "Balle au pied, il fait la différence. Quand il manque à l’appel, regarde du côté des yoles !"
+  ],
+  "pendingC": [
+    "Claude-Michel",
+    "Gardien aux parades à la Casillas. Même les frappes qui filent en lucarne ne sont pas à l’abri de ses gants !"
+  ]
+};
+function special46(t,all){
+ const month=t.tournament_date?.slice(0,7);
+ if(!month)return false;
+ const key=x=>[x.tournament_date,x.start_time||'23:59',x.id].join('|');
+ return all.filter(x=>x.tournament_date?.slice(0,7)===month&&x.format!=='league'&&!['cancelled','canceled'].includes(x.status)&&(x.id===t.id||x.status!=='draft'||x.registration_open))
+   .sort((a,b)=>key(a).localeCompare(key(b)))[0]?.id===t.id;
+}
 async function fridayTest40(client,id){
  const workspace='3a7b90b2-46a1-4125-9e6b-f580455b5cdb';
- const showcase=new URLSearchParams(location.search).get('portraits')==='1';
+ const french=new URLSearchParams(location.search).get('portraits')==='fr';
+ const showcase=french||new URLSearchParams(location.search).get('portraits')==='1';
  let people=[],personal=false;
  try{
   if(!showcase&&(await client.auth.getSession()).data.session){
@@ -134,14 +240,15 @@ async function fridayTest40(client,id){
  if(!personal&&new URLSearchParams(location.search).get('president')==='1'){
    Object.assign(people[0],{name:'Forssa · démo',demoPresident:true});
  }
- if(showcase)Object.entries(players45).forEach(([portraitId,player],i)=>{
+ if(french)people=Object.entries(portraits46).map(([portraitId,[name]])=>({portraitId,name:name+' · démo',n:3,story:{n:3,preview:true},demoPresident:name==='Forssa'}));
+ else if(showcase)Object.entries(players45).forEach(([portraitId,player],i)=>{
    Object.assign(people[i],{name:player.name+' · démo',portraitId,story:{n:3,preview:true}});
  });
  const players=[...people,...['Alex','Sam','Charlie','Max'].map(name=>({name:name+' · test',n:0}))].map((p,i)=>({...p,id:crypto.randomUUID(),active:true,is_group_member:true}));
  const entry=p=>({player_id:p.id,tournament_id:id,present:true,registration_status:'confirmed',registered_at:new Date().toISOString()});
- const snapshot={workspace:{id:crypto.randomUUID(),name:'SWÉ test',third_half_enabled:true},players,tournaments:[t],tournament_players:players.slice(0,22).map(entry),matches:[],teams:[],team_players:[],goals:[],seasons:[],features:{}};
+ const snapshot={workspace:{id:crypto.randomUUID(),name:'SWÉ test',third_half_enabled:true},players,tournaments:[t],tournament_players:players.slice(0,people.length).map(entry),matches:[],teams:[],team_players:[],goals:[],seasons:[],features:{}};
  const note=document.createElement('div');note.className='fridayNotice';
- note.textContent='TEST · '+(showcase?'Portraits · inscriptions et badges simulés':personal?'Liste du groupe':'Profils fictifs')+' · Aucun paiement ni envoi. Actualise pour revenir aux 22 inscrits.';
+ note.textContent='TEST · '+(showcase?'Portraits · inscriptions et badges simulés':personal?'Liste du groupe':'Profils fictifs')+' · Aucun paiement ni envoi. Actualise pour revenir aux '+people.length+' inscrits.';
  document.getElementById('publicView').before(note);
  const fail=()=>({error:{message:'Action indisponible en démonstration.'}});
  async function rpc(op,a={}){
