@@ -1,0 +1,22 @@
+.swe-group-phrases-button{display:block;min-height:44px;margin:10px 0 0;padding:9px 14px;border:1px solid #b6d8c6!important;border-radius:10px;background:#e8f6ee!important;color:#005f43!important;font-weight:800;cursor:pointer}
+#sweGroupPhraseDialog{box-sizing:border-box;width:min(560px,94vw);max-height:90dvh;padding:0;border:1px solid #b6d8c6;border-radius:20px;background:#fff;color:#102c24;overflow:auto;box-shadow:0 20px 70px #001c2440}
+#sweGroupPhraseDialog::backdrop{background:#031e22aa}
+#sweGroupPhraseDialog header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px;background:#005f43;color:#fff}
+#sweGroupPhraseDialog header h2{color:inherit;margin:5px 0}
+#sweGroupPhraseDialog header small,#sweGroupPhraseDialog header p{color:#e1f3eb;margin:0}
+#sweGroupPhraseDialog [data-phrase-close]{min-width:44px;min-height:44px;background:white;color:#005f43;border:0;border-radius:10px;font-size:23px}
+#sweGroupPhraseDialog .swe-phrase-body{padding:18px}
+#sweGroupPhraseDialog .swe-phrase-item{padding:12px;border:1px solid #cde3d8;background:#f2faf5;border-radius:12px;margin:10px 0;overflow-wrap:anywhere}
+#sweGroupPhraseDialog blockquote{margin:0 0 10px;font-weight:750;color:#124c38;white-space:pre-wrap}
+#sweGroupPhraseDialog .swe-phrase-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#sweGroupPhraseDialog .swe-phrase-actions small{margin-right:auto}
+#sweGroupPhraseDialog button{min-height:42px}
+#sweGroupPhraseDialog textarea{box-sizing:border-box;width:100%;margin:7px 0;padding:10px;border:1px solid #b6d8c6;border-radius:10px;resize:vertical;font:inherit}
+#sweGroupPhraseDialog form label{display:block;font-weight:800;margin-top:18px}
+#sweGroupPhraseDialog [hidden]{display:none!important}
+#sweGroupPhraseDialog [data-phrase-status]{font-size:13px;font-weight:700}
+html[data-swe-theme=dark] #sweGroupPhraseDialog{background:#16263b;color:#e8f0fa;border-color:#40536a}
+html[data-swe-theme=dark] #sweGroupPhraseDialog .swe-phrase-item{background:#20354b;color:#e8f0fa;border-color:#526b83}
+html[data-swe-theme=dark] #sweGroupPhraseDialog blockquote{color:#a7f0c8}
+html[data-swe-theme=dark] #sweGroupPhraseDialog small{color:#bdcde0}
+html[data-swe-theme=dark] .swe-group-phrases-button{background:#224738!important;color:#b1f4d0!important;border-color:#526b83!important}
