@@ -6629,17 +6629,37 @@ async function loadPublicPage(token,bootState){
     for(const part of [best.head,best.tail])used.set(part,(used.get(part)||0)+1);
     return best.line;
   }
-  function badges42(pl,used,special){
-    const s=testing?pl.story||{n:pl.n||0}:context42.rows?.[pl.id];
+  function fallback47(){
+    const dates=new Map(tournaments.filter(t=>t.status==='finished'&&t.tournament_date<regTour.tournament_date).map(t=>[t.id,t.tournament_date]));
+    const rows=new Map(), first=[...dates.values()].sort()[0];
+    for(const r of registrations){
+      if(!dates.has(r.tournament_id)||!r.present||['waitlist','cancelled'].includes(r.registration_status))continue;
+      if(!rows.has(r.player_id))rows.set(r.player_id,{visits:new Set(),played:new Set()});
+      const row=rows.get(r.player_id),date=dates.get(r.tournament_id);
+      row.visits.add(r.tournament_id);
+      row.n=row.visits.size;
+      if(!row.last||row.last<date)row.last=date;
+      if(date===first)row.pioneer=true;
+    }
+    const games=new Set(matches.filter(m=>dates.has(m.tournament_id)&&m.status==='finished').map(m=>m.id));
+    for(const a of matchAssignments){
+      const row=rows.get(a.player_id);
+      if(row&&a.team_id&&games.has(a.match_id)){row.played.add(a.match_id);row.games=row.played.size}
+    }
+    return rows;
+  }
+  function badges42(pl,used,special,fallback){
+    const s=testing?pl.story||{n:pl.n||0}:context42.rows?.[pl.id]||fallback()?.get(pl.id);
     if(!s)return '';
     const gap=s.last?(Date.parse(regTour.tournament_date)-Date.parse(s.last))/86400000:0;
-    const chips=s.sporadic||s.preview?[]:[rosterTag39(s.n)];
+    const chips=s.sporadic?[]:[rosterTag39(s.n)];
     function add(label,color){chips.push('<span class="rosterTag39 '+color+'">'+label+'</span>')}
     if(s.sporadic)add('Occasionnel','blue42');
     if(gap>=60)add('Retour après une longue absence','blue42');
     if(s.back)add('Retour de blessure','rose42');
     if(s.pioneer)add('Pionnier','first');
-    if(s.games>50)add('★ Légende · '+Number(s.games)+' matchs','gold42');
+    if(testing&&s.legendDemo)add('★ Légende','gold42');
+    else if(s.games>50)add('★ Légende · '+Number(s.games)+' matchs','gold42');
     const president=testing?pl.demoPresident===true:pl.id==='fc36cc8b-fa48-4e24-bfd5-64a651ea4c4e';
     if(president)add('👑 Président','gold42');
     const portrait=typeof players45==='undefined'?null:players45[testing?pl.portraitId:pl.id];
@@ -6659,13 +6679,15 @@ async function loadPublicPage(token,bootState){
     const playerTeam=new Map(teamPlayers.filter(row=>tournamentTeams.has(String(row.team_id))).map(row=>[String(row.player_id),tournamentTeams.get(String(row.team_id))]));
     const special=testing?urlParams.get('portraits')==='1'||urlParams.get('president')==='1':
       typeof special46==='function'&&special46(regTour,tournaments);
+    let backup;
+    const fallback=()=>backup??=fallback47();
     const used43=new Map();
     const listRows=confirmed.map((r,i)=>{
       const pl=playerMap.get(r.player_id);if(!pl)return '';
       const team=playerTeam.get(String(r.player_id));
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
-      const tag=badges42(pl,used43,special);
+      const tag=badges42(pl,used43,special,fallback);
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
       return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r,team)+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(team?'<div class="muted" style="margin-top:3px;font-size:12px;font-weight:800;color:#145b9b">⚽ Équipe '+esc(team.name||'sans nom')+'</div>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:'+(r.is_substitute?'#b45309':'#15803d')+'">'+(r.is_substitute?'Remplaçant':'Confirmé')+'</span></div>';
     }).filter(Boolean);
@@ -6673,7 +6695,7 @@ async function loadPublicPage(token,bootState){
       const pl=playerMap.get(r.player_id);if(!pl)return '';
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
-      const tag=badges42(pl,used43,special);
+      const tag=badges42(pl,used43,special,fallback);
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
       return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r,playerTeam.get(String(r.player_id)))+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:#b45309">Attente</span></div>';
     }).join('');

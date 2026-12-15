@@ -201,8 +201,8 @@ const portraits46={
     "Gilles",
     "Balle au pied, il fait la différence. Quand il manque à l’appel, regarde du côté des yoles !"
   ],
-  "pendingC": [
-    "Claude-Michel",
+  "c184cefa-675c-4022-88eb-b3494c9ad7c4": [
+    "Claudy (Claude-Michel)",
     "Gardien aux parades à la Casillas. Même les frappes qui filent en lucarne ne sont pas à l’abri de ses gants !"
   ]
 };
@@ -240,9 +240,15 @@ async function fridayTest40(client,id){
  if(!personal&&new URLSearchParams(location.search).get('president')==='1'){
    Object.assign(people[0],{name:'Forssa · démo',demoPresident:true});
  }
- if(french)people=Object.entries(portraits46).map(([portraitId,[name]])=>({portraitId,name:name+' · démo',n:3,story:{n:3,preview:true},demoPresident:name==='Forssa'}));
+ // Exemples uniquement pour les aperçus, jamais pour les inscriptions réelles.
+ function demoStory(name){
+   const pioneer=['Charly','Riri','Emrick','Cédric','Forssa','Thomax','Marc','Baptiste','Joker','Mika','Miguel'].includes(name);
+   const legend=['Charly','Riri','Andy','Emrick','Cédric','Forssa','Baptiste','Johnathan Rasta','Mendy','Tity','Miguel'].includes(name);
+   return {n:legend?12:4,pioneer,legendDemo:legend,sporadic:name==='Gilles'};
+ }
+ if(french)people=Object.entries(portraits46).map(([portraitId,[name]])=>({portraitId,name:name+' · démo',n:3,story:demoStory(name),demoPresident:name==='Forssa'}));
  else if(showcase)Object.entries(players45).forEach(([portraitId,player],i)=>{
-   Object.assign(people[i],{name:player.name+' · démo',portraitId,story:{n:3,preview:true}});
+   Object.assign(people[i],{name:player.name+' · démo',portraitId,story:demoStory(player.name)});
  });
  const players=[...people,...['Alex','Sam','Charlie','Max'].map(name=>({name:name+' · test',n:0}))].map((p,i)=>({...p,id:crypto.randomUUID(),active:true,is_group_member:true}));
  const entry=p=>({player_id:p.id,tournament_id:id,present:true,registration_status:'confirmed',registered_at:new Date().toISOString()});
