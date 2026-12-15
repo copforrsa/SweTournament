@@ -258,6 +258,7 @@ async function fridayTest40(client,id){
  const note=document.createElement('div');note.className='fridayNotice';
  note.textContent='TEST · '+(showcase?'Portraits · inscriptions et badges simulés':personal?'Liste du groupe':'Profils fictifs')+' · Aucun paiement ni envoi. Actualise pour revenir aux '+people.length+' inscrits.';
  document.getElementById('publicView').before(note);
+ note.paymentDemo={snapshot,t};
  const fail=()=>({error:{message:'Action indisponible en démonstration.'}});
  async function rpc(op,a={}){
   if(op==='get_public_registration_update_v1')return {data:{snapshot:structuredClone(snapshot)}};
@@ -286,7 +287,7 @@ async function fridayTest40(client,id){
  return {rpc,auth:{getSession:async()=>({data:{session:null}})},functions:{invoke:async()=>fail()}};
 }
 
-function styleFriday48(){
+function styleFriday48(refresh){
  const root=document.querySelector('#publicView');
  const get=id=>document.getElementById(id);
  if(!root||root.querySelector('.tools48'))return;
@@ -341,5 +342,37 @@ function styleFriday48(){
  input.oninput=apply;filter.onclick=()=>{filter.setAttribute('aria-pressed',String(filter.getAttribute('aria-pressed')!=='true'));apply()};
  new MutationObserver(apply).observe(list,{childList:true});apply();
  const shortcut=document.createElement('button');shortcut.type='button';shortcut.className='jump48';shortcut.textContent='Voir les inscrits ↓';
- shortcut.onclick=()=>people.scrollIntoView({block:'start'});summary.after(shortcut);
+ shortcut.onclick=()=>people.scrollIntoView({block:'start'});
+ const {snapshot,t}=notice.paymentDemo;
+ const amount=(t.entry_fee_cents/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+ const pay=document.createElement('button');
+ pay.type='button';pay.id='pay49';pay.innerHTML=icon(paths[3])+' Payer ma participation · '+amount;
+ const bar=document.createElement('div');bar.className='bar49';summary.after(bar);bar.append(pay,shortcut);
+ pay.onclick=()=>{
+   const d=document.createElement('dialog');d.className='dialog49';
+   d.innerHTML='<small>SWÉ · DÉMONSTRATION</small><h2>Ma participation</h2><p>Simulation sans débit. Aucune carte bancaire nécessaire.</p><label>Joueur inscrit<select></select></label><p role="status"></p><button type="button" class="confirm49">Simuler le paiement · '+amount+'</button><button type="button" class="close49">Fermer</button>';
+   const select=d.querySelector('select'),confirm=d.querySelector('.confirm49'),msg=d.querySelector('[role=status]');
+   select.add(new Option('Choisis ton nom',''));
+   const registrations=snapshot.tournament_players.filter(r=>r.present&&r.registration_status==='confirmed');
+   for(const r of registrations){
+     const p=snapshot.players.find(p=>p.id===r.player_id);
+     if(p)select.add(new Option(p.name,p.id));
+   }
+   const current=()=>registrations.find(r=>r.player_id===select.value);
+   select.value=get('publicPlayerSelect')?.value||'';
+   function update(){
+     const row=current();
+     confirm.disabled=!row||!!row.online_paid;
+     msg.textContent=row?.online_paid?'✓ Paiement déjà simulé pour ce joueur.':!row?'Inscris-toi sur la feuille avant de régler ta place.':'Montant pour une place · '+amount;
+   }
+   select.onchange=update;update();
+   confirm.onclick=async()=>{
+     const r=current();if(!r||r.online_paid)return;
+     r.online_paid=true;r.payment_preference='online';update();
+     msg.textContent='✓ Paiement simulé de '+amount+'. Aucun débit.';
+     await refresh();
+   };
+   d.querySelector('.close49').onclick=()=>d.close();
+   d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+ };
 }

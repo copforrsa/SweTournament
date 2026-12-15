@@ -6521,6 +6521,7 @@ async function loadPublicPage(token,bootState){
 
   function publicRegistrationPaidBadge(row,team){
     if(!row || row.registration_status==='cancelled')return '';
+    if(testing&&row.online_paid)return ' <span class="guest-badge paid49">✓ Paiement simulé</span>';
     if(row.online_paid)return ' <span class="guest-badge" style="background:#dcfce7;color:#166534">✓ Payé en ligne</span>';
     const onsiteByDefault=row.payment_preference==null && !row.manual_paid_at && row.present &&
       (row.registration_status||'confirmed')==='confirmed' && regTour.status!=='finished' &&
@@ -8512,7 +8513,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
   }
   if(regTour&&regTour.format!=='league'&&window.SWERegistrationPresentation){
     registrationPresentation=window.SWERegistrationPresentation.mount({token,paymentBadge:publicRegistrationPaidBadge,appUrl:APP_URL,setEntryMode:setPublicEntryMode,loadRating:async playerId=>{const {data,error}=await sb.rpc('get_public_registration_player_rating',{p_token:token,p_tournament_id:regTour.id,p_player_id:playerId});if(error)throw error;return data;},loadRules:async()=>{const {data,error}=await sb.rpc('get_public_tournament_king_rules',{p_token:token,p_tournament_id:regTour.id});if(error)throw error;return data;},standings:tournamentStandings,rateMatch:(...args)=>ratingForMatchPlayer(...args),data:()=>({tournament:regTour,tournaments,seasons,players,registrations,teams,teamPlayers,matches,goals,matchAssignments,ratingGroupName,coorganizers:registrationCoorganizers,isCoorganizer:registrationIsCoorganizer,isAdmin:registrationIsAdmin,personalInstruction:registrationPersonalInstruction,ratingWindows:registrationRatingWindows,pitches:S.sportsPitches,groupLevels:tournamentGroupLevels})});
-    if(testing&&typeof styleFriday48==="function")styleFriday48();
+    if(testing&&typeof styleFriday48==="function")styleFriday48(()=>bootState.refresh());
     if(location.hash==='#publicPlayerSelect')requestAnimationFrame(()=>$('#publicPlayerSelect')?.scrollIntoView({block:'center'}));
     refreshSeasonRankings();
     updateTournamentCountdowns();

@@ -134,3 +134,16 @@ body.friday48 #sweThemeToggle{position:static!important;transform:none!important
  .friday48 #publicView .sp-name-label{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
  .friday48 #publicView #publicWorkspaceName{max-width:76%}
 }
+.friday48 .bar49{display:flex;gap:8px;order:-2}
+.friday48 #publicView #pay49,.friday48 .dialog49 button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;background:#ffd32c!important;color:#09241b!important;min-height:50px;border-radius:13px;border:none;font:850 15px system-ui;cursor:pointer;width:100%;padding:10px}
+.friday48 #publicView .bar49 .jump48{background:var(--card)!important;color:var(--green)!important;border:1px solid var(--line);width:auto;padding:8px}
+.friday48 .dialog49{background:var(--card);color:var(--ink);width:min(410px,92vw);box-sizing:border-box;border:1px solid var(--line);border-radius:22px;padding:24px;margin:auto;font:550 15px/1.5 system-ui}
+.friday48 .dialog49::backdrop{background:#001713aa;backdrop-filter:blur(4px)}
+.friday48 .dialog49 small{font-weight:900;color:var(--green)}
+.friday48 .dialog49 h2{color:var(--ink);margin:7px 0}
+.friday48 .dialog49 select{width:100%;background:var(--pale);color:var(--ink);padding:12px;border-radius:12px;font-size:16px;margin-top:6px}
+.friday48 .dialog49 button:disabled{opacity:.55;cursor:default}
+.friday48 .dialog49 .close49{background:var(--pale)!important;color:var(--green)!important;margin-top:8px}
+.friday48 #publicView .rosterRow39 .paid49{background:#cff6de!important;color:#005138!important}
+@media(min-width:781px){.friday48 .bar49{order:0}}
+@media(max-width:780px){.friday48 .bar49{display:grid;grid-template-columns:1fr}.friday48 #publicView .bar49 .jump48{min-height:36px}}
