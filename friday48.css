@@ -1,0 +1,136 @@
+body.friday48{--ink:#092c26;--mut:#516b64;--card:#fff;--line:#dbe8e2;--pale:#eef7f2;--green:#006448;background:#f2f6f3!important;color:var(--ink);font-family:system-ui,sans-serif}
+html[data-swe-theme=dark] body.friday48{--ink:#f3fff7;--mut:#b2cbc1;--card:#102d27;--line:#2c4b42;--pale:#193d34;--green:#77ebbb;background:#081d19!important}
+.friday48 #sweVersionNotice{display:none!important}
+body.friday48>.app{padding:0 20px 36px;max-width:1220px}
+.friday48 .fridayNotice{display:flex;align-items:center;margin:auto;max-width:1180px;background:none;color:var(--ink);padding:16px 0;gap:14px;position:relative;z-index:6}
+.friday48 .brand48{font:1000 italic 28px/1 system-ui;letter-spacing:-1.6px;color:var(--green);text-decoration:none;margin-right:auto}
+.friday48 .brand48 small{color:var(--ink);font-size:15px;letter-spacing:-.6px}
+.friday48 .fridayNotice summary{cursor:pointer;background:#ffda4c;color:#152e26;padding:6px 12px;border-radius:20px;font-size:12px}
+.friday48 .fridayNotice details div{position:absolute;right:0;top:88%;max-width:290px;background:var(--card);border-radius:16px;padding:18px;box-shadow:0 12px 40px #001c2133}
+body.friday48 #sweThemeToggle{position:static!important;transform:none!important;background:var(--card)!important;color:var(--ink)!important;box-shadow:none!important;border:1px solid var(--line)!important;min-height:40px}
+.friday48 #publicView.swe-premium{background:none!important;border:0;box-shadow:none;border-radius:0;color:var(--ink);overflow:visible}
+.friday48 #publicView #registrationHero{background:linear-gradient(90deg,#021f1c 0%,#042720ed 28%,#032a2366 61%,#001f1812),url('./assets/simple/field-0.webp') right 40%/77% auto no-repeat,#03261e!important;border-radius:24px 24px 0 0;padding:32px 38px;display:flex;flex-direction:column;align-items:start;gap:12px}
+.friday48 #registrationHero :is(.sp-pitch,.sp-brand),.friday48 #registrationHero>p{display:none}
+.friday48 #registrationState .sp-state{background:#053d31d6!important;border:1px solid #78f3b35c;color:#b1ffd3!important;font-size:12px;padding:7px 13px;border-radius:25px}
+.friday48 #registrationFormat{margin:6px 0 0;color:#ffdb45;font:850 11px/1.3 system-ui;letter-spacing:1.6px}
+.friday48 #publicView #publicWorkspaceName{margin:0;color:white!important;font:950 clamp(34px,4.2vw,58px)/1.04 system-ui;letter-spacing:-.05em;max-width:78%}
+.friday48 #publicView #registrationMeta{margin:14px 0 0;display:flex;flex-wrap:wrap;gap:16px 30px;padding:0;border:none}
+.friday48 #registrationMeta span{display:grid;grid-template-columns:22px auto;align-items:center;gap:3px 8px;font:750 15px/1.25 system-ui;color:white}
+.friday48 #registrationMeta b{font:650 10px/1.2 system-ui;letter-spacing:1px;color:#cbe1d8}
+.friday48 #registrationMeta svg{grid-row:span 2;color:#ffda31}
+.friday48 #registrationProgress{background:var(--card)!important;border:1px solid var(--line);border-radius:0 0 22px 22px;padding:16px;box-shadow:0 6px 20px #05352c06}
+.friday48 #registrationProgress span{color:var(--mut);font-weight:700}
+.friday48 #registrationProgress .current{color:var(--green)}
+.friday48 #publicView .sp-body{padding:20px 0;grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr);gap:20px}
+.friday48 #publicView :is(.sp-card,.sp-flow-step,.sp-history){background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:0 6px 18px #06372905;border-radius:20px}
+.friday48 #publicView :is(h2,h3,.sp-name-label,.sp-subtext,.sp-count strong,.sp-flow-content,.sp-card summary){color:var(--ink)!important}
+.friday48 #publicView :is(.muted,.sp-flow-step header p,.sp-count small,.sp-split){color:var(--mut)!important}
+.friday48 #publicView :is(.sp-eyebrow,.sp-count>span):not(#registrationFormat){color:var(--green)!important;font-weight:850}
+.friday48 #registrationSummary .sp-split,.friday48 #registrationSummary .sp-subtext{display:none}
+.friday48 #publicView #registrationSummary{padding:18px 22px}
+.friday48 #registrationSummary .sp-count{margin:4px 0 10px}
+.friday48 #registrationSummary .sp-meter{height:9px;background:var(--pale);margin:0}
+.friday48 #registrationSummary .sp-meter i{background:linear-gradient(90deg,#00674b,#00b97c)}
+.friday48 #publicView #publicEntryChoiceCard{background:var(--card);padding:5px;border:1px solid var(--line);border-radius:16px}
+.friday48 #publicView #publicEntryChoiceCard button{font:800 13px/1.3 system-ui;justify-content:center;text-align:center;padding:12px 6px;color:var(--ink);background:transparent}
+.friday48 #publicView #publicEntryChoiceCard button[aria-pressed=true]{background:#006348!important;color:white!important}
+.friday48 #publicView #publicRegistrationCard>.row .muted,.friday48 #publicRegistration>.space,.friday48 #registrationIdentityStep header p{display:none}
+.friday48 #publicView #registrationIdentityStep{border:none!important;box-shadow:none;border-radius:0}
+.friday48 #registrationIdentityStep>header,.friday48 #registrationIdentityStep .sp-flow-content{background:none;padding:8px 0;border:none}
+.friday48 #publicView #publicPlayerSelect{border:1.5px solid #76ae99!important;color:var(--ink)!important;background-color:var(--pale)!important;border-radius:14px;min-height:52px;font:800 16px system-ui}
+.friday48 #publicView #publicJoin{background:#ffd229!important;color:#05251d!important;font-weight:900}
+.friday48 #publicView #registrationPeople{padding:24px;scroll-margin:12px}
+.friday48 #publicView h2{font:900 25px/1.2 system-ui;letter-spacing:-.8px}
+.friday48 #total48{font:850 15px system-ui;color:var(--green);border-radius:10px;padding:3px 9px;background:var(--pale);vertical-align:middle}
+.friday48 .tools48{display:flex;gap:8px;margin:15px 0 10px}
+.friday48 .tools48 label{display:flex;align-items:center;gap:7px;min-width:0;flex:1;padding:0 10px;border:1px solid var(--line);border-radius:12px;color:var(--mut);margin:0}
+.friday48 .tools48 label:focus-within{outline:2px solid #13a573}
+.friday48 #publicView .tools48 input{min-width:0;flex:1;border:none!important;box-shadow:none!important;background:none!important;color:var(--ink)!important;outline:none;padding:0;margin:0;font:550 16px system-ui;height:46px}
+.friday48 #publicView .tools48 button{background:var(--pale)!important;color:var(--green)!important;border:none;box-shadow:none;padding:0 12px;border-radius:12px;font:800 13px system-ui;width:auto}
+.friday48 #publicView .tools48 button[aria-pressed=true]{background:#ffda43!important;color:#072e22!important}
+.friday48 #publicView #legend42{border:0;background:none;color:var(--green);padding:4px 0;margin:0 0 10px}
+.friday48 #publicView .rosterRow39{background:none!important;border:0!important;border-top:1px solid var(--line)!important;box-shadow:none!important;border-radius:0;margin:0;padding:16px 0;gap:10px;align-items:start!important;color:var(--ink);font:800 17px/1.4 system-ui}
+.friday48 #publicView .rosterRow39>b{color:var(--mut);padding-top:12px}
+.friday48 #publicView .rosterRow39>span:last-child{color:var(--green)!important;padding-top:4px}
+.friday48 #publicView .story42 i{font:500 14px/1.48 system-ui;color:var(--ink)}
+.friday48 #publicView .rosterRow39 .muted{font:500 11px/1.4 system-ui}
+.friday48 #publicView .rosterRow39 .guest-badge{font:700 11px system-ui;background:#fff2b7!important;color:#6b4904!important}
+.friday48 #publicView .rosterRow39.out48,.friday48 .filtered48 #publicMoreRegistrations>summary{display:none!important}
+.friday48 .jump48{display:none}
+.friday48 .feedback48{color:var(--mut);font-size:13px}
+@media(max-width:780px){
+ body.friday48>.app{padding:env(safe-area-inset-top) 12px 26px}
+ .friday48 .fridayNotice{padding:10px 0;gap:7px}
+ .friday48 .brand48{font-size:23px}
+ .friday48 .brand48 small{font-size:12px}
+ .friday48 #publicView #registrationHero{padding:19px 16px;gap:8px;background-size:cover,cover,auto!important;background-position:center,center 40%,center!important}
+ .friday48 #publicView #registrationHero:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#03211df7,transparent 58%);pointer-events:none}
+ .friday48 #registrationHero>*{position:relative}
+ .friday48 #publicView #publicWorkspaceName{max-width:72%;font-size:32px}
+ .friday48 #registrationFormat{font-size:9px;letter-spacing:1px}
+ .friday48 #publicView #registrationMeta{display:grid;grid-template-columns:1.5fr 1fr;width:100%;gap:13px 6px}
+ .friday48 #registrationMeta span{font-size:13px;gap:3px 5px}
+ .friday48 #registrationMeta b{font-size:9px}
+ .friday48 #publicView .sp-body{gap:12px;padding:12px 0}
+ .friday48 #registrationProgress{padding:12px 4px}
+ .friday48 #registrationProgress span{font-size:10px}
+ .friday48 #publicView #registrationSummary{order:-3;padding:13px 17px}
+ .friday48 #registrationSummary .sp-eyebrow{display:none}
+ .friday48 #publicView .jump48{display:block;order:-2;background:#ffd32c!important;color:#09241b!important;min-height:44px;border-radius:12px;font:850 14px system-ui}
+ .friday48 #publicView #registrationPeople{padding:16px;order:4}
+ .friday48 #publicView .rosterRow39{grid-template-columns:42px minmax(0,1fr);gap:5px 12px}
+ .friday48 #publicView .rosterRow39>b{grid-column:1;grid-row:2;padding:0}
+ .friday48 #publicView .rosterRow39>:nth-child(2){grid-column:1;grid-row:1}
+ .friday48 #publicView .rosterRow39>span:nth-child(3){grid-column:2;grid-row:1/4;min-width:0}
+ .friday48 #publicView .rosterRow39>span:last-child{grid-column:1;grid-row:3;font-size:9px}
+ .friday48 #publicView .tools48 button{font-size:12px;padding:0 9px}
+}
+.friday48 #publicView #registrationWrappedPublic{order:15;background:linear-gradient(125deg,#063d30,#092c26)!important;margin:0!important;padding:23px!important}
+.friday48 #publicView #registrationWrappedPublic h2{color:#ffda35!important}
+.friday48 #publicView #registrationWrappedPublic p{color:white!important}
+.friday48 #publicView .jump48{justify-content:center;text-align:center!important}
+.friday48 #publicView #registrationHistoryArea{order:16}
+.friday48 #publicView #registrationFormArea{order:0}
+.friday48 #publicView #registrationPeople{order:2}
+.friday48 #publicView :is(#registrationParticipationRules,#registrationRules){order:8}
+.friday48 #publicView #registrationSummary .sp-split:not(:last-child){display:flex}
+.friday48 #registrationHero #registrationFormat{margin-top:0}
+.friday48 #publicView #registrationState{margin:0;padding:0}
+.friday48 #registrationState .sp-state{margin-bottom:4px}
+.friday48 #publicView #registrationFlow{margin-top:0}
+.friday48 #publicView #registrationSummary .sp-split{display:flex}
+.friday48 #publicView #registrationSummary .sp-split:last-child{display:none}
+.friday48 #publicView #registrationSummary .sp-split:has(b:only-of-type){color:var(--ink)}
+.friday48 #publicView #registrationPeople .rosterRow39 .chips42{margin:5px 0 7px}
+.friday48 #publicView .rosterRow39 .story42:not(:empty){margin-bottom:7px}
+.friday48 #publicView #registrationPeople .rosterRow39>.swe-player-avatar{width:44px;height:44px;border-radius:50%}
+.friday48 #publicView #registrationPeople .rosterRow39 .rosterTag39{font-size:11px!important}
+@media(max-width:780px){
+ .friday48 #publicView #publicRegisteredList .rosterRow39{position:relative;grid-template-rows:auto;grid-template-columns:46px minmax(0,1fr);gap:12px;padding:18px 0}
+ .friday48 #publicView #publicRegisteredList .rosterRow39>b{position:absolute;top:13px;left:-4px;grid-area:auto;z-index:2;background:var(--ink);color:var(--card);border-radius:20px;line-height:19px;font-size:10px;width:19px;height:19px;pointer-events:none}
+ .friday48 #publicView #publicRegisteredList .rosterRow39>span:nth-child(3){grid-row:1}
+ .friday48 #publicView #publicRegisteredList .rosterRow39>span:last-child{grid-area:auto;position:absolute;top:67px;left:-3px;font-size:10px}
+ .friday48 #publicView .tools48 input::placeholder{font-size:13px}
+ .friday48 #publicView #registrationProgress{gap:4px}
+ .friday48 #publicView .sp-flow-content .muted{line-height:1.55}
+}
+@media(max-width:370px){
+ .friday48 .brand48 small{display:none}
+ .friday48 #publicView #registrationMeta span{font-size:12px}
+ .friday48 #publicView #registrationMeta{grid-template-columns:1.8fr 1fr}
+ .friday48 #publicView #registrationPeople{padding:12px}
+ .friday48 #publicView .tools48 label svg{display:none}
+}
+.friday48 #publicView #publicSelectedStatus{background:var(--pale)!important;color:var(--ink)!important}
+.friday48 #publicView .tools48 input::placeholder{color:var(--mut);opacity:1}
+.friday48 #publicView #publicRegistrationCard .sectiontitle{margin:0}
+.friday48 #publicView #publicRegistrationCard #publicRegistration{margin-top:5px!important}
+@media(max-width:780px){
+ .friday48 #publicView #registrationProgress{padding:9px 5px}
+ .friday48 #publicView #registrationSummary .sp-count{margin:0 0 7px}
+ .friday48 #publicView #publicRegistrationCard{padding:15px}
+ .friday48 #publicView #registrationIdentityStep>header{padding:5px 0}
+ .friday48 #publicView #registrationIdentityStep .sp-flow-content{padding:4px 0}
+ .friday48 #publicView .sp-name-label{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+ .friday48 #publicView #publicWorkspaceName{max-width:76%}
+}

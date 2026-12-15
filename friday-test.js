@@ -236,7 +236,7 @@ async function fridayTest40(client,id){
    const n=[12,0,3,2,7][i]??p.n;
    p.story={n,last:n?new Date(+date-(i===3?70:7*(1+i%4))*86400000).toISOString().slice(0,10):null,pioneer:i===0,games:i===0?54:n*4,back:i===4,sporadic:i===2};
  });
- const t={id,name:'SWÉ test · Feuille du vendredi',status:'draft',format:'classic',registration_open:true,tournament_date:date.toISOString().slice(0,10),start_time:'09:00',venue:'Arena',max_players:35,team_size:5,entry_fee_cents:800,online_payment_enabled:false,admin_payment_link_enabled:false};
+ const t={id,name:'La feuille du vendredi',status:'draft',format:'classic',registration_open:true,tournament_date:date.toISOString().slice(0,10),start_time:'09:00',venue:'Arena',max_players:35,team_size:5,entry_fee_cents:800,online_payment_enabled:false,admin_payment_link_enabled:false};
  if(!personal&&new URLSearchParams(location.search).get('president')==='1'){
    Object.assign(people[0],{name:'Forssa · démo',demoPresident:true});
  }
@@ -250,6 +250,8 @@ async function fridayTest40(client,id){
  else if(showcase)Object.entries(players45).forEach(([portraitId,player],i)=>{
    Object.assign(people[i],{name:player.name+' · démo',portraitId,story:demoStory(player.name)});
  });
+ const photos48=new Set('andy baptiste cedric charly claudy emrick forssa joker johnathan-biker johnathan-rasta manu marc mendy mika riri steeve thomax'.split(' '));
+ if(showcase)for(const p of people){const slug=p.name.split(' ·')[0].split(' (')[0].toLowerCase().replace('é','e').replaceAll(' ','-');if(photos48.has(slug))p.avatar_url='./assets/group-avatars-v4409/'+slug+'.webp'}
  const players=[...people,...['Alex','Sam','Charlie','Max'].map(name=>({name:name+' · test',n:0}))].map((p,i)=>({...p,id:crypto.randomUUID(),active:true,is_group_member:true}));
  const entry=p=>({player_id:p.id,tournament_id:id,present:true,registration_status:'confirmed',registered_at:new Date().toISOString()});
  const snapshot={workspace:{id:crypto.randomUUID(),name:'SWÉ test',third_half_enabled:true},players,tournaments:[t],tournament_players:players.slice(0,people.length).map(entry),matches:[],teams:[],team_players:[],goals:[],seasons:[],features:{}};
@@ -282,4 +284,62 @@ async function fridayTest40(client,id){
   return fail();
  }
  return {rpc,auth:{getSession:async()=>({data:{session:null}})},functions:{invoke:async()=>fail()}};
+}
+
+function styleFriday48(){
+ const root=document.querySelector('#publicView');
+ const get=id=>document.getElementById(id);
+ if(!root||root.querySelector('.tools48'))return;
+ const people=get('registrationPeople'),form=get('registrationFormArea'),summary=get('registrationSummary');
+ if(!people||!form||!summary)return;
+ document.body.classList.add('friday48');
+ const notice=document.querySelector('.fridayNotice');if(!notice)return;
+ notice.innerHTML='<a href="#registrationHero" class="brand48">SWÉ <small>Tournament</small></a><details><summary>Démo</summary><div></div></details>';
+ notice.querySelector('details div').textContent='Feuille de test · Inscriptions et badges simulés. Aucun paiement ni envoi. Actualise pour réinitialiser la démo.';
+ if(get('sweThemeToggle'))notice.append(get('sweThemeToggle'));
+ const hero=get('registrationHero');
+ hero.querySelector(':scope > p').textContent='Le rendez-vous du dimanche en Martinique.';
+ const icon=path=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+ const paths=['<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/>','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>','<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h3"/>'];
+ const meta=get('registrationMeta');
+ function icons(){[...meta.children].forEach((el,i)=>{if(!el.querySelector('svg')&&paths[i])el.insertAdjacentHTML('afterbegin',icon(paths[i]))})}
+ icons();new MutationObserver(icons).observe(meta,{childList:true});
+ form.before(summary);
+ root.querySelector('.sp-aside').prepend(people);
+ const main=root.querySelector('.sp-main');
+ for(const id of ['registrationGeneral','registrationParticipationRules','registrationRules','registrationHistoryArea'])if(get(id))main.append(get(id));
+ const moveWrapped=()=>{const w=get('registrationWrappedPublic');if(w&&w.parentNode!==main)main.append(w)};
+ moveWrapped();new MutationObserver(moveWrapped).observe(get('publicRegistration'),{childList:true});
+ get('publicRegistrationCard').querySelector('.sectiontitle').textContent='Ton inscription';
+ people.querySelector('.sp-eyebrow').textContent='Le groupe';
+ const heading=people.querySelector('h2');
+ heading.innerHTML='Les inscrits <span id="total48"></span>';
+ const tools=document.createElement('div');tools.className='tools48';
+ tools.innerHTML='<label>'+icon('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>')+'<input type="search" placeholder="Chercher un joueur" aria-label="Rechercher un joueur"></label><button type="button" aria-pressed="false">★ Légendes</button>';
+ heading.after(tools);
+ const feedback=document.createElement('div');feedback.role='status';feedback.className='feedback48';tools.after(feedback);
+ const input=tools.querySelector('input'),filter=tools.querySelector('button'),list=get('publicRegisteredList');
+ const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+ let active=false,wasOpen=false;
+ function apply(){
+   const rows=[...list.querySelectorAll('.rosterRow39')],more=get('publicMoreRegistrations');
+   const q=norm(input.value),star=filter.getAttribute('aria-pressed')==='true',on=!!q||star;
+   if(on&&!active)wasOpen=!!more?.open;
+   if(more&&(on||active))more.open=on||wasOpen;
+   list.classList.toggle('filtered48',on);
+   active=on;
+   let count=0;
+   rows.forEach(row=>{
+     const span=row.querySelector(':scope > span');
+     const name=span?.firstChild?.textContent||'';
+     const keep=norm(name).includes(q)&&(!star||[...row.querySelectorAll('.gold42')].some(x=>x.textContent.includes('Légende')));
+     row.classList.toggle('out48',!keep);if(keep)count++;
+   });
+   get('total48').textContent=rows.length;
+   feedback.textContent=!on?'':count?count+' joueur'+(count>1?'s':'')+' sur '+rows.length:'Aucun joueur trouvé. Essaie un autre nom ou retire le filtre.';
+ }
+ input.oninput=apply;filter.onclick=()=>{filter.setAttribute('aria-pressed',String(filter.getAttribute('aria-pressed')!=='true'));apply()};
+ new MutationObserver(apply).observe(list,{childList:true});apply();
+ const shortcut=document.createElement('button');shortcut.type='button';shortcut.className='jump48';shortcut.textContent='Voir les inscrits ↓';
+ shortcut.onclick=()=>people.scrollIntoView({block:'start'});summary.after(shortcut);
 }
