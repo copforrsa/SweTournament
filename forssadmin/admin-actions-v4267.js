@@ -10,6 +10,7 @@ const esc=v=>String(v??'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let loading=false,lastData=null;
 const style=document.createElement('style');
 style.textContent=`
+#content .place67 .pause68,.place67[data-state=suspended] strong{background:#fff0c1;color:#724200}#content .place67 [data-venue68=delete]{background:#ffe5e5;color:#951919;margin-left:auto}
 .places67{background:linear-gradient(100deg,#022d28,#003728a8),url('/assets/simple/field-2.webp') center/cover;color:#fff;padding:clamp(18px,4vw,36px);border-radius:22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;margin:12px 0 20px}
 .places67 div{max-width:560px}.places67 small{font-weight:900;letter-spacing:1.6px;color:#ffdf49}.places67 h2{color:white;margin:10px 0;font-size:32px}.places67 p{line-height:1.55;color:white}.places67 .btn{background:#ffda35;color:#123629}
 #content .place67{display:grid;grid-template-columns:minmax(180px,30%) minmax(0,1fr);gap:10px 22px;padding:18px;align-items:center;overflow-wrap:anywhere;border-radius:20px;margin:16px 0}

@@ -93,9 +93,14 @@ async function renderPlaces(p_id=null,p_status=null){
   window.dispatchEvent(new CustomEvent('places67',{detail:rows}));
   root.innerHTML='<header class="places67"><div><small>SWÉ · GESTION DES TERRAINS</small><h2>Lieux de match</h2><p>La validation rend le terrain accessible à tous. Son auteur peut déjà l’utiliser pour ses matchs.</p><strong>'+count+' à traiter · '+rows.filter(v=>v.shared&&v.status==='active').length+' publié(s) · '+rows.length+' au total</strong></div><button class="btn" id="newPlace">＋ Ajouter un lieu</button></header>'+
    rows.map(x=>{
-    const published=x.status==='active',label=!x.shared?'Privé':published?'Publié':x.status==='hidden'?'Masqué':'En attente';
-    return '<article class="card venue-card place67" data-place="'+esc(x.id)+'" data-state="'+esc(x.status)+'"><div class="card-head"><b>'+esc(x.name)+'</b><strong>'+label+'</strong></div><p>'+esc(x.owner)+' · '+esc(dt(x.created_at))+'</p><p><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query='+Number(x.latitude)+','+Number(x.longitude)+'">'+esc(x.address)+' ↗</a></p>'+
-     (x.shared?'<div class="actions">'+(!published?'<button class="btn primary" data-approve="'+esc(x.id)+'">Valider et publier</button>':'')+(x.status!=='hidden'?'<button class="btn danger" data-hide="'+esc(x.id)+'">'+(published?'Masquer':'Refuser')+'</button>':'')+'</div>':'')+'</article>';
+    const published=x.status==='active',label=x.suspended?'Suspendu':!x.shared?'Privé':published?'Publié':x.status==='hidden'?'Refusé':'En attente';
+    return '<article class="card venue-card place67" data-place="'+esc(x.id)+'" data-state="'+esc(x.suspended?'suspended':x.status)+'"><div class="card-head"><b>'+esc(x.name)+'</b><strong>'+label+'</strong></div><p>'+esc(x.owner)+' · '+esc(dt(x.created_at))+'</p><p><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query='+Number(x.latitude)+','+Number(x.longitude)+'">'+esc(x.address)+' ↗</a></p>'+
+     '<div class="actions">'+
+     (x.suspended?'<button class="btn primary" data-venue68="restore">Réactiver</button>':
+      ((x.shared&&!published?'<button class="btn primary" data-venue68="active">Valider et publier</button>':'')+
+       (x.shared&&x.status==='pending_review'?'<button class="btn danger" data-venue68="hidden">Refuser</button>':'')+
+       (x.status!=='hidden'?'<button class="btn pause68" data-venue68="suspend">Suspendre</button>':'')))+
+     '<button class="btn danger" data-venue68="delete">Supprimer</button></div></article>';
    }).join('');
   root.querySelectorAll('.venue-card').forEach((el,i)=>{
    const row=rows[i],sheet=window.VenueSheet.card(row,sb);
@@ -110,9 +115,14 @@ async function renderPlaces(p_id=null,p_status=null){
    }
    if(sessionStorage.getItem('place67')===row.id){sessionStorage.removeItem('place67');el.classList.add('sa-focus-row');requestAnimationFrame(()=>el.scrollIntoView({block:'center'}))}
   });
-  root.querySelectorAll('[data-approve],[data-hide]').forEach(b=>b.onclick=()=>{
-   root.querySelectorAll('[data-approve],[data-hide]').forEach(el=>el.disabled=true);
-   renderPlaces(b.dataset.approve||b.dataset.hide,b.dataset.approve?'active':'hidden');
+  root.querySelectorAll('[data-venue68]').forEach(b=>b.onclick=()=>{
+   const row=rows.find(x=>x.id===b.closest('[data-place]').dataset.place),act=b.dataset.venue68;
+   const name='« '+row.name+' »';
+   if(act==='delete'&&prompt('Supprimer définitivement '+name+' ? '+(row.linked?'Le lieu sera retiré du catalogue. Les matchs existants garderont leur lieu.':'La fiche sera supprimée.')+' Tape SUPPRIMER pour confirmer.')!=='SUPPRIMER')return;
+   if(act==='suspend'&&!confirm('Suspendre '+name+' ? Personne ne pourra le sélectionner pour un nouveau match, y compris son auteur. Les matchs existants restent inchangés.'))return;
+   if(act==='restore'&&!confirm('Réactiver '+name+' ? '+(row.prior==='pending_review'?'Le lieu reviendra en attente de validation.':row.shared?'Le lieu sera de nouveau publié.':'Le lieu restera privé.')))return;
+   root.querySelectorAll('[data-venue68]').forEach(el=>el.disabled=true);
+   renderPlaces(row.id,act);
   });
   E('newPlace').onclick=()=>{
    let picker,sheet;
@@ -131,7 +141,7 @@ async function renderPlaces(p_id=null,p_status=null){
   };
  }catch(e){if(active==='places'){root.textContent=e.message||'Chargement impossible';const retry=document.createElement('button');retry.className='btn';retry.textContent='Actualiser';retry.onclick=()=>renderPlaces();root.append(retry)}}
 }
-function renderVenues(){const cards=cache.complexes.map(c=>{const pitches=cache.pitches.filter(p=>String(p.complex_id)===String(c.complex_id));return `<div class="card venue-card place67" data-place="'+esc(x.id)+'" data-state="'+esc(x.status)+'"><div class="card-head"><div><b>${esc(c.name)}</b><div class="muted">${esc(c.city||'')} • ${c.active===false?'Inactif':'Actif'}</div></div><div class="actions">${actionBtn('Modifier','complex-edit',c.complex_id,'primary')}${actionBtn('Terrain +','pitch-new',c.complex_id)}${actionBtn('Supprimer','complex-delete',c.complex_id,'danger')}</div></div><div class="muted">Dimanche ${eur(c.onsite_sunday_price_cents)} • Semaine ${eur(c.onsite_weekday_price_cents)}</div><div class="pitch-list">${pitches.map(p=>`<div class="pitch-row"><span>${p.active===false?'⚪':'🟢'} <b>${esc(p.name)}</b></span><span class="actions">${actionBtn('Modifier','pitch-edit',p.pitch_id)}${actionBtn('Supprimer','pitch-delete',p.pitch_id,'danger')}</span></div>`).join('')||'<div class="muted">Aucun terrain.</div>'}</div></div>`}).join('');E('content').innerHTML=head('Complexes & terrains','Créer, modifier, tarifer, désactiver et gérer les terrains.','<button class="btn primary" id="newComplex">＋ Nouveau complexe</button>')+`<div class="grid settings">${cards||'<div class="card empty">Aucun complexe.</div>'}</div>`;E('newComplex').onclick=()=>complexModal({});bindTableActions()}
+function renderVenues(){const cards=cache.complexes.map(c=>{const pitches=cache.pitches.filter(p=>String(p.complex_id)===String(c.complex_id));return `<div class="card venue-card place67" data-place="'+esc(x.id)+'" data-state="'+esc(x.suspended?'suspended':x.status)+'"><div class="card-head"><div><b>${esc(c.name)}</b><div class="muted">${esc(c.city||'')} • ${c.active===false?'Inactif':'Actif'}</div></div><div class="actions">${actionBtn('Modifier','complex-edit',c.complex_id,'primary')}${actionBtn('Terrain +','pitch-new',c.complex_id)}${actionBtn('Supprimer','complex-delete',c.complex_id,'danger')}</div></div><div class="muted">Dimanche ${eur(c.onsite_sunday_price_cents)} • Semaine ${eur(c.onsite_weekday_price_cents)}</div><div class="pitch-list">${pitches.map(p=>`<div class="pitch-row"><span>${p.active===false?'⚪':'🟢'} <b>${esc(p.name)}</b></span><span class="actions">${actionBtn('Modifier','pitch-edit',p.pitch_id)}${actionBtn('Supprimer','pitch-delete',p.pitch_id,'danger')}</span></div>`).join('')||'<div class="muted">Aucun terrain.</div>'}</div></div>`}).join('');E('content').innerHTML=head('Complexes & terrains','Créer, modifier, tarifer, désactiver et gérer les terrains.','<button class="btn primary" id="newComplex">＋ Nouveau complexe</button>')+`<div class="grid settings">${cards||'<div class="card empty">Aucun complexe.</div>'}</div>`;E('newComplex').onclick=()=>complexModal({});bindTableActions()}
 function complexById(id){return cache.complexes.find(c=>String(c.complex_id)===String(id))}
 function pitchById(id){return cache.pitches.find(p=>String(p.pitch_id)===String(id))}
 let tournamentTestRequest=null,tournamentTestCreating=false;
