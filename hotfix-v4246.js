@@ -127,7 +127,7 @@ function installCreateHandler(){
     if(r.error)return toast(r.error.message);
     S.activeLeague=leagueId;S.activeTour=r.data;
     if(typeof loadAll==='function')await loadAll();if(typeof setView==='function')setView('league');toast('Swé de Ligue créé ✅');
-    E('leagueAdminRegistrationCard')?.scrollIntoView({block:'start'});await loadVenueEntitlement(true);refresh67();
+    leaguePage69(hasAdminOps()?'players':'days');await loadVenueEntitlement(true);refresh67();
   };
 }
 function mapsQuery(t){

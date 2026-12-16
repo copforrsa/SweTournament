@@ -80,3 +80,11 @@ html[data-swe-theme=dark] .formats64 span{color:white}
 #sweVenuePlanNote46{font-size:14px;line-height:1.55}
 #sweCustomVenue46 .grid>*{min-width:0}
 #sweSavedVenue46{width:100%;text-overflow:ellipsis}
+#view-league>.off69,#view-league:not([data-screen])>:not(#league64,#leagueList69,#leagueNav69){display:none!important}
+#leagueNav69{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 16px}
+#view-league #leagueNav69 button{display:block;min-height:44px;background:white;color:#004839;border:1px solid #cce4d9;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:800}
+#view-league #leagueNav69 button[aria-current]{background:#005e47;color:white}
+#view-league #leagueNav69 button[data-screen=create]:not([aria-current]){background:#ffdb45;color:#10392e}
+#view-league #leagueSessionCard{max-width:860px;margin:12px auto;width:100%;box-sizing:border-box}
+#leagueSessionCard>.sectiontitle{background:linear-gradient(95deg,#003d33,#00604e);color:white!important;-webkit-text-fill-color:white;padding:20px;border-radius:16px}
+@media(max-width:680px){#leagueNav69{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#view-league #leagueNav69 button{padding:9px 5px;font-size:13px}}
