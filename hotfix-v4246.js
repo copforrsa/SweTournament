@@ -56,9 +56,7 @@ function customFieldsHtml(){
     '<div class="grid g2"><label><span class="muted">Lieu enregistré</span><select id="sweSavedVenue46"><option value="">Nouveau lieu</option>'+opts+'</select></label>'+
     '<label><span class="muted">Nom du lieu *</span><input id="sweVenueName46" placeholder="Ex. Terrain privé de Bellevue"></label></div>'+
     '<label style="display:block;margin-top:8px"><span class="muted">Adresse complète *</span><input id="sweVenueAddress46" placeholder="Adresse, commune, Martinique"></label>'+
-    '<div class="row" style="margin-top:9px;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:7px"><input id="sweSaveVenue46" type="checkbox" style="width:auto"> Enregistrer ce lieu pour mes prochains Swés</label>'+
-    '<label style="display:flex;align-items:center;gap:7px"><input id="sweShareLocation46" type="checkbox" checked style="width:auto"> Partager la localisation aux joueurs</label></div>'+
-    '<div class="muted" style="margin-top:7px">Si la localisation est partagée, les joueurs auront les boutons Google Maps et Waze sur la page d’inscription.</div></div>';
+    '<div class="muted" style="margin-top:8px">Les joueurs retrouveront l’itinéraire sur leur feuille d’inscription.</div></div>';
 }
 function ensureLeagueVenueUI(){
   const complex=E('leagueSessionComplex'); if(!complex||E('sweVenueMode46'))return;
@@ -85,15 +83,15 @@ function syncVenueMode(){
 }
 function syncSavedVenue(){
   const id=E('sweSavedVenue46')?.value||'';const v=savedVenues.find(x=>String(x.id)===String(id));
-  const n=E('sweVenueName46'),a=E('sweVenueAddress46'),save=E('sweSaveVenue46');
-  if(v){if(n)n.value=v.name||'';if(a)a.value=v.address||'';if(n)n.disabled=true;if(a)a.disabled=true;if(save){save.checked=false;save.disabled=true;}}
-  else {if(n)n.disabled=false;if(a)a.disabled=false;if(save)save.disabled=false;}
+  const n=E('sweVenueName46'),a=E('sweVenueAddress46');
+  if(v){if(n)n.value=v.name||'';if(a)a.value=v.address||'';if(n)n.disabled=true;if(a)a.disabled=true;}
+  else {if(n)n.disabled=false;if(a)a.disabled=false;}
 }
 function getSelectedVenuePayload(){
   const custom=E('sweVenueMode46')?.value==='custom';
   if(!custom)return {custom:false,complexId:E('leagueSessionComplex')?.value||'',pitchId:E('leagueSessionPitch')?.value||''};
   const savedId=E('sweSavedVenue46')?.value||null;
-  return {custom:true,savedId,name:E('sweVenueName46')?.value.trim()||'',address:E('sweVenueAddress46')?.value.trim()||'',save:!!E('sweSaveVenue46')?.checked,share:!!E('sweShareLocation46')?.checked};
+  return {custom:true,savedId,name:E('sweVenueName46')?.value.trim()||'',address:E('sweVenueAddress46')?.value.trim()||'',save:false,share:true};
 }
 function installCreateHandler(){
   const btn=E('createLeagueSession');if(!btn||btn.dataset.v4246)return;btn.dataset.v4246='1';
@@ -114,18 +112,19 @@ function installCreateHandler(){
       if(!venue.complexId)return toast('Choisis le complexe du Swé.');
       if(!venue.pitchId)return toast('Choisis le terrain du Swé.');
     }
+    let plan;try{plan=icePlan70()}catch(err){return toast(err.message)}
     btn.disabled=true;const old=btn.textContent;btn.textContent='Création…';
-    const q={
+    const q={p_plan:plan,
       p_league_id:league.id,p_date:date,p_name:E('leagueSessionName')?.value.trim()||null,p_max_players:2*Number(E("size66").value),
       p_complex_id:venue.custom?null:venue.complexId,p_pitch_id:venue.custom?null:venue.pitchId,
       p_community:venue.savedId?.startsWith('mine-')?venue.savedId.slice(5):null,p_custom_venue_id:venue.custom&&!venue.savedId?.startsWith('mine-')?venue.savedId:null,p_custom_venue_name:venue.custom&&!venue.savedId?venue.name:null,p_custom_venue_address:venue.custom&&!venue.savedId?venue.address:null,
       p_custom_venue_latitude:null,p_custom_venue_longitude:null,p_save_custom_venue:venue.custom&&!venue.savedId&&venue.save,p_share_location:venue.custom?venue.share:true,
       p_start_time:start,p_entry_fee_cents:moneyCents(fee),p_reservation_reference:E('leagueSessionReservationRef')?.value.trim()||null,
-      p_cooler_suggested_cents:S.workspaceFeatures?.third_half_enabled?moneyCents(E('leagueSessionCoolerSuggested')?.value):0,p_registration_deadline:deadline
+      p_cooler_suggested_cents:0,p_registration_deadline:deadline
     };
-    const r=await sb.rpc('league_place67',q);btn.disabled=false;btn.textContent=old;
+    const r=await sb.rpc('league_day70',q);btn.disabled=false;btn.textContent=old;
     if(r.error)return toast(r.error.message);
-    S.activeLeague=leagueId;S.activeTour=r.data;
+    resetIce70();S.activeLeague=leagueId;S.activeTour=r.data;
     if(typeof loadAll==='function')await loadAll();if(typeof setView==='function')setView('league');toast('Swé de Ligue créé ✅');
     leaguePage69(hasAdminOps()?'players':'days');await loadVenueEntitlement(true);refresh67();
   };

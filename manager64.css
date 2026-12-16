@@ -88,3 +88,17 @@ html[data-swe-theme=dark] .formats64 span{color:white}
 #view-league #leagueSessionCard{max-width:860px;margin:12px auto;width:100%;box-sizing:border-box}
 #leagueSessionCard>.sectiontitle{background:linear-gradient(95deg,#003d33,#00604e);color:white!important;-webkit-text-fill-color:white;padding:20px;border-radius:16px}
 @media(max-width:680px){#leagueNav69{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#view-league #leagueNav69 button{padding:9px 5px;font-size:13px}}
+.ice70{background:linear-gradient(115deg,#e1f8f1,#f3fbff);color:#063c32;border:1px solid #a9ddcd;padding:18px;border-radius:20px;margin:16px 0;overflow-wrap:anywhere}
+.ice70[hidden],#form70[hidden]{display:none!important}
+.ice70>label{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:900;cursor:pointer}
+#active70{width:22px;height:22px;accent-color:#006045;flex:none;margin:0}
+.ice70 button,.ice70 a,.ice70>b{display:inline-block;background:#fff;color:#005947;border:1px solid #bbdfd5;padding:11px 14px;border-radius:12px;margin:4px 4px 4px 0;min-height:44px;font-weight:800}
+.ice70 small,.ice70>b{display:block}
+.ice70 a{background:#ffdb46;color:#063a32}
+#choices70 section{padding:10px;border-radius:14px;background:#d7efff;margin:8px 0}
+#choices70 section:nth-child(2){background:#ffebb9}
+#choices70 section:last-child{background:#dddffb}
+#choices70 b{display:block;padding:4px}
+#items70>div{display:grid;grid-template-columns:minmax(0,1fr) 70px 44px;gap:5px;align-items:center}
+#items70 input{min-width:0;width:100%;box-sizing:border-box;font-size:16px}
+.ice70 summary{font-weight:800;padding:12px 0;cursor:pointer}
