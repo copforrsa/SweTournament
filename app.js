@@ -5208,7 +5208,11 @@ async function renderLeague(){
   $('#stand66').innerHTML=results.error?'Classement momentanément indisponible.':table66(results.data);
   const leagueTours=S.tournaments.filter(t=>t.format==='league'&&t.league_id===league.id).sort((a,b)=>String(b.tournament_date).localeCompare(String(a.tournament_date)));
   const box=$('#leagueDays');box.innerHTML='';
-  if(!leagueTours.length)box.innerHTML='<p class="muted">Aucun Swé créé dans cette Ligue.</p>';
+  if(!leagueTours.length){
+    const create=canCreate&&league.status!=='finished';
+    box.innerHTML='<section class="kick71"><small>'+esc(league.name)+'</small><h2>'+(create?'Lance ton premier <em>SWÉ de ligue</em>':league.status==='finished'?'Ligue terminée':'Le premier match se prépare')+'</h2><p>'+(create?'Choisis un terrain et une date, puis invite ton groupe. Chaque victoire comptera au classement individuel.':league.status==='finished'?'Aucun match enregistré dans cette ligue.':'Les rencontres apparaîtront ici dès leur création.')+'</p>'+(create?'<button type="button">Créer mon premier SWÉ de ligue →</button>':'')+'</section>';
+    if(create)box.querySelector('button').onclick=()=>{S.activeLeague=league.id;$('#leagueSessionLeague').value=league.id;leaguePage69('create')};
+  }
   leagueTours.forEach(t=>{
     const d=document.createElement('div');d.className='player';
     const pitchLabels=(t.reserved_pitch_ids||[]).map(id=>pitchName(id)).filter(Boolean);
