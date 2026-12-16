@@ -15,17 +15,40 @@ function deadlineIso(v){
   if(!v)return null;
   const d=new Date(v+':00-04:00');return Number.isFinite(d.getTime())?d.toISOString():null;
 }
-async function loadVenueEntitlement(){
-  if(typeof S==='undefined'||!S.workspace?.id)return;
-  const wid=String(S.workspace.id);
-  if(venueLoadedFor===wid)return;
-  venueLoadedFor=wid;
-  const a=await sb.rpc('workspace_can_use_custom_venues',{p_workspace_id:S.workspace.id});
-  canCustomVenue=!a.error&&a.data===true;
-  if(canCustomVenue){
-    const r=await sb.rpc('get_workspace_saved_venues',{p_workspace_id:S.workspace.id});
-    savedVenues=r.error?[]:(r.data||[]);
-  }else savedVenues=[];
+let job67,scope67,failed67;
+async function loadVenueEntitlement(force=false){
+ if(typeof S==='undefined'||!S.workspace?.id||S.publicMode)return;
+ const wid=S.workspace.id,key=wid+'/'+S.session?.user?.id;
+ if(scope67!==key){
+  scope67=key;venueLoadedFor=null;savedVenues=[];canCustomVenue=false;
+  E('sweVenueChoice46')?.remove();E('sweCustomVenue46')?.remove();
+  E('leagueSessionComplex')?.closest('.grid')?.classList.remove('hidden');
+ }
+ if(!force&&venueLoadedFor===key)return job67;
+ venueLoadedFor=key;
+ const task=Promise.all([sb.rpc('workspace_can_use_custom_venues',{p_workspace_id:wid}),sb.rpc('get_workspace_saved_venues',{p_workspace_id:wid}),sb.rpc('get_community_swe_venues')]);
+ job67=task;
+ try{
+  const [rights,legacy,group]=await task;
+  if(task!==job67||S.workspace?.id!==wid)return;
+  failed67=rights.error||legacy.error||group.error;
+  canCustomVenue=rights.data===true;
+  savedVenues=canCustomVenue?[...(group.data?.venues||[]).filter(v=>v.mine).map(v=>({...v,id:'mine-'+v.id})),...(legacy.data||[])]:[];
+ }catch{if(job67===task)failed67=true}
+}
+function refresh67(){
+ const mode=E('sweVenueMode46'),sel=E('sweSavedVenue46');if(!mode||!sel)return;
+ if(canCustomVenue&&mode.options.length===1)mode.add(new Option('Mes lieux et terrains personnalisés','custom'));
+ if(!canCustomVenue&&mode.options.length>1){mode.value='complex';mode.remove(1)}
+ const selected=sel.value;
+ sel.replaceChildren(new Option('Nouveau lieu',''));
+ for(const v of savedVenues)sel.add(new Option(v.name+(v.status==='pending_review'?' · Publication en attente':'')+' · '+v.address,v.id));
+ if(selected&&savedVenues.some(v=>v.id===selected)){sel.value=selected;syncSavedVenue()}
+ else if(selected){syncSavedVenue();E('sweVenueName46').value='';E('sweVenueAddress46').value=''}
+ E('mine67').hidden=!canCustomVenue;
+ const note=E('sweVenuePlanNote46');
+ note.textContent=failed67?'Chargement incomplet. Actualise les lieux.':canCustomVenue?'Tes terrains sont utilisables dès leur création. La validation concerne leur publication.':'Les lieux personnalisés nécessitent un abonnement éligible.';
+ syncVenueMode();
 }
 function customFieldsHtml(){
   const opts=savedVenues.map(v=>'<option value="'+v.id+'">'+escapeHtml(v.name)+' • '+escapeHtml(v.address)+'</option>').join('');
@@ -41,10 +64,17 @@ function ensureLeagueVenueUI(){
   const complex=E('leagueSessionComplex'); if(!complex||E('sweVenueMode46'))return;
   const grid=complex.closest('.grid'); if(!grid)return;
   const wrap=document.createElement('div');wrap.id='sweVenueChoice46';wrap.style.marginBottom='10px';
-  wrap.innerHTML='<label class="player" style="display:block;background:#eef8f2;border-color:#b7dfc4"><span class="muted">Type de lieu</span><select id="sweVenueMode46"><option value="complex">🏟️ Complexe SWÉ référencé</option>'+(canCustomVenue?'<option value="custom">📍 Autre lieu / terrain privé ou public</option>':'')+'</select><div id="sweVenuePlanNote46" class="muted" style="margin-top:6px">'+(canCustomVenue?'Tu peux utiliser un complexe SWÉ ou un lieu personnalisé et le mémoriser.':'Offre gratuite : les Swés se créent uniquement dans les complexes référencés par SWÉ. Les lieux personnalisés sont disponibles avec une offre payante.')+'</div></label>';
+  wrap.innerHTML='<div class="venue67"><label>Type de lieu<select id="sweVenueMode46"><option value="complex">Complexe SWÉ référencé</option></select></label><div id="sweVenuePlanNote46" role="status"></div><div class="row"><button id="mine67" type="button">Mes lieux</button><button type="button" id="reload67">Actualiser les lieux</button></div></div>';
   grid.parentElement.insertBefore(wrap,grid);
   const custom=document.createElement('div');custom.innerHTML=customFieldsHtml();grid.insertAdjacentElement('afterend',custom.firstElementChild);E('sweCustomVenue46').classList.add('hidden');
   E('sweVenueMode46').onchange=syncVenueMode;
+  E('mine67').onclick=()=>{
+   E('sweVenueMode46').value='custom';syncVenueMode();
+   if(savedVenues.length===1){E('sweSavedVenue46').value=savedVenues[0].id;syncSavedVenue()}
+   E('sweSavedVenue46').focus();
+  };
+  E('reload67').onclick=async()=>{await loadVenueEntitlement(true);refresh67()};
+  refresh67();
   E('sweSavedVenue46')?.addEventListener('change',syncSavedVenue);
 }
 function syncVenueMode(){
@@ -86,17 +116,18 @@ function installCreateHandler(){
     }
     btn.disabled=true;const old=btn.textContent;btn.textContent='Création…';
     const q={
-      p_league_id:league.id,p_date:date,p_name:E('leagueSessionName')?.value.trim()||null,p_max_players:100,
+      p_league_id:league.id,p_date:date,p_name:E('leagueSessionName')?.value.trim()||null,p_max_players:2*Number(E("size66").value),
       p_complex_id:venue.custom?null:venue.complexId,p_pitch_id:venue.custom?null:venue.pitchId,
-      p_custom_venue_id:venue.custom?venue.savedId:null,p_custom_venue_name:venue.custom&&!venue.savedId?venue.name:null,p_custom_venue_address:venue.custom&&!venue.savedId?venue.address:null,
+      p_community:venue.savedId?.startsWith('mine-')?venue.savedId.slice(5):null,p_custom_venue_id:venue.custom&&!venue.savedId?.startsWith('mine-')?venue.savedId:null,p_custom_venue_name:venue.custom&&!venue.savedId?venue.name:null,p_custom_venue_address:venue.custom&&!venue.savedId?venue.address:null,
       p_custom_venue_latitude:null,p_custom_venue_longitude:null,p_save_custom_venue:venue.custom&&!venue.savedId&&venue.save,p_share_location:venue.custom?venue.share:true,
       p_start_time:start,p_entry_fee_cents:moneyCents(fee),p_reservation_reference:E('leagueSessionReservationRef')?.value.trim()||null,
       p_cooler_suggested_cents:S.workspaceFeatures?.third_half_enabled?moneyCents(E('leagueSessionCoolerSuggested')?.value):0,p_registration_deadline:deadline
     };
-    const r=await sb.rpc('create_league_session_v3',q);btn.disabled=false;btn.textContent=old;
+    const r=await sb.rpc('league_place67',q);btn.disabled=false;btn.textContent=old;
     if(r.error)return toast(r.error.message);
+    S.activeLeague=leagueId;S.activeTour=r.data;
     if(typeof loadAll==='function')await loadAll();if(typeof setView==='function')setView('league');toast('Swé de Ligue créé ✅');
-    venueLoadedFor=null;await loadVenueEntitlement();
+    E('leagueAdminRegistrationCard')?.scrollIntoView({block:'start'});await loadVenueEntitlement(true);refresh67();
   };
 }
 function mapsQuery(t){
@@ -211,7 +242,8 @@ async function ensurePreviewTokenRpc47(){
   // RPC optional: workspace public token is usually already returned to the super admin.
 }
 
-async function apply46(){setVersion46();menuIcons47();if(typeof S!=='undefined'&&S.workspace?.id){await loadVenueEntitlement();ensureLeagueVenueUI();installCreateHandler();syncVenueMode();}decoratePublicNavigation();ensurePreviewStudio47();}
+document.addEventListener('swe:page-view',()=>{if(!E('view-league')?.classList.contains('active'))venueLoadedFor=null;else loadVenueEntitlement(true).then(()=>{ensureLeagueVenueUI();refresh67();installCreateHandler()})});
+async function apply46(){setVersion46();menuIcons47();if(typeof S!=='undefined'&&S.workspace?.id&&!S.publicMode&&E('view-league')?.classList.contains('active')){await loadVenueEntitlement();ensureLeagueVenueUI();installCreateHandler();syncVenueMode();}decoratePublicNavigation();ensurePreviewStudio47();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>apply46(),250),{once:true});else setTimeout(()=>apply46(),250);
 document.addEventListener('swe:rendered',()=>setTimeout(()=>apply46(),100));
 document.addEventListener('click',e=>{if(e.target.closest?.('[data-view="league"],.tab,.sa-admin-tabs'))setTimeout(()=>apply46(),150)},true);

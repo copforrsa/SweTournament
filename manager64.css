@@ -72,3 +72,11 @@ html[data-swe-theme=dark] .formats64 span{color:white}
 .line66 b{text-align:center}.line66 b:nth-child(3){background:#006148;color:white;padding:6px 0;border-radius:7px}
 .line66:nth-child(2){background:#fff6ce;color:#543909;border-radius:10px}
 @media(max-width:600px){#leagueList .start66,#leagueManualAddPlayer{flex-basis:100%}#leagueSessionCard input,#leagueSessionCard select{min-width:0;max-width:100%;box-sizing:border-box}}
+.venue67{padding:18px;border-radius:17px;background:linear-gradient(112deg,#03342f,#00604e);color:white;display:grid;gap:12px}
+#view-league .venue67 label{color:white;display:grid;gap:8px;font-weight:850}
+#view-league .venue67 button{background:#e8fff3;color:#064435;border-radius:12px}
+#view-league .venue67 #mine67{background:#ffda35;color:#12382d}
+#view-league .venue67 #mine67[hidden]{display:none!important}
+#sweVenuePlanNote46{font-size:14px;line-height:1.55}
+#sweCustomVenue46 .grid>*{min-width:0}
+#sweSavedVenue46{width:100%;text-overflow:ellipsis}

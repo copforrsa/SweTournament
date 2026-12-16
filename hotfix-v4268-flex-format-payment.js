@@ -6,14 +6,14 @@ const clamp=n=>Math.max(2,Math.min(11,Number(n)||5));
 function fieldHtml(id){return `<div class="player" style="margin:8px 0;background:#f8fbf9"><b>👥 Joueurs par équipe</b><div class="muted" style="margin:4px 0 7px">Choisis le format du Swé : 3v3 à 11v11. Le tirage et la capacité des équipes utiliseront ce nombre.</div><select id="${id}" style="width:100%">${[3,4,5,6,7,8,9,10,11].map(n=>`<option value="${n}" ${n===5?'selected':''}>${n} joueurs par équipe (${n}v${n})</option>`).join('')}</select></div>`}
 function injectFields(){
   if(!E('tourTeamSize')){const a=E('tourMaxPlayers');if(a){const w=document.createElement('div');w.innerHTML=fieldHtml('tourTeamSize');const el=w.firstElementChild;(a.closest('label')||a).insertAdjacentElement('afterend',el)}}
-  if(!E('leagueSessionTeamSize')){const form=E('leagueSessionForm');const a=E('leagueSessionName');if(form){const w=document.createElement('div');w.innerHTML=fieldHtml('leagueSessionTeamSize');const el=w.firstElementChild;(a?.closest('label')||a||form.firstElementChild)?.insertAdjacentElement('afterend',el)}}
+  if(!E('size66')&&!E('leagueSessionTeamSize')){const form=E('leagueSessionForm');const a=E('leagueSessionName');if(form){const w=document.createElement('div');w.innerHTML=fieldHtml('leagueSessionTeamSize');const el=w.firstElementChild;(a?.closest('label')||a||form.firstElementChild)?.insertAdjacentElement('afterend',el)}}
 }
 async function persistNewTeamSize(before,size){
   let tries=0;const t=setInterval(async()=>{tries++;try{const after=typeof S!=='undefined'?S.activeTour:null;if(after&&String(after)!==String(before)){clearInterval(t);const r=await sb.from('tournaments').update({team_size:clamp(size)}).eq('id',after);if(!r.error){const row=(S.tournaments||[]).find(x=>String(x.id)===String(after));if(row)row.team_size=clamp(size);if(typeof toast==='function')toast(`Format ${clamp(size)}v${clamp(size)} enregistré ✅`)}return}}catch(_){}if(tries>40)clearInterval(t)},250)
 }
 function bindCreation(){
   const t=E('createTournament');if(t&&!t.dataset.flex4268){t.dataset.flex4268='1';t.addEventListener('click',()=>persistNewTeamSize(typeof S!=='undefined'?S.activeTour:null,E('tourTeamSize')?.value||5),true)}
-  const l=E('createLeagueSession');if(l&&!l.dataset.flex4268){l.dataset.flex4268='1';l.addEventListener('click',()=>persistNewTeamSize(typeof S!=='undefined'?S.activeTour:null,E('leagueSessionTeamSize')?.value||5),true)}
+  const l=E('createLeagueSession');if(!E("size66")&&l&&!l.dataset.flex4268){l.dataset.flex4268='1';l.addEventListener('click',()=>persistNewTeamSize(typeof S!=='undefined'?S.activeTour:null,E('leagueSessionTeamSize')?.value||5),true)}
 }
 function publicContext(){try{const q=new URLSearchParams(location.search);return q.has('public')||q.has('s')||q.has('pay')||q.has('paydesk')}catch(_){return false}}
 async function resolvePublicContext(){
