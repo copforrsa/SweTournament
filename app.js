@@ -8404,28 +8404,46 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       lastSweHtml='<div class="card"><h2 class="sectiontitle">🔥 Dernier Swé de la Ligue</h2><div class="muted">'+esc(latestSession.name||latestSession.tournament_date)+' • '+esc(latestSession.tournament_date)+'</div><div class="player" style="margin-top:10px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+esc(home?.name||'Équipe A')+'</b><span class="score">'+Number(latestMatch.home_score||0)+' - '+Number(latestMatch.away_score||0)+'</span><b>'+esc(away?.name||'Équipe B')+'</b></div></div><div style="display:flex;gap:12px;overflow-x:auto;margin-top:12px">'+teamCard(home)+teamCard(away)+'</div></div>';
     }
 
-    $('#publicView').innerHTML=
-      '<header class="top"><h1>🏁 '+esc(linkedLeague.name)+'</h1><div class="public-sub">SWÉ TOURNAMENT 5/5 • Inscription au Swé de Ligue</div></header>'+
-      '<div class="card"><h2 class="sectiontitle">✅ Inscription à ce Swé</h2>'+
-        '<div class="player" style="background:#f8fbf9"><b>'+esc(regTour.name||('Swé du '+regTour.tournament_date))+'</b><div class="muted">'+esc(regTour.tournament_date)+' • 1 match d’environ 60 min</div></div>'+
-        '<div class="grid g3" style="margin-top:10px"><div class="player"><span class="muted">📍 Terrain réservé</span><br><b>'+esc(regTour.venue||'À préciser')+'</b></div><div class="player"><span class="muted">🕘 Heure</span><br><b>'+esc(regTour.start_time?String(regTour.start_time).slice(0,5):'À préciser')+'</b></div><div class="player"><span class="muted">💶 Prix</span><br><b>'+(Number(regTour.entry_fee_cents||0)/100).toLocaleString('fr-FR',{minimumFractionDigits:Number(regTour.entry_fee_cents||0)%100?2:0,maximumFractionDigits:2})+' € / participant</b></div></div>'+
-        (regTour.reservation_reference?'<div class="muted" style="margin-top:8px">Réservation : <b>'+esc(regTour.reservation_reference)+'</b></div>':'')+
-        '<div class="muted" style="margin:10px 0">Ce lien concerne uniquement ce Swé. Les informations affichées en dessous concernent uniquement la Ligue <b>'+esc(linkedLeague.name)+'</b>.</div>'+
-        '<div class="player"><b>'+confirmed+'/'+(regTour.max_players||100)+' confirmés</b>'+(waiting?' • '+waiting+' remplaçant'+(waiting>1?'s':''):'')+'</div>'+
-        '<div class="readonly-note" style="margin:10px 0"><b>Tu es membre du groupe ?</b> Cela te permet de t’inscrire ici, mais tu n’es participant à ce Swé que si tu cliques sur « Je participe à ce Swé ».</div>'+
-        '<div class="space"></div><select id="leagueSessionPublicPlayer"><option value="">Choisis ton nom parmi les membres du groupe</option>'+leagueMembers.map(pl=>'<option value="'+pl.id+'">'+esc(pl.name)+'</option>').join('')+'</select>'+
-        '<div class="space"></div><div class="row"><button id="leagueSessionPublicJoin" class="primary">✅ Je participe à CE Swé</button><button id="leagueSessionPublicLeave">❌ Je ne participe pas à CE Swé</button></div>'+
-        '<div id="publicIce70" class="ice70" hidden></div><div id="leagueSessionPublicStatus" class="muted" style="margin-top:8px"></div>'+
-        '<h3 style="margin-top:18px">👥 Participants inscrits à CE Swé</h3><div class="muted" style="margin-bottom:8px">Cette liste est indépendante de la liste des membres de la Ligue.</div><div id="leagueSessionPublicRegistered"></div>'+
-      '</div>'+
-      '<div class="card"><h2 class="sectiontitle">🏁 '+esc(linkedLeague.name)+'</h2><div class="player"><b>Saison :</b> '+esc(linkedLeague.starts_on)+(linkedLeague.ends_on?' → '+esc(linkedLeague.ends_on):'')+'</div><div class="muted" style="margin-top:8px">Informations de la Ligue sélectionnée uniquement.</div></div>'+
-      '<div class="grid g3">'+
-        '<div class="card"><h2 class="sectiontitle">⚽ Meilleurs buteurs</h2>'+(scorers.map(x=>'<div class="rank"><b>'+x.rank+'</b><span>'+esc(x.name)+'</span><b class="right">'+x.g+' but'+(x.g>1?'s':'')+'</b></div>').join('')||'<p class="muted">Aucun but pour le moment.</p>')+'</div>'+
-        '<div class="card"><h2 class="sectiontitle">🎯 Meilleurs passeurs</h2>'+(assists.map(x=>'<div class="rank"><b>'+x.rank+'</b><span>'+esc(x.name)+'</span><b class="right">'+x.a+' passe'+(x.a>1?'s':'')+'</b></div>').join('')||'<p class="muted">Aucune passe pour le moment.</p>')+'</div>'+
-        '<div class="card"><h2 class="sectiontitle">👑 Top Player</h2><div class="muted" style="margin-bottom:8px">Nombre de Swés de Ligue gagnés.</div>'+(winners.map(x=>'<div class="rank"><b>'+(x.rank===1?'👑':x.rank)+'</b><span>'+esc(x.name)+'</span><b class="right">'+x.w+' victoire'+(x.w>1?'s':'')+'</b></div>').join('')||'<p class="muted">Aucune victoire pour le moment.</p>')+'</div>'+
-      '</div>'+lastSweHtml;
-
-    const renderRegistered=()=>{$('#leagueSessionPublicRegistered').innerHTML=sessionRegs.filter(r=>r.present).map(r=>{const pl=pmap.get(r.player_id);return '<div class="player row"><span style="flex:1">'+esc(pl?.name||'Joueur')+'</span><span class="guest-badge">'+(r.registration_status==='waitlist'||r.is_substitute?'Remplaçant':'Confirmé')+'</span></div>';}).join('')||'<p class="muted">Aucun inscrit pour le moment.</p>';};
+    const size73=Number(regTour.team_size)||5,cap73=Number(regTour.max_players)||size73*2;
+    const date73=(s,style='long')=>new Date(s+'T12:00:00').toLocaleDateString('fr-FR',{dateStyle:style});
+    const closed73=!regTour.registration_open||regTour.status==='finished'||(regTour.registration_deadline&&Date.parse(regTour.registration_deadline)<=Date.now());
+    const full73=confirmed>=cap73;
+    const wait73=r=>r.registration_status==='waitlist'||r.is_substitute;
+    const list73=sessionRegs.filter(r=>r.present||r.registration_status==='waitlist').sort((a,b)=>Number(!!wait73(a))-Number(!!wait73(b)));
+    const fees73=Number(regTour.entry_fee_cents||0);
+    const top73=(title,rows,key)=>'<section><h3>'+title+'</h3>'+ (rows.map(r=>'<div class="top73"><span>'+r.rank+' · '+esc(r.name)+'</span><b>'+r[key]+'</b></div>').join('')||'<p>En attente du premier résultat</p>')+'</section>';
+    $('#publicView').innerHTML=`
+    <div id="sheet73">
+     <div class="banner73">
+      <div class="brand73"><i>SWÉ</i><span>${esc(linkedLeague.name)}</span></div>
+      <h1>${esc(regTour.name||'SWÉ de ligue')}</h1>
+      <div class="when73"><b>${size73}v${size73}</b><span>${date73(regTour.tournament_date,'full')} · ${esc(regTour.start_time?.slice(0,5)||'Heure à préciser')}</span></div>
+     </div>
+     <div class="capacity73"><div><strong>${confirmed} / ${cap73} confirmés</strong><b>${closed73?'Inscriptions closes':full73?'Complet':(cap73-confirmed)+' place'+(cap73-confirmed>1?'s':'')+' disponible'+(cap73-confirmed>1?'s':'')}</b></div>
+      <progress aria-label="Places confirmées" value="${confirmed}" max="${cap73}"></progress></div>
+     <div class="split73">
+      <div>
+       <section class="panel73 venue73"><small>Rendez-vous</small><h2>${esc(regTour.venue||'Terrain à préciser')}</h2>
+       ${regTour.share_location!==false&&regTour.venue_address?'<p>'+esc(regTour.venue_address)+'</p>':''}
+       ${regTour.reservation_reference?'<p>Réservation · '+esc(regTour.reservation_reference)+'</p>':''}
+       <p>Environ 60 min · <strong>${fees73?(fees73/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+' par joueur':'Gratuit'}</strong></p><div id="route73"></div></section>
+       <section class="panel73"><small>Participation</small><h2><label for="leagueSessionPublicPlayer">Ton inscription</label></h2>
+       <select id="leagueSessionPublicPlayer"><option value="">Choisis ton nom</option>${leagueMembers.map(pl=>'<option value="'+esc(pl.id)+'">'+esc(pl.name)+'</option>').join('')}</select>
+       <p id="hint73"></p>
+       <button id="leagueSessionPublicJoin">Je participe</button><button id="leagueSessionPublicLeave">Je ne participe pas</button>
+       <div id="leagueSessionPublicStatus" role="status"></div><div id="publicIce70" class="ice70" hidden></div></section>
+      </div>
+      <section class="panel73 roster73"><small>Feuille de match</small><h2>Joueurs inscrits <span>${list73.length}</span></h2><div id="leagueSessionPublicRegistered"></div></section>
+     </div>
+     <details class="panel73"><summary>Classement et statistiques de la ligue</summary><p>${esc(linkedLeague.name)} · Du ${date73(linkedLeague.starts_on)}${linkedLeague.ends_on?' au '+date73(linkedLeague.ends_on):' à aujourd’hui'}</p>
+     <h3>Classement individuel</h3><p>Matchs joués · Victoires · Nuls · Défaites</p>
+     ${table66(winners.map(x=>({player_name:x.name,v:x.w,n:x.n||0,d:x.d||0})))}
+     <div class="tops73">${top73('Buteurs',scorers,'g')}${top73('Passeurs',assists,'a')}</div>${lastSweHtml}</details>
+    </div>`;
+    const renderRegistered=()=>{$('#leagueSessionPublicRegistered').innerHTML=list73.map((r,i)=>{
+     const pl=pmap.get(r.player_id);
+     return '<div class="person73" data-pid="'+esc(r.player_id)+'"><small>'+(i+1)+'</small>'+rosterPhoto39(pl||{name:'Joueur'})+'<strong>'+esc(pl?.name||'Joueur')+'</strong><span class="'+(wait73(r)?'sub73':'')+'">'+(wait73(r)?'Remplaçant':'Confirmé')+'</span></div>'
+    }).join('')||'<p>Sois le premier à rejoindre ce SWÉ.</p>'};
     const sel70=$('#leagueSessionPublicPlayer');
     const key70='leagueJoined:'+regTour.id;
     try{
@@ -8439,9 +8457,20 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       for(const [name,url] of [['Google Maps','https://www.google.com/maps/search/?api=1&query='],['Waze','https://waze.com/ul?navigate=yes&q=']]){
        const a=document.createElement('a');a.textContent=name+' ↗';a.href=url+encodeURIComponent(route70);a.target='_blank';a.rel='noopener noreferrer';links.append(a)
       }
-      sel70.before(links);
+      $('#route73').append(links);
     }
     renderRegistered();
+    function sync73(){
+      const pid=sel70.value,row=list73.find(r=>r.player_id===pid),join=$('#leagueSessionPublicJoin'),leave=$('#leagueSessionPublicLeave');
+      $('#hint73').textContent=row?(wait73(row)?'Tu es sur la liste des remplaçants.':'Ta place est confirmée.'):(closed73?'':full73?'Le match est complet. Tu peux rejoindre la liste des remplaçants.':'Sélectionne ton nom pour confirmer ta présence.');
+      join.hidden=!!row||!!closed73;leave.hidden=!!closed73;
+      join.disabled=leave.disabled=!pid||!!closed73;
+      join.textContent=full73?'Rejoindre les remplaçants':'Je participe';
+      leave.textContent=row?'Me désinscrire':'Je ne participe pas';
+      document.querySelectorAll('#sheet73 .person73').forEach(el=>el.classList.toggle('me73',el.dataset.pid===pid));
+      if(!closed73)$('#leagueSessionPublicStatus').textContent='';
+    }
+    sel70.addEventListener('change',sync73);sync73();
     if(!regTour.registration_open||regTour.status==='finished'||(regTour.registration_deadline&&Date.parse(regTour.registration_deadline)<=Date.now())){
       for(const id of ['leagueSessionPublicJoin','leagueSessionPublicLeave'])$('#'+id).disabled=true;
       $('#leagueSessionPublicStatus').textContent='Inscriptions closes.';

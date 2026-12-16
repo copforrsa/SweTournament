@@ -114,3 +114,52 @@ body:has(#view-league.active) #platformFooter{margin-top:auto!important;width:10
 #leagueDays .kick71 p{max-width:450px;color:white;font:550 16px/1.55 system-ui;margin:0 0 24px}
 #leagueDays .kick71 button{color:#082e24!important;background:#ffda35!important;border:0;border-radius:13px;font-weight:900;padding:15px 19px;min-height:48px;white-space:normal;max-width:100%}
 @media(max-width:620px){#leagueDays .kick71{min-height:420px;justify-content:flex-end;background-position:72% center;background-image:linear-gradient(0deg,#001f1afa 0%,#00241fe3 48%,#001f1a26),url('/assets/simple/field-0.webp')}#leagueDays .kick71 button{width:100%}}
+body:has(#sheet73){background:#f2f6f4!important}
+body:has(#sheet73) .app{max-width:1120px!important;width:100%;margin:auto}
+#publicView:has(#sheet73){max-width:1080px!important;width:100%;margin:auto}
+#sheet73{color:#082e27;font:15px/1.45 system-ui,sans-serif;overflow-wrap:anywhere;padding:16px 0}
+#sheet73 .banner73{background:linear-gradient(95deg,#001f1eee 4%,#002523b3 48%,#011e190a 88%),url('/assets/simple/field-0.webp') center 38%/cover;padding:clamp(24px,4vw,48px);border-radius:24px 24px 0 0;color:white}
+#sheet73 :is(.brand73,.when73,.capacity73>div,.top73){display:flex;align-items:center;gap:14px}
+#sheet73 .brand73 i{font:1000 italic 28px/1 system-ui;letter-spacing:-1.6px}
+#sheet73 .brand73 span{font-size:13px;font-weight:850;letter-spacing:1.6px;text-transform:uppercase;border-left:1px solid #ffffff85;padding-left:14px}
+#sheet73 h1{font:950 clamp(30px,4.2vw,48px)/1.08 system-ui;color:white!important;-webkit-text-fill-color:white;letter-spacing:-.04em;margin:28px 0 22px;max-width:70%;text-wrap:balance}
+#sheet73 .when73{font-weight:750;font-size:16px}
+#sheet73 .when73 b{background:#ffda35;color:#062e24;padding:6px 13px;border-radius:10px;font-weight:950}
+#sheet73 .when73 span:first-letter{text-transform:uppercase}
+#sheet73 .capacity73{background:#004e41;color:white;border-radius:0 0 24px 24px;padding:18px clamp(20px,4vw,48px) 22px}
+#sheet73 .capacity73>div,.top73{justify-content:space-between}
+#sheet73 .capacity73 b{color:#ffdc48;font-size:14px}
+#sheet73 progress{display:block;width:100%;height:9px;appearance:none;border:0;border-radius:8px;overflow:hidden;margin-top:12px;background:#ffffff33}
+#sheet73 progress::-webkit-progress-bar{background:transparent}
+#sheet73 progress::-webkit-progress-value{background:#ffd735}
+#sheet73 progress::-moz-progress-bar{background:#ffd735}
+#sheet73 .split73,.tops73{display:grid;grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr);gap:18px;align-items:start}
+#sheet73 .panel73{background:white;color:#082e27;border:1px solid #dce7e1;border-radius:20px;margin-top:18px;padding:clamp(18px,2.4vw,28px);box-shadow:0 6px 20px #042c2410}
+#sheet73 .panel73>small{font-size:11px;text-transform:uppercase;letter-spacing:1.6px;font-weight:900;color:#00735a}
+#sheet73 h2,#sheet73 h2 label,#sheet73 summary{font:900 23px/1.25 system-ui;color:#092d26;letter-spacing:-.6px;margin:6px 0 12px}
+#sheet73 h2 span{background:#e2f5ee;color:#006349;font-size:15px;padding:3px 9px;border-radius:10px}
+#sheet73 p{color:#49645d;margin:10px 0;font-size:14px}
+#sheet73 #route73 .row{display:flex;gap:10px;flex-wrap:wrap}
+#sheet73 #route73 a{flex:auto;background:#edf8f3;padding:12px 10px;border-radius:12px;color:#005941;font-weight:800;text-decoration:none;text-align:center}
+#sheet73 #leagueSessionPublicPlayer,#sheet73 #leagueSessionPublicJoin,#sheet73 #leagueSessionPublicLeave{box-sizing:border-box;width:100%;font:800 16px system-ui;min-height:50px;border-radius:13px;box-shadow:none!important;border:1px solid #c8dcd4!important;background:#fff!important;color:#08382f!important;padding:12px}
+#sheet73 #leagueSessionPublicJoin{background:#00624b!important;color:white!important;border:none!important}
+#sheet73 #leagueSessionPublicLeave{margin-top:8px;font-size:14px}
+#sheet73 button[hidden]{display:none!important}
+#sheet73 .person73{display:grid;grid-template-columns:20px 38px 1fr auto;align-items:center;gap:10px;border-bottom:1px solid #e8efeb;padding:9px 0}
+#sheet73 .person73:last-child{border:0}
+#sheet73 .person73 small{color:#69837c;font-weight:750;text-align:center}
+#sheet73 .person73>span{background:#ddf6e8;color:#006241;padding:5px 9px;border-radius:18px;font:800 12px system-ui}
+#sheet73 .person73 .sub73{background:#fff1c8;color:#745000}
+#sheet73 .person73.me73{background:#fff7d3;border-radius:10px}
+#sheet73 .person73 :is(img,button){width:38px!important;height:38px!important;object-fit:cover;border-radius:50%;padding:0!important}
+#sheet73 summary{cursor:pointer;font-size:18px;margin:0}
+@media(max-width:720px){#sheet73 .split73,#sheet73 .tops73{display:block}#sheet73 .banner73{background-position:71% center;padding:22px 18px}#sheet73 h1{max-width:90%;font-size:29px}#sheet73 .when73{font-size:14px;gap:9px}#sheet73 .person73{gap:6px;font-size:14px}#sheet73 .panel73{margin-top:12px;padding:16px}#sheet73 .person73>span{font-size:11px;padding:5px 7px}}
+body:has(#sheet73) #sweVersionNotice{display:none!important}
+#sheet73 .person73 .rosterPhoto39{margin-right:0}
+#sheet73 #leagueSessionPublicJoin:disabled,#sheet73 #leagueSessionPublicLeave:disabled{opacity:.6!important;cursor:not-allowed}
+html[data-swe-theme=dark] body:has(#sheet73){background:#071d1a!important}
+html[data-swe-theme=dark] #sheet73 .panel73{background:#102e29;color:#f1fff8;border-color:#285047}
+html[data-swe-theme=dark] #sheet73 :is(h2,h2 label,summary,.person73 strong){color:white!important}
+html[data-swe-theme=dark] #sheet73 :is(.panel73>small,p,.person73 small){color:#b0dacc!important}
+html[data-swe-theme=dark] #sheet73 .person73.me73{background:#165548}
+@media(max-width:500px){#sheet73 .brand73{padding-right:70px}}
