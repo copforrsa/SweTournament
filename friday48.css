@@ -161,3 +161,13 @@ body.friday48 #sweThemeToggle{position:static!important;transform:none!important
 .friday48 .dialog49 .amounts52 button{flex-direction:column;gap:4px;padding:13px 5px;background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line);font-size:12px}
 .friday48 .dialog49 .amounts52 b{font-size:20px}
 .friday48 .dialog49 .amounts52 button[aria-pressed=true]{color:white!important;background:#006047!important}
+.friday48 #publicView #registrationPlayerStats{order:1;margin:0;min-width:0}
+.friday48 #payDialog53{width:min(450px,94vw);max-height:92dvh;overflow:auto;padding:20px}
+.friday48 #payDialog53 .scope53{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.friday48 #payDialog53 .scope53 button{background:var(--pale)!important;color:var(--green)!important;padding:8px;font-size:14px}
+.friday48 #payDialog53 .scope53 button[aria-pressed=true]{background:#006047!important;color:white!important}
+.friday48 #payDialog53 .warn53{background:#fff3ce;color:#674100;padding:10px;border-radius:12px;font-size:13px;font-weight:700}
+.friday48 #payDialog53 a{display:grid;align-content:center;gap:3px;text-align:center;padding:13px 3px;border-radius:12px;color:var(--green);background:var(--pale);text-decoration:none;font-size:12px;font-weight:700}
+.friday48 #payDialog53 a:hover,.friday48 #payDialog53 a:focus-visible{color:white;background:#006047}
+.friday48 #payDialog53 input{width:100%;margin-top:8px}
+.friday48 #payDialog53 [hidden]{display:none!important}

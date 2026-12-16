@@ -256,7 +256,7 @@ async function fridayTest40(client,id){
  const entry=p=>({player_id:p.id,tournament_id:id,present:true,registration_status:'confirmed',registered_at:new Date().toISOString()});
  const snapshot={workspace:{id:crypto.randomUUID(),name:'SWÉ test',third_half_enabled:true},players,tournaments:[t],tournament_players:players.slice(0,people.length).map(entry),matches:[],teams:[],team_players:[],goals:[],seasons:[],features:{}};
  const note=document.createElement('div');note.className='fridayNotice';
- note.textContent='TEST · '+(showcase?'Portraits · inscriptions et badges simulés':personal?'Liste du groupe':'Profils fictifs')+' · Aucun paiement ni envoi. Actualise pour revenir aux '+people.length+' inscrits.';
+ note.textContent='TEST · '+(showcase?'Portraits · inscriptions et badges simulés':personal?'Liste du groupe':'Profils fictifs')+' · Liens Revolut réels. Actualise pour revenir aux '+people.length+' inscrits.';
  document.getElementById('publicView').before(note);
  note.paymentDemo={snapshot,t,load:()=>client.rpc('friday_payment_preview52')};
  const fail=()=>({error:{message:'Action indisponible en démonstration.'}});
@@ -287,7 +287,7 @@ async function fridayTest40(client,id){
  return {rpc,auth:{getSession:async()=>({data:{session:null}})},functions:{invoke:async()=>fail()}};
 }
 
-function styleFriday48(refresh){
+function styleFriday48(demo){
  const root=document.querySelector('#publicView');
  const get=id=>document.getElementById(id);
  if(!root||root.querySelector('.tools48'))return;
@@ -296,7 +296,7 @@ function styleFriday48(refresh){
  document.body.classList.add('friday48');
  const notice=document.querySelector('.fridayNotice');if(!notice)return;
  notice.innerHTML='<a href="#registrationHero" class="brand48">SWÉ <small>Tournament</small></a><details><summary>Démo</summary><div></div></details>';
- notice.querySelector('details div').textContent='Feuille de test · Inscriptions et badges simulés. Aucun paiement ni envoi. Actualise pour réinitialiser la démo.';
+ notice.querySelector('details div').textContent='Feuille de test · Inscriptions et badges simulés. Liens Revolut réels. Actualise pour réinitialiser la démo.';
  if(get('sweThemeToggle'))notice.append(get('sweThemeToggle'));
  const hero=get('registrationHero');
  hero.querySelector(':scope > p').textContent='Le rendez-vous du dimanche en Martinique.';
@@ -344,6 +344,8 @@ function styleFriday48(refresh){
  const shortcut=document.createElement('button');shortcut.type='button';shortcut.className='jump48';shortcut.textContent='Voir les inscrits ↓';
  shortcut.onclick=()=>people.scrollIntoView({block:'start'});
  const {snapshot,t,load}=notice.paymentDemo;
+ people.before(get('registrationPlayerStats'));
+ const guestsFor=pid=>[...new Set(snapshot.tournament_players.filter(r=>r.registered_by_player_id===pid&&r.player_id!==pid&&r.present&&r.registration_status==='confirmed'&&!r.is_substitute&&!r.online_paid&&!r.manual_paid_at).map(r=>r.player_id))];
  const euros=n=>(n/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
  const bar=document.createElement('div');bar.className='bar49';summary.after(bar);bar.append(shortcut);
  const payment=document.createElement('div');payment.className='payment51';
@@ -354,7 +356,7 @@ function styleFriday48(refresh){
    const field=get(team?'publicTeamCreator':'publicPlayerSelect');
    const player=snapshot.players.find(p=>p.id===field?.value);
    const row=snapshot.tournament_players.find(r=>r.player_id===player?.id&&r.present&&r.registration_status==='confirmed');
-   return {player,row,anchor:get(team?'registrationTeamPlayerStats':'registrationPlayerStats')||field};
+   return {player,row,anchor:get(team?'registrationTeamPlayerStats':'registrationFlow')||field};
  }
  function syncPayment(){
    const {player,row,anchor}=selected();
@@ -362,7 +364,7 @@ function styleFriday48(refresh){
    if(anchor.nextElementSibling!==payment)anchor.after(payment);
    pay.disabled=!row||!!row.online_paid;
    pay.innerHTML=icon(paths[3])+(row?.online_paid?' Paiement simulé · '+euros(t.entry_fee_cents+row.cooler_choice_cents):' Choisir mon paiement Revolut');
-   hint.textContent=!row?'Confirme ton inscription pour pouvoir payer.':player.name.replace(/ · démo$/, '')+' · Démo sans débit';
+   hint.textContent=!row?'Confirme ton inscription pour pouvoir payer.':player.name.replace(/ · démo$/, '')+' · Liens Revolut réels';
  }
  root.addEventListener('change',()=>queueMicrotask(syncPayment));
  document.addEventListener('swe:public-roster-updated',syncPayment);
@@ -370,45 +372,47 @@ function styleFriday48(refresh){
  for(const id of ['chooseTeamMode','chooseSoloMode'])modeObserver.observe(get(id),{attributes:true,attributeFilter:['aria-pressed']});
  new MutationObserver(syncPayment).observe(get('publicRegisteredList'),{childList:true});
  syncPayment();
+ demo.openPayment=pid=>{syncPayment();if(selected().player?.id===pid)pay.click()};
  pay.onclick=async()=>{
-   const {player,row}=selected();if(!row||row.online_paid)return;
-   const d=document.createElement('dialog');d.className='dialog49';
-   d.innerHTML='<small>REVOLUT · MODE TEST</small><h2>Ma participation</h2><strong></strong><p role="status">Chargement des montants de Forssa…</p><div class="amounts52"></div><button type="button" class="confirm49" hidden></button><button type="button" class="close49">Fermer</button>';
-   d.querySelector('strong').textContent=player.name.replace(/ · démo$/, '');
-   const confirm=d.querySelector('.confirm49'),msg=d.querySelector('[role=status]'),grid=d.querySelector('.amounts52');
-   d.querySelector('.close49').onclick=()=>d.close();
+   const {player,row}=selected();if(!row||row.is_substitute||get('payDialog53'))return;
+   const ids=guestsFor(player.id),count=1+ids.length,fee=t.entry_fee_cents;
+   const d=document.createElement('dialog');d.className='dialog49';d.id='payDialog53';
+   d.innerHTML='<small>SWÉ · INSCRIPTION TEST</small><h2>Qui règles-tu ?</h2><strong></strong><div class="scope53"><button type="button"></button><button type="button">Moi seulement</button></div><p class="sum53"></p><p class="warn53">Les montants ouvrent Revolut. Un virement validé sera réel, même sur cette feuille test.</p><div class="amounts52"></div><p role="status">Chargement des liens…</p><button class="share53" type="button" hidden></button><input readonly aria-label="Lien individuel Revolut" hidden><button type="button" class="close49">Fermer</button>';
+   const find=s=>d.querySelector(s),grid=find('.amounts52'),msg=find('[role=status]'),share=find('.share53'),copy=find('input');
+   find('strong').textContent=[player.id,...ids].map(id=>snapshot.players.find(p=>p.id===id)?.name?.replace(/ · démo$/,'')).join(' · ');
+   const [group,solo]=d.querySelectorAll('.scope53 button');
+   group.textContent='Nous '+count;
+   if(count===1){find('.scope53').hidden=true;find('h2').textContent='Ma participation'}
+   find('.close49').onclick=()=>d.close();
    d.onclose=()=>d.remove();document.body.append(d);d.showModal();
    try{
      const {data,error}=await load();
      if(!d.open)return;
      if(error||!data?.admin_payment_link)throw Error();
-     let choice;
-     const buttons=[];
-     for(const extra of new Set(revolutChoices(data))){
-       if(!Number.isSafeInteger(extra)||extra<0)continue;
-       const total=t.entry_fee_cents+extra;
-       const url=revolutUrl(data.admin_payment_link,total);
-       const b=document.createElement('button');b.type='button';
-       b.innerHTML='<b>'+euros(total)+'</b><span>'+(extra?'Match + '+euros(extra)+' de glacière':'Match seul')+'</span>';
-       b.onclick=()=>{
-         choice={extra,total,url};
-         for(const btn of buttons)btn.setAttribute('aria-pressed',String(btn===b));
-         confirm.textContent='Simuler le paiement · '+euros(total);
-         confirm.dataset.amount=String(total);
-       };
-       buttons.push(b);grid.append(b);
+     const individual=revolutUrl(data.admin_payment_link,fee);
+     function render(n){
+       grid.replaceChildren();copy.hidden=true;msg.textContent='';
+       group.setAttribute('aria-pressed',String(n===count));solo.setAttribute('aria-pressed',String(n===1));
+       find('.sum53').textContent=n+(n===1?' place à ':' places à ')+euros(fee)+' · '+euros(fee*n)+' hors glacière';
+       for(const extra of new Set(revolutChoices(data))){
+         if(!Number.isSafeInteger(extra)||extra<0)continue;
+         const total=fee*n+extra;
+         const a=document.createElement('a');a.target='_blank';a.rel='noopener noreferrer';
+         a.href=revolutUrl(data.admin_payment_link,total);
+         a.innerHTML='<b>'+euros(total)+' ↗</b><span>'+(extra?'dont '+euros(extra)+' de glacière':'Sans glacière')+'</span>';
+         a.onclick=()=>{msg.textContent='Vérifie le montant et le bénéficiaire dans Revolut. L’ouverture du lien ne confirme pas le paiement.'};
+         grid.append(a);
+       }
+       share.hidden=n!==1||count===1;
      }
-     buttons[0].click();confirm.hidden=false;
-     msg.textContent='Une place à '+euros(t.entry_fee_cents)+'. Glacière facultative. Aucun débit en démo.';
-     confirm.onclick=async()=>{
-       if(selected().row!==row||row.online_paid)return;
-       const cents=Number(new URL(choice.url).searchParams.get('amount'));
-       if(cents!==choice.total)return;
-       confirm.disabled=true;buttons.forEach(b=>b.disabled=true);
-       row.online_paid=true;row.payment_preference='online';row.cooler_choice_cents=choice.extra;
-       syncPayment();msg.textContent='✓ Paiement simulé de '+euros(cents)+'. Aucun débit.';
-       await refresh();
+     group.onclick=()=>render(count);solo.onclick=()=>render(1);
+     share.textContent='Partager le lien individuel · '+euros(fee);
+     share.onclick=async()=>{
+       if(navigator.share)try{await navigator.share({title:'SWÉ',text:'Ta place au SWÉ · '+euros(fee)+' hors glacière. Paiement réel via Revolut.',url:individual});return}catch(e){if(e.name==='AbortError')return}
+       copy.hidden=false;copy.value=individual;copy.select();
+       try{await navigator.clipboard.writeText(individual);msg.textContent='Lien individuel copié.'}catch{msg.textContent='Copie le lien pour le transmettre à tes invités.'}
      };
-   }catch{grid.replaceChildren();confirm.hidden=true;msg.textContent='Les options Revolut sont indisponibles. Ferme cette fenêtre et réessaie.'}
+     render(count);
+   }catch{grid.replaceChildren();msg.textContent='Liens Revolut indisponibles. Ferme cette fenêtre et réessaie.'}
  };
 }

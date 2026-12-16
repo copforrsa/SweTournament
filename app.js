@@ -7652,6 +7652,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       b.disabled=false;if(error)return $('#publicRegStatus').textContent=error.message;
       const selectedName=($('#publicPlayerSelect').selectedOptions?.[0]?.textContent||'Joueur').replace(/\s+—.*$/,'').trim();
       $('#publicRegStatus').textContent=data?.is_substitute?'🟠 Inscription confirmée : tu es actuellement remplaçant.':'🟢 Inscription confirmée !';
+      if(testing&&sb.openPayment&&!data?.is_substitute&&data?.status!=="waitlist"){await refreshPublicRegistration();sb.openPayment(pid);return}
       showRegistrationConfirmation(selectedName,data);
       await refreshPublicRegistration();
     };
@@ -8513,7 +8514,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
   }
   if(regTour&&regTour.format!=='league'&&window.SWERegistrationPresentation){
     registrationPresentation=window.SWERegistrationPresentation.mount({token,paymentBadge:publicRegistrationPaidBadge,appUrl:APP_URL,setEntryMode:setPublicEntryMode,loadRating:async playerId=>{const {data,error}=await sb.rpc('get_public_registration_player_rating',{p_token:token,p_tournament_id:regTour.id,p_player_id:playerId});if(error)throw error;return data;},loadRules:async()=>{const {data,error}=await sb.rpc('get_public_tournament_king_rules',{p_token:token,p_tournament_id:regTour.id});if(error)throw error;return data;},standings:tournamentStandings,rateMatch:(...args)=>ratingForMatchPlayer(...args),data:()=>({tournament:regTour,tournaments,seasons,players,registrations,teams,teamPlayers,matches,goals,matchAssignments,ratingGroupName,coorganizers:registrationCoorganizers,isCoorganizer:registrationIsCoorganizer,isAdmin:registrationIsAdmin,personalInstruction:registrationPersonalInstruction,ratingWindows:registrationRatingWindows,pitches:S.sportsPitches,groupLevels:tournamentGroupLevels})});
-    if(testing&&typeof styleFriday48==="function")styleFriday48(()=>bootState.refresh());
+    if(testing&&typeof styleFriday48==="function")styleFriday48(sb);
     if(location.hash==='#publicPlayerSelect')requestAnimationFrame(()=>$('#publicPlayerSelect')?.scrollIntoView({block:'center'}));
     refreshSeasonRankings();
     updateTournamentCountdowns();
