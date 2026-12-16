@@ -171,3 +171,16 @@ body.friday48 #sweThemeToggle{position:static!important;transform:none!important
 .friday48 #payDialog53 a:hover,.friday48 #payDialog53 a:focus-visible{color:white;background:#006047}
 .friday48 #payDialog53 input{width:100%;margin-top:8px}
 .friday48 #payDialog53 [hidden]{display:none!important}
+.friday48 #publicView .sp-body>#registrationSummary{grid-column:1/-1;min-width:0;width:100%;padding:16px 24px}
+.friday48 #publicView #registrationSummary .sp-meter{height:14px;width:100%;border-radius:20px;overflow:hidden}
+.friday48 #publicView #registrationSummary .sp-count{margin:0 0 10px}
+.friday48 #publicView #registrationSummary .sp-eyebrow{margin-bottom:3px}
+@media(min-width:781px){
+ .friday48 #publicView .sp-body{align-items:start}
+ .friday48 #publicView .sp-body>.sp-main,.friday48 #publicView .sp-body>.sp-aside,.friday48 #publicView #registrationFormArea,.friday48 #publicView #publicEntryChoiceCard{margin-top:0;padding-top:0}
+ .friday48 #publicView #publicEntryChoiceCard{padding-top:5px}
+}
+@media(max-width:780px){
+ .friday48 #publicView .sp-body>#registrationSummary{padding:12px 16px}
+ .friday48 #publicView #registrationSummary .sp-meter{height:12px}
+}

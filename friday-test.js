@@ -305,7 +305,7 @@ function styleFriday48(demo){
  const meta=get('registrationMeta');
  function icons(){[...meta.children].forEach((el,i)=>{if(!el.querySelector('svg')&&paths[i])el.insertAdjacentHTML('afterbegin',icon(paths[i]))})}
  icons();new MutationObserver(icons).observe(meta,{childList:true});
- form.before(summary);
+ root.querySelector('.sp-body').prepend(summary);
  root.querySelector('.sp-aside').prepend(people);
  const main=root.querySelector('.sp-main');
  for(const id of ['registrationGeneral','registrationParticipationRules','registrationRules','registrationHistoryArea'])if(get(id))main.append(get(id));
