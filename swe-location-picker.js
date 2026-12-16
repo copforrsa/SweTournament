@@ -192,6 +192,10 @@ function mount(host,{address,onChange}={}){
   },()=>{if(live(ticket))status.textContent='Position indisponible ou refusée. Recherche une adresse ou utilise la carte.'},{timeout:12000,enableHighAccuracy:true,maximumAge:0});
  };
  host.prepend(results,status);address.addEventListener('focus',localRoads,{once:true});address.autocomplete='off';
+ const guide=document.createElement('details');
+ guide.className='install61';
+ guide.innerHTML='<summary>Sur PC, la position peut être imprécise. Installer SWÉ sur téléphone</summary><p>Pour repérer l’entrée du terrain, ouvre <a href="https://app.swetournament.fr/">app.swetournament.fr</a> sur ton téléphone, sur place.</p><p><b>Android · Chrome</b><br>Menu ⋮ → Ajouter à l’écran d’accueil → Installer. Confirme l’installation.</p><p><b>iPhone ou iPad · Safari</b><br>Partager → Sur l’écran d’accueil. Active « Ouvrir comme app web » si proposé, puis touche Ajouter.</p><p>Ouvre SWÉ depuis son icône, retrouve « Mes lieux », puis touche « Utiliser ma position » et autorise la localisation précise. Sur PC, tu peux aussi saisir une adresse et déplacer le repère.</p>';
+ if(matchMedia('(pointer:fine), (min-width:1000px)').matches)host.prepend(guide);
  let typed=null;
  address.setAttribute('aria-autocomplete','both');
  function discardPreview(){

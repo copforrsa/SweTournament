@@ -67,3 +67,8 @@ html[data-swe-theme=dark] #view-simple-swe .swe4351-summary-col :is(.swe4351-sec
 .swe-location-picker .leaflet-marker-icon.locPin37{display:grid!important;place-items:center!important;width:44px!important;height:44px!important;max-width:none!important;padding:0!important;background:none!important;border:none!important}
 .swe-location-picker .locPin37::before{display:block!important;box-sizing:border-box!important;width:25px!important;height:25px!important;border-radius:50%!important;background:#006244!important;border:4px solid white!important}
 .swe-location-picker .leaflet-tile-pane img.leaflet-tile{padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+
+.swe-location-picker .install61{padding:12px 14px;background:#fff8db;color:#493b0c;border-radius:12px;font:500 14px/1.5 system-ui;margin-bottom:12px}
+.install61 summary{cursor:pointer;font-weight:850}
+.install61 p{margin:8px 0}
+.install61 a{color:#005a44;font-weight:800}

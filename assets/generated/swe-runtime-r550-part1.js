@@ -665,6 +665,45 @@ function openPlayerCard(){if(typeof window.SWEPlayerCard?.open==='function'){win
 const formats=[['all','Tous'],['5','5V5'],['11','11V11'],['custom','Personnalisé']];
 let filter='all',sizes=new Map(),discoveryError=false;
 const category=n=>[5,11].includes(Number(n))?String(n):'custom';
+let replying61=false,feedback61='';
+function games61(){
+ const own=new Set((community?.created||[]).map(x=>x.id));
+ return (community?.participations||[]).filter(x=>!own.has(x.id)&&Date.parse(x.start_at)>Date.now()&&!['finished','cancelled','canceled'].includes(x.match_status)&&['invited','confirmed','requested'].includes(x.status)).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
+}
+function draw61(){
+ const deck=E('personal61');if(!deck)return;
+ const games=games61(),pending=games.filter(x=>x.status==='invited');
+ const inbox=E('mineActions')?.querySelector('[data-inbox38]');
+ if(inbox)inbox.textContent='Les invitations'+(pending.length?' · '+pending.length:'');
+ const visible=selected==='home'?pending:games.filter(x=>selected!=='discover'||filter==='all'||category(x.max_players/2)===filter);
+ const cards=visible.map(x=>{
+  const invited=x.status==='invited',date=new Date(x.start_at);
+  const day=date.toLocaleDateString('fr-FR',{timeZone:'America/Martinique',day:'2-digit',month:'short'}).split(' ');
+  const format=x.max_players===10?'5V5':x.max_players===22?'11V11':x.max_players?x.max_players+' joueurs':'SWÉ';
+  return '<article><div class="date61"><b>'+esc(day[0])+'</b>'+esc(day[1])+'</div><div class="info61"><small>'+format+' · '+(invited?'Invitation à confirmer':x.status==='confirmed'?'Inscription confirmée':'Demande en attente')+'</small><strong>'+esc(x.title||'Mon SWÉ')+'</strong><span>'+esc(formatDate(x.start_at))+' · '+esc([x.venue_name,x.terrain_label].filter(Boolean).join(' · ')||'Lieu à confirmer')+'</span></div><div class="actions61">'+(invited?'<button type="button" data-answer61="yes" data-id="'+esc(x.id)+'">Accepter</button><button type="button" data-answer61="no" data-id="'+esc(x.id)+'">Refuser</button>':'')+(x.visibility==='public'?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">Voir le match →</a>':'')+'</div></article>';
+ }).join('');
+ const markup=cards+(feedback61?'<div role="status">'+esc(feedback61)+'</div>':'');
+ if(deck._markup!==markup){deck.innerHTML=markup;deck._markup=markup}
+ deck.hidden=!markup;
+ deck.querySelectorAll('button').forEach(b=>b.disabled=replying61);
+}
+async function respond61(e){
+ const b=e.target.closest('[data-answer61]');if(!b||replying61)return;
+ const x=games61().find(x=>x.id===b.dataset.id&&x.status==='invited');if(!x)return;
+ const yes=b.dataset.answer61==='yes',uid=state()?.session?.user?.id;
+ if(!uid||(!yes&&!confirm('Refuser l’invitation à « '+x.title+' » ?')))return;
+ replying61=true;feedback61='Enregistrement…';draw61();
+ try{
+  const {data,error}=await api().rpc('respond_community_swe_invite',{p_swe_id:x.id,p_accept:yes});
+  if(state()?.session?.user?.id!==uid)return;
+  if(error)throw error;
+  if(!['confirmed','declined'].includes(data?.status))throw Error('Actualise tes invitations pour vérifier ta réponse.');
+  x.status=data.status;
+  feedback61=data.status==='confirmed'?'Inscription confirmée pour « '+x.title+' ».':'Invitation refusée.';
+  loadedAt=0;discoveryLoadedAt=0;renderCommunity();filterDiscovery();loadCommunity(true);loadPublicDiscovery();
+ }catch(err){if(uid===state()?.session?.user?.id)feedback61=err.message||'Réponse impossible. Réessaie.'}
+ finally{replying61=false;draw61()}
+}
 function drawHome(){
  const d=state()?.playerDashboard||{},p=d.profile||{},st=d.stats||{};
  const name=p.nickname||p.first_name||p.display_name||'';
@@ -680,12 +719,13 @@ function drawHome(){
   when:[x.tournament_date?.split('-').reverse().join('/'),x.start_time?.slice(0,5)].filter(Boolean).join(' · '),
   url:x.public_token&&x.tournament_id?'/?public='+encodeURIComponent(x.public_token)+'&view=tournament&tournament='+encodeURIComponent(x.tournament_id):''
  }));
- for(const x of [...(community?.created||[]),...(community?.participations||[]).filter(x=>x.status==='confirmed')]){
+ for(const x of [...(community?.created||[]),...(community?.participations||[]).filter(x=>x.status==='confirmed'&&!['cancelled','finished','canceled'].includes(x.match_status))]){
   if(['finished','cancelled'].includes(x.status))continue;
   events.push({date:x.start_at,title:x.title,when:formatDate(x.start_at),venue:[x.venue_name,x.terrain_label].filter(Boolean).join(' · '),count:x.max_players?Number(x.confirmed||0)+' / '+x.max_players+' joueurs':'',url:x.visibility==='public'&&x.status!=='closed'?'/swe-public.html?swe='+encodeURIComponent(x.id):''});
  }
  const next=events.filter(x=>Date.parse(x.date)>Date.now()).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))[0];
  const hero=E('simpleNext');
+ hero.toggleAttribute('data-idle61',!next);
  hero.innerHTML=next?'<small>PROCHAIN SWÉ</small><h2>'+esc(next.title||'Mon match')+'</h2><p>'+esc(next.when)+'<br>'+esc(next.venue||'Lieu à confirmer')+'</p><b>'+esc(next.count||'')+'</b>'+(next.url?'<a href="'+esc(next.url)+'">Voir le match →</a>':'<button data-player-panel="mine">Mes inscriptions →</button>'):'<small>SWÉ SIMPLE</small><h2>On joue quand ?</h2><p>Choisis ton format ou crée un match avec tes amis.</p><button type="button" data-player-panel="discover">Explorer les matchs →</button>';
 }
 function filterDiscovery(){
@@ -704,6 +744,7 @@ function filterDiscovery(){
   const x=(dash.upcoming_swes||[]).find(x=>String(x.tournament_id)===id);
   show(row,id,category(sizes.get(id)??x?.team_size),!!id&&x?.registration_open!==false&&Number(x?.remaining_places??1)>0);
  });
+ for(const x of games61())if(filter==='all'||category(x.max_players/2)===filter){ids.add('simple-'+x.id);count++}
  for(const row of listing.children)show(row,row.dataset.game,row.dataset.kind,true);
  E('simpleEmpty').textContent=discoveryLoading?'Recherche des matchs…':discoveryError?'Certains matchs sont indisponibles. Actualise la liste.':count?'':'Aucun match disponible dans ce format pour le moment.';
  const prompt=E('explorePrompt');
@@ -747,6 +788,7 @@ function ensure(view){
   else if(E('view-notifications')&&['admin','coorganizer'].includes(state()?.workspace?.role))nativeView('notifications');
   else choose('mine',true);
  };
+ const deck=node('section','personal61','');deck.setAttribute('aria-label','Mes invitations et matchs');deck.onclick=respond61;view.append(deck);group(deck,'home discover mine',4);
  const filters=node('section','simpleFilters','<h2>SWÉ à rejoindre</h2>'+formats.map(([k,l])=>'<button data-format="'+k+'" data-player-panel="discover">'+l+'</button>').join('')+'<p id="simpleEmpty" role="status"></p>');
  view.append(filters);group(filters,'discover',3);
  const prompt=node('section','explorePrompt','<strong>SWÉ SIMPLE</strong><h2 id="exploreLead"></h2><p>Choisis ton terrain, fixe l’heure et invite tes amis.</p><button type="button" id="exploreCreate"></button>');
@@ -758,7 +800,7 @@ function ensure(view){
  };
  const block=node('section','sweIndependentDiscovery','<div id="sweIndependentDiscoveryRows"></div>');
  view.append(block);group(block,'discover',19);
- E('myPlayerRefresh')?.addEventListener('click',()=>{discoveryLoadedAt=0;loadPublicDiscovery()});
+ E('myPlayerRefresh')?.addEventListener('click',()=>{loadCommunity(true);discoveryLoadedAt=0;loadPublicDiscovery()});
  if(E('myPlayerOpportunities'))new MutationObserver(filterDiscovery).observe(E('myPlayerOpportunities'),{childList:true});
  const agenda=node('section','mineBanner','<strong>SWÉ SIMPLE</strong><h1>Mes SWÉ</h1><p>Retrouve tes matchs et tes invitations.</p><div id="mineActions"><button type="button" data-inbox38="simple" aria-haspopup="dialog">Les invitations</button><button type="button" data-player-panel="discover">Explorer les matchs →</button></div>');
  view.append(agenda);group(agenda,'mine',3);
@@ -877,7 +919,7 @@ function organizerRoster(x){
  return invite+manage+(rows.length?'<details class="hostRoster"><summary>Joueurs et fiabilité</summary><ul>'+rows.join('')+'</ul></details>':'');
 }
 function renderCommunity(){
- drawHome();
+ drawHome();group(E('personal61'),'home discover mine',selected==='home'?-1:4);draw61();
  const out=E('swePlayerMineRows');if(!out)return;
  if(!community){E('swePlayerCommunityRegistrations')?.replaceChildren();out.innerHTML=loadError?'<p class="muted" role="status">Tes SWÉs ne sont pas disponibles pour le moment. Tu peux réessayer.</p>':'<p class="muted" role="status">Chargement de tes SWÉs…</p>';return}
  const all=Array.isArray(community.created)?community.created:[];
@@ -885,7 +927,7 @@ function renderCommunity(){
  const rows=selected==='home'?ordered.slice(0,2):ordered;
  E('mineTools').hidden=!rows.length;
  out.innerHTML=rows.length?rows.map(x=>'<article class="swe-player-match"><div><b>'+(x.visibility==='public'&&x.status==='open'&&new Date(x.start_at)>new Date()?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">'+esc(x.title||'SWÉ rapide')+' ↗</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div>'+organizerRoster(x)+'</div><span class="swe-player-pill">'+(x.status==='finished'?'Terminé':esc(Number(x.confirmed||0))+' / '+esc(Number(x.max_players||10))+' joueurs')+'</span></article>').join(''):'<p class="muted">Tu n’as pas encore créé de SWÉ rapide. Lance ton premier match !</p>';
- const regs=E('swePlayerCommunityRegistrations');if(regs){const joins=(Array.isArray(community.participations)?community.participations:[]).filter(x=>!all.some(c=>c.id===x.id));const visible=selected==='home'?joins.slice(0,2):joins;regs.innerHTML=visible.length?'<h3 class="swe-player-small-title">SWÉ auxquels je participe</h3>'+visible.map(x=>'<article class="swe-player-match"><div><b>'+(x.visibility==='public'?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">'+esc(x.title||'SWÉ rapide')+'</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div></div><span class="swe-player-pill">'+esc(({confirmed:'Inscrit',invited:'Invité',requested:'En attente',declined:'Refusé',cancelled:'Annulé',withdrawn:'Désinscrit'})[x.status]||x.status||'À confirmer')+'</span></article>').join(''):''}
+ const regs=E('swePlayerCommunityRegistrations');if(regs){const joins=(Array.isArray(community.participations)?community.participations:[]).filter(x=>!all.some(c=>c.id===x.id)&&!games61().some(g=>g.id===x.id)&&x.status!=='invited');const visible=selected==='home'?joins.slice(0,2):joins;regs.innerHTML=visible.length?'<h3 class="swe-player-small-title">Historique de mes SWÉ</h3>'+visible.map(x=>'<article class="swe-player-match"><div><b>'+(x.visibility==='public'?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">'+esc(x.title||'SWÉ rapide')+'</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div></div><span class="swe-player-pill">'+esc(({confirmed:'Inscrit',invited:'Invité',requested:'En attente',declined:'Refusé',cancelled:'Annulé',withdrawn:'Désinscrit'})[x.status]||x.status||'À confirmer')+'</span></article>').join(''):''}
 }
 function formatDate(date){if(!date)return 'Date à préciser';const d=new Date(date);return Number.isFinite(d.getTime())?d.toLocaleString('fr-FR',{timeZone:'America/Martinique',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Date à préciser'}
 async function loadCommunity(force=false){
@@ -984,7 +1026,7 @@ async function loadPublicDiscovery(){
 function paint(){
  const active=syncMode(),s=state(),view=E('view-myplayer');if(!active||!view)return;
  const uid=s.session.user.id;if(uid!==userId){
-  userId=uid;
+  userId=uid;feedback61='';
   const route=history.state?.swePlayer;
   const restore=route?.user===uid&&panels.includes(route.panel);
   selected=restore?route.panel:new URLSearchParams(location.search).has('joinSwe')?'discover':'home';
@@ -1004,6 +1046,7 @@ document.addEventListener('swe:page-view',()=>{if(state()?.lastView==='simple-sw
 document.addEventListener('click',e=>{if(e.target.closest?.('.tabs button,[data-swe-go]'))schedule()});
 window.addEventListener('pageshow',e=>{if(e.persisted)loadedAt=0;schedule()});
 document.addEventListener('swe:discovery-updated',()=>{discoveryLoadedAt=0;loadPublicDiscovery()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncMode()&&Date.now()-loadedAt>10000)loadCommunity(true)});
 document.addEventListener('swe:simple-match-created',()=>{loadedAt=0;discoveryLoadedAt=0;if(syncMode()){loadCommunity(true);loadPublicDiscovery()}});
 document.addEventListener('click',e=>{if(e.target.closest?.('#cancelWorkspaceSetup')){offerMode(false);setTimeout(()=>{if(state()?.session&&typeof setView==='function')setView('myplayer')},0)}},true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule,{once:true});else schedule();

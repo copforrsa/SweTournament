@@ -24,9 +24,10 @@ function draw(){
   add(list,'h3',request?'Demandes à valider':'Invitations reçues');
   for(const row of group){
    const card=add(list,'article','');
+   add(card,'small',kinds[kind]+' · '+(request?'Demande de participation':'À toi de répondre'));
    add(card,'b',row.title||kinds[kind]);
-   const when=row.start_at?new Date(row.start_at).toLocaleString('fr-FR',{timeZone:'America/Martinique',dateStyle:'short',timeStyle:'short'}):'Date à préciser';
-   add(card,'p',[row.contact,when].filter(Boolean).join(' · '));
+   const when=row.start_at?new Date(row.start_at).toLocaleString('fr-FR',{timeZone:'America/Martinique',dateStyle:'long',timeStyle:'short'}):'Date à préciser';
+   add(card,'p',[row.contact&&(!request?'Invitation de ':'')+row.contact,when].filter(Boolean).join(' · '));
    const actions=add(card,'footer','');
    for(const yes of [true,false])button(actions,yes?'Accepter':'Refuser',()=>answer(row,yes));
   }
