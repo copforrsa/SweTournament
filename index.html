@@ -49,7 +49,7 @@ if(new URLSearchParams(location.search).has("s")||new URLSearchParams(location.s
   <link rel="stylesheet" href="./registration-presentation.css?v=season-history">
 <link rel="stylesheet" href="./offres.css?v=offres-r1">
 <link rel="stylesheet" href="./player-profile-compact.css?v=4399-player-r1">
-<link rel="stylesheet" href="./player-home.css?v=63"><link rel="stylesheet" href="./manager64.css?v=64">
+<link rel="stylesheet" href="./player-home.css?v=63"><link rel="stylesheet" href="./manager64.css?v=66">
 <link rel="stylesheet" href="./swe-location-picker.css?v=61">
 <link rel="stylesheet" href="./organizer-home-premium-v1.css?v=2">
 <link rel="stylesheet" href="./organizer-home-r550.css?v=admin-profile-photo">
@@ -679,13 +679,8 @@ div:has(> :is(#sweFinalTotal,#sweRevolutTotal)){flex-direction:column;align-item
 
     <div id="view-league" class="view">
       <div class="card" id="league64">
-        <div class="hero64"><div><small>SWÉ · LIGUE</small><h2>Ta ligue</h2><p>Garde les mêmes équipes d’une journée à l’autre. En tant qu’admin, tu fixes le nombre de rencontres et le terrain de chaque match.</p></div></div>
-        <div class="plan64">
-          <div><h3>Simule ta ligue</h3><p>En aller simple, chaque équipe rencontre toutes les autres une fois. En aller-retour, chacune a sa revanche. Les rencontres sont ensuite à programmer manuellement.</p></div>
-          <label>Équipes<input id="count64" type="number" step="1" min="2" value="6"></label>
-          <label>Rencontres<select id="legs64"><option value="1">Aller simple</option><option value="2">Aller-retour</option></select></label>
-          <output id="total64" for="count64 legs64" aria-live="polite"></output>
-        </div>
+        <div class="hero64"><div><small>SWÉ · LIGUE</small><h2>Ta ligue</h2><p>Les équipes changent, tes victoires restent. À chaque SWÉ, les inscrits sont tirés au sort en deux équipes. Le joueur qui cumule le plus de victoires remporte la ligue.</p></div></div>
+        <div class="steps66"><div><b>01 · Réunis ton groupe</b>Chaque membre peut rejoindre un match. Dès sa première rencontre jouée, il entre au classement.</div><div><b>02 · Tire les équipes</b>Partage le tirage en direct si tu le souhaites. Les places en attente restent séparées.</div><div><b>03 · Saisis le score</b>Victoire, nul ou défaite pour chaque joueur. Les buteurs et passeurs sont facultatifs.</div></div>
         <div id="leagueFeatureDisabled" class="readonly-note hidden">Cette option n’est pas activée pour cet espace.</div>
       </div>
 
@@ -735,7 +730,7 @@ div:has(> :is(#sweFinalTotal,#sweRevolutTotal)){flex-direction:column;align-item
         <h2 class="sectiontitle">Créer un Swé de Ligue</h2>
         <p class="muted">Choisis d’abord la Ligue à laquelle ce Swé appartient. Les buts et passes resteront rattachés uniquement à cette Ligue.</p>
         <div id="noLeagueForSession" class="readonly-note hidden"></div>
-        <div id="leagueSessionForm">
+        <div id="leagueSessionForm"><label>Format du match<select id="size66"><option value="2" >2v2 · 4 joueurs</option><option value="3" >3v3 · 6 joueurs</option><option value="4" >4v4 · 8 joueurs</option><option value="5" selected>5v5 · 10 joueurs</option><option value="6" >6v6 · 12 joueurs</option><option value="7" >7v7 · 14 joueurs</option><option value="8" >8v8 · 16 joueurs</option><option value="9" >9v9 · 18 joueurs</option><option value="10" >10v10 · 20 joueurs</option><option value="11" >11v11 · 22 joueurs</option></select></label>
           <label class="player"><span class="muted">Ligue concernée</span><select id="leagueSessionLeague"><option value="">Choisir une Ligue</option></select></label>
           <div class="space"></div>
           <div class="grid g2">
@@ -786,7 +781,8 @@ div:has(> :is(#sweFinalTotal,#sweRevolutTotal)){flex-direction:column;align-item
           </div>
           <div class="player" style="background:#f8fbf9;margin-top:10px">
             <b>➕ Ajouter des inscrits manuellement</b>
-            <div class="muted" style="margin:5px 0 8px">Cette liste propose les membres de la Ligue qui ne sont pas encore inscrits à CE Swé. Les ajouter ici les inscrit uniquement à ce Swé. Sur ordinateur : Ctrl/Cmd + clic pour en choisir plusieurs.</div>
+            <div class="muted" style="margin:5px 0 8px">Sélectionne les membres à inscrire ou à inviter. Pour les joueurs sans compte lié, partage le lien d’inscription du SWÉ.</div>
+            <div class="row"><button id="veterans66">Sélectionner les joueurs de la ligue</button><button id="invite66">Inviter la sélection</button></div>
             <div class="row" style="align-items:flex-start">
               <select id="leagueManualPlayerSelect" multiple size="7" style="flex:1;min-height:180px"></select>
               <button id="leagueManualAddPlayer" class="primary">Ajouter la sélection</button>
@@ -806,8 +802,8 @@ div:has(> :is(#sweFinalTotal,#sweRevolutTotal)){flex-direction:column;align-item
           <div id="leagueTeamsCreationBox" class="player">
             <b>⚡ Création des équipes</b>
             <div id="leagueTeamsCreationText" class="muted" style="margin:5px 0 8px"></div>
-            <button id="generateLeagueTeams" class="primary">Créer les équipes avec les inscrits</button>
-            <div id="leagueGenerationInfo" class="muted" style="margin-top:8px"></div>
+            <button id="generateLeagueTeams" class="primary">Tirer les équipes au sort</button>
+            <div class="row" style="margin-top:12px"><button id="share66">Partager le tirage en direct</button><button id="stop66">Désactiver le lien public</button></div><div id="leagueGenerationInfo" class="muted" style="margin-top:8px"></div>
           </div>
 
           <div class="space"></div>
@@ -829,7 +825,7 @@ div:has(> :is(#sweFinalTotal,#sweRevolutTotal)){flex-direction:column;align-item
         <div id="leagueScoringBody" style="margin-top:12px"></div>
       </div>
 
-      <div class="card"><h2 class="sectiontitle">Classement des joueurs</h2><div id="rankTabs64" class="groups64" role="group" aria-label="Filtrer le classement"></div></div>
+      <div class="card" id="board66"><h2 class="sectiontitle">Classement individuel</h2><p>J · Matchs joués &nbsp; V · Victoires &nbsp; N · Nuls &nbsp; D · Défaites</p><div id="stand66"></div></div>
       <div class="grid g2">
         <div class="card"><h2 class="sectiontitle">⚽ Buteurs de cette Ligue</h2><div id="leagueScorers"></div></div>
         <div class="card"><h2 class="sectiontitle">🎯 Passeurs de cette Ligue</h2><div id="leagueAssists"></div></div>
@@ -1036,7 +1032,7 @@ div:has(> :is(#sweFinalTotal,#sweRevolutTotal)){flex-direction:column;align-item
 <link rel="stylesheet" href="./third-half-contributions-v4427.css?v=4430-compact-donors">
 <script src="./player-merge.js?v=wrapped-transfer" defer></script>
 <script src="./tournament-payment-review.js?v=dashboard26" defer></script>
-<link rel="stylesheet" href="/roster39.css?v=42"><link rel="stylesheet" href="./friday48.css?v=56"><script src="./friday-test.js?v=56" defer></script><script src="./app.js?v=players65" defer></script>
+<link rel="stylesheet" href="/roster39.css?v=42"><link rel="stylesheet" href="./friday48.css?v=56"><script src="./friday-test.js?v=56" defer></script><script src="./app.js?v=league66" defer></script>
 <script src="./assets/generated/swe-runtime-r550-part1.js?v=64" defer></script>
 
 

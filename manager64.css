@@ -59,3 +59,16 @@ html[data-swe-theme=dark] .formats64 span{color:white}
 .groups64 button{padding:9px;font-size:13px}
 #leagueCreateCard .grid{grid-template-columns:1fr}
 }
+.steps66{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:12px;padding:18px}
+.steps66 div{background:#e2f6ec;color:#064535;border-radius:15px;line-height:1.55;padding:16px;font-size:14px}
+.steps66 div:nth-child(2){background:#fff3c9;color:#644606}
+.steps66 div:last-child{background:#e7f2ff;color:#133968}
+.steps66 b{display:block;font-size:16px;margin-bottom:5px}
+#view-league #leagueList .start66,#view-league #share66,#view-league #invite66{background:#006148!important;color:white!important;border-radius:12px;font-weight:850;min-height:46px}
+#leagueSessionCard,#leagueAdminRegistrationCard{scroll-margin-top:100px}
+#view-league :is(#leagueList,#leagueAdminSessionTools) .row{flex-wrap:wrap}
+#leagueManualPlayerSelect{min-width:min(100%,240px);max-width:100%}
+.line66{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,minmax(23px,9%));gap:3px;align-items:center;font-size:14px;padding:10px 4px;border-bottom:1px solid #879e983d;font-weight:750;overflow-wrap:anywhere}
+.line66 b{text-align:center}.line66 b:nth-child(3){background:#006148;color:white;padding:6px 0;border-radius:7px}
+.line66:nth-child(2){background:#fff6ce;color:#543909;border-radius:10px}
+@media(max-width:600px){#leagueList .start66,#leagueManualAddPlayer{flex-basis:100%}#leagueSessionCard input,#leagueSessionCard select{min-width:0;max-width:100%;box-sizing:border-box}}

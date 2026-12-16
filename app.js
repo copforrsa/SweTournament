@@ -609,7 +609,7 @@ function hasAdminOps(){return isAdmin()||hasTemporaryAdmin()}
 function formatLabel(t){if(t?.format==='fast_conquest')return '⚔️ Fast Conquête';return t?.format==='king_of_pitch'?'Roi du terrain':(t?.format==='league'?'Ligue':'Classique')}
 function registrationLink(t){
   if(!t||!S.workspace?.public_token)return '';
-  if(t.short_code)return APP_URL+'?s='+encodeURIComponent(String(t.short_code).toUpperCase());
+  if(t.format!=='league'&&t.short_code)return APP_URL+'?s='+encodeURIComponent(String(t.short_code).toUpperCase());
   if(t.format==='league'){
     return APP_URL+'?public='+encodeURIComponent(S.workspace.public_token)+'&view=league-session&league='+encodeURIComponent(t.league_id||'')+'&tournament='+encodeURIComponent(t.id);
   }
@@ -4412,6 +4412,7 @@ function renderTeams(){
 
   if(controls)controls.classList.toggle('hidden',!canGenerate);
   const genBtn=$('#smartAutoTeams');if(genBtn&&t.format!=='league'&&S.workspaceFeatures.team_review_enabled&&hasGeneratedTournamentTeams()){genBtn.disabled=true;genBtn.title='Le tirage initial existe déjà. Utilise la validation collaborative ou annule la création.';}else if(genBtn){genBtn.disabled=false;genBtn.title='';}
+  if(genBtn)genBtn.textContent=t.format==='league'?'Tirer les équipes au sort':'⚡ Générer équipes équilibrées';
   const publishBtn=$('#publishTeamsOnline');
   if(publishBtn){
     const canPublish=canFullEdit&&t.format!=='league'&&(S.teams||[]).length>0;
@@ -4646,7 +4647,10 @@ async function runSmartTeamGeneration(isRedraw=false){
   if(t.format==='league'&&confirmed<4)return toast('Il faut au moins 4 joueurs confirmés.');
   const perTeam=Math.max(2,Math.min(11,Number($('#playersPerTeam').value)||5));
   const message=isRedraw?'Appliquer un nouveau tirage ?\n\nCe tirage consommera 1 des nouveaux tirages autorisés pour ce tournoi et relancera une fenêtre d’avis d’une heure.':'Générer les équipes ?\n\n• Les équipes préformées complètes restent intactes.\n• Les joueurs ayant déjà accepté leur équipe restent verrouillés.\n• Les invitations non confirmées et les inscrits en équipe aléatoire sont redistribués.\n• Les places libres sont complétées en recherchant le meilleur équilibre.\n• Les anciens matchs/buts liés à une ancienne répartition seront supprimés.';
-  if((isRedraw||S.matches.length||S.teams.length)&&!confirm(message))return;
+  if(t.format==='league'){
+    if(S.teams.length||S.matches.length)return toast('Le tirage est déjà effectué.');
+    if(!confirm('Clore les inscriptions et tirer les équipes au sort ?'))return;
+  }else if((isRedraw||S.matches.length||S.teams.length)&&!confirm(message))return;
   const btn=isRedraw?$('#applyTeamRedraw'):$('#smartAutoTeams');if(btn){btn.disabled=true;btn.textContent=isRedraw?'Nouveau tirage…':'Génération…';}
   try{
     const targetId=t.id;
@@ -4655,7 +4659,7 @@ async function runSmartTeamGeneration(isRedraw=false){
       const configured=await sb.rpc('admin_configure_tournament_team_review',{p_tournament_id:targetId,p_max_redraws:Math.min(4,Number(t.max_team_redraws??4)),p_requested:true,p_duration_minutes:60});
       if(configured.error)throw configured.error;
     }
-    const call=t.format==='league'?sb.rpc('generate_balanced_teams',{p_tournament_id:t.id,p_players_per_team:perTeam}):sb.rpc('generate_swe_tournament_teams',{p_tournament_id:t.id});
+    const call=t.format==='league'?sb.rpc('league_action66',{tid66:t.id,act:'draw'}):sb.rpc('generate_swe_tournament_teams',{p_tournament_id:t.id});
     const {data,error}=await call;if(error)throw error;
     let reviewError=null;
     if(t.format!=='league'&&t.team_review_requested&&S.workspaceFeatures.team_review_enabled){
@@ -4664,14 +4668,14 @@ async function runSmartTeamGeneration(isRedraw=false){
     }
     await loadAll();S.activeTour=targetId;S.teamCompetitionId=targetId;await loadTournament();renderAll();setView('teams');
     const n=Number(data?.team_count||S.teams.length||0);
-    if(t.format==='league')$('#teamBalanceInfo').textContent=n+' équipes générées automatiquement selon les niveaux privés définis par l’administrateur.';
+    if(t.format==='league')$('#teamBalanceInfo').textContent='Deux équipes tirées au sort pour ce SWÉ.';
     else{
       const subs=Number(data?.substitute_count||0),pitches=Number(data?.pitch_count||1),scores=(data?.team_scores||[]).map(x=>x.team_name+' '+(Number(x.score||0)*2).toFixed(1)+'/10 • '+x.mention).join(' · ');
       $('#teamBalanceInfo').innerHTML='<b>'+n+' équipes • '+pitches+' terrain'+(pitches>1?'s':'')+'</b>'+(subs?' • '+subs+' remplaçant'+(subs>1?'s':'')+' parmi les derniers inscrits':'')+'<br>🔒 Les équipes complètes et les joueurs ayant accepté leur place ont été conservés. Les autres joueurs ont été répartis dans les places libres pour équilibrer les niveaux.'+(scores?'<br><b>⚖️ Note moyenne équipes :</b> '+esc(scores):'')+'<br>Règle automatique : '+(data?.odd_team_rule?'2 buts d’écart = l’équipe dehors rentre, sinon 10 min maximum.':'matchs de 10 min.')+(t.team_review_requested&&S.workspaceFeatures.team_review_enabled?(reviewError?'<br><b>⚠️ Avis des co-gestionnaires :</b> les équipes sont créées, mais le lancement des votes a échoué. Relance la page puis réessaie.':'<br><b>🗳️ Validation :</b> les équipes restent masquées du lien public pendant la fenêtre d’avis des co-gestionnaires présents.'):'<br><b>👑 Composition administrateur :</b> les équipes sont publiées directement, sans vote.');
     }
     toast(reviewError?'Équipes générées, mais les votes n’ont pas démarré : '+reviewError.message:(isRedraw?'Nouveau tirage créé. Nouvelle fenêtre d’avis ouverte ✅':(t.team_review_requested?'Équipes générées • avis des co-gestionnaires ouvert ✅':n+' équipes générées et publiées ✅')));
   }catch(e){toast(e.message||'Impossible de générer les équipes')}
-  finally{if(btn){btn.disabled=false;btn.textContent=isRedraw?'🔄 Refaire le tirage':'⚡ Générer équipes équilibrées';}}
+  finally{if(btn){btn.disabled=false;btn.textContent=isRedraw?'🔄 Refaire le tirage':t.format==='league'?'Tirer les équipes au sort':'⚡ Générer équipes équilibrées';}}
 }
 $('#smartAutoTeams').onclick=()=>runSmartTeamGeneration(false);
 
@@ -4963,15 +4967,18 @@ $('#addMatch').onclick=async()=>{
 $('#roundRobin').onclick=async()=>{const t=currentTour();if(t?.rotation_mode==='king_of_pitch'&&t.rotation_state?.initialized)return toast('Le circuit est actif. Termine les matchs en cours pour créer la suite automatiquement.');if(!t||S.teams.length<2)return toast('Crée les équipes d’abord');if(t.format==='league')return toast('En Ligue, crée les matchs un par un afin d’indiquer le terrain de chaque match.');const existing=new Set(S.matches.map(m=>[m.home_team_id,m.away_team_id].sort().join('|'))),rows=[];let n=S.matches.length+1;for(let i=0;i<S.teams.length;i++)for(let j=i+1;j<S.teams.length;j++){const key=[S.teams[i].id,S.teams[j].id].sort().join('|');if(!existing.has(key))rows.push({tournament_id:t.id,home_team_id:S.teams[i].id,away_team_id:S.teams[j].id,match_order:n++})}if(!rows.length)return toast('Tous les matchs existent déjà');const {error}=await sb.from('matches').insert(rows);error?toast(error.message):toast(rows.length+' matchs générés')};
 
 
-function previewLeague64(){
- const n=$('#count64').valueAsNumber,legs=Number($('#legs64').value),el=$('#total64');
- if(!Number.isSafeInteger(n)||n<2||!Number.isSafeInteger(n*(n-1)*legs)){el.textContent='Indique au moins 2 équipes.';return}
- const each=(n-1)*legs,total=n*each/2;
- el.innerHTML='<b>'+total+' match'+(total>1?'s':'')+'</b><span>'+each+' par équipe</span>';
+let leagueVersion66=0;
+function table66(rows){
+ if(!rows.length)return '<p class="muted">Le classement apparaîtra dès le premier score validé.</p>';
+ let rank=0;
+ return '<div class="line66"><span>Rang · Joueur</span><b>J</b><b>V</b><b>N</b><b>D</b></div>'+rows.map((r,i)=>{
+  if(!i||r.v!==rows[i-1].v)rank=i+1;
+  return '<div class="line66"><span>'+rank+' · '+esc(r.player_name)+'</span><b>'+(r.v+r.n+r.d)+'</b><b>'+r.v+'</b><b>'+r.n+'</b><b>'+r.d+'</b></div>';
+ }).join('');
 }
-$('#count64').oninput=$('#legs64').onchange=previewLeague64;
-previewLeague64();
 async function renderLeague(){
+  const version=++leagueVersion66;
+  $('#stand66').textContent='';
   const disabled=$('#leagueFeatureDisabled'),createCard=$('#leagueCreateCard');
   if(!disabled||!createCard)return;
   const enabled=!!S.workspaceFeatures.league_enabled;
@@ -4979,7 +4986,7 @@ async function renderLeague(){
   const canCreate=hasAdminOps()||(isCoorg()&&S.myPermissions.can_create_tournaments);
   createCard.classList.toggle('hidden',!enabled||!hasAdminOps());
   $('#leagueSessionCard')?.classList.toggle('hidden',!enabled||!canCreate);
-  $('#leagueAdminRegistrationCard')?.classList.add('hidden');
+  $('#leagueAdminRegistrationCard')?.classList.toggle('hidden',!enabled||!hasAdminOps());
   const canScoreLeague=hasAdminOps()||(isCoorg()&&S.myPermissions.can_enter_scores);
   $('#leagueScoringCard')?.classList.toggle('hidden',!enabled||!canScoreLeague);
   document.querySelectorAll('#view-league .card').forEach(c=>{if(c!==disabled)c.style.opacity=enabled?'':'0.55'});
@@ -4993,7 +5000,7 @@ async function renderLeague(){
   const noLeague=$('#noLeagueForSession');
   const activeLeagues=S.leagues.filter(l=>l.status!=='finished');
   if(leagueSessionSelect){
-    const keep=leagueSessionSelect.value||S.activeLeague||'';
+    const keep=S.activeLeague||leagueSessionSelect.value||'';
     leagueSessionSelect.innerHTML='<option value="">Choisir une Ligue</option>'+activeLeagues.map(l=>'<option value="'+l.id+'">'+esc(l.name)+'</option>').join('');
     if(activeLeagues.some(l=>l.id===keep))leagueSessionSelect.value=keep;
     leagueSessionSelect.onchange=()=>{if(leagueSessionSelect.value){S.activeLeague=leagueSessionSelect.value;renderLeague();}};
@@ -5019,6 +5026,11 @@ async function renderLeague(){
     const row=document.createElement('div');row.className='row';row.style.marginTop='8px';
     const open=document.createElement('button');open.textContent=l.id===S.activeLeague?'Ligue sélectionnée':'Ouvrir';open.className=l.id===S.activeLeague?'green':'';
     open.onclick=()=>{S.activeLeague=l.id;renderLeague();};
+    if(canCreate&&l.status!=='finished'){
+      const start=document.createElement('button');start.textContent='+ Créer un SWÉ de ligue';start.className='start66';
+      start.onclick=()=>{S.activeLeague=l.id;renderLeague();$('#leagueSessionDate').focus({preventScroll:true});$('#leagueSessionCard').scrollIntoView({block:'start',behavior:'smooth'})};
+      row.append(start);
+    }
     row.appendChild(open);
     if(hasAdminOps()&&l.status!=='finished'){
       const finish=document.createElement('button');finish.textContent='Terminer';finish.className='danger';
@@ -5084,8 +5096,11 @@ async function renderLeague(){
       };
     }
   }
-  shareBox.innerHTML='<div class="readonly-note"><b>Pas d’inscription à la Ligue.</b> Utilise le lien d’inscription du Swé de Ligue concerné dans la liste ci-dessous.</div>';
-
+  shareBox.textContent='Retrouve les joueurs déjà classés dans la sélection du prochain SWÉ.';
+  const results=await sb.rpc('league_table66',{lid:league.id});
+  if(version!==leagueVersion66)return;
+  const previous66=new Set((results.data||[]).map(r=>r.pid));
+  $('#stand66').innerHTML=results.error?'Classement momentanément indisponible.':table66(results.data);
   const leagueTours=S.tournaments.filter(t=>t.format==='league'&&t.league_id===league.id).sort((a,b)=>String(b.tournament_date).localeCompare(String(a.tournament_date)));
   const box=$('#leagueDays');box.innerHTML='';
   if(!leagueTours.length)box.innerHTML='<p class="muted">Aucun Swé créé dans cette Ligue.</p>';
@@ -5142,12 +5157,12 @@ async function renderLeague(){
       tools?.classList.remove('hidden');noSession?.classList.add('hidden');
 
       const {data:registered,error:regError}=await sb.rpc('get_registered_players_for_tournament',{p_tournament_id:current.id});
+      if(version!==leagueVersion66)return;
       const rows=regError?[]:(Array.isArray(registered)?registered:[]);
       const presentRows=rows.filter(r=>r.present);
       const regIds=new Set(presentRows.map(r=>r.player_id));
-      const confirmedLeagueIds=new Set(S.leaguePlayers.filter(lp=>lp.league_id===league.id&&lp.status==='confirmed').map(lp=>lp.player_id));
       const available=S.players
-        .filter(p=>p.active&&confirmedLeagueIds.has(p.id)&&!regIds.has(p.id))
+        .filter(p=>p.active&&p.is_group_member!==false&&!regIds.has(p.id))
         .sort((a,b)=>a.name.localeCompare(b.name));
 
       const selectedSessionLabel=$('#leagueAdminSelectedSession');
@@ -5155,8 +5170,37 @@ async function renderLeague(){
       const registeredTitle=$('#leagueRegisteredTitle');
       if(registeredTitle)registeredTitle.textContent='Inscrits à CE Swé uniquement — '+(current.name||('Swé du '+current.tournament_date));
       const manualSel=$('#leagueManualPlayerSelect');
-      if(manualSel)manualSel.innerHTML=available.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
-
+      manualSel.replaceChildren();
+      for(const known of [true,false]){
+        const group=document.createElement('optgroup');group.label=known?'Déjà en ligue':'Autres membres actifs';
+        for(const pl of available.filter(pl=>previous66.has(pl.id)===known)){
+          group.append(new Option(pl.name+(pl.global_player_id?'':' · sans compte lié'),pl.id));
+        }
+        if(group.children.length)manualSel.append(group);
+      }
+      $('#veterans66').onclick=()=>{for(const o of manualSel.options)o.selected=previous66.has(o.value)};
+      const action66=async(act,ids=null)=>{
+        if(currentTour()?.id!==current.id||S.activeLeague!==league.id)return;
+        const {data,error}=await sb.rpc('league_action66',{tid66:current.id,act,ids});
+        if(error){toast(error.message);return}
+        return data;
+      };
+      $('#invite66').onclick=async()=>{
+        const ids=[...manualSel.selectedOptions].map(o=>o.value);
+        if(!ids.length)return toast('Sélectionne au moins un membre.');
+        if(!confirm('Inviter les membres sélectionnés à « '+current.name+' » ?'))return;
+        const r=await action66('invite',ids);
+        if(r)toast(r.sent+' invitation(s) envoyée(s) sur '+ids.length+'. Les doublons et comptes non liés sont exclus.');
+      };
+      $('#share66').onclick=async()=>{
+        if(!confirm('Toute personne ayant le lien pourra voir les noms des inscrits et les équipes. Activer le partage ?'))return;
+        const r=await action66('share');if(!r)return;
+        const url=location.origin+'/tirage66.html#'+r.token;
+        try{await navigator.clipboard.writeText(url);toast('Lien du tirage copié')}catch{prompt('Copie le lien du tirage',url)}
+      };
+      $('#stop66').onclick=async()=>{if(await action66('off'))toast('Lien public désactivé')};
+      const locked=S.teams.length>0||current.status==='finished'||league.status==='finished';
+      for(const id of ['leagueManualAddPlayer','invite66','generateLeagueTeams'])$('#'+id).disabled=locked;
       const count=$('#leagueRegisteredCount');
       if(count)count.textContent=presentRows.length+' participant'+(presentRows.length>1?'s':'')+' à ce Swé';
       const list=$('#leagueRegisteredPlayersList');
@@ -5225,7 +5269,7 @@ async function renderLeague(){
               '<button id="leagueSaveScore" class="primary" style="margin-top:10px">💾 Enregistrer le score</button>'+
             '</div>'+
             '<div class="player" style="margin-top:12px">'+
-              '<b>➕ Ajouter un buteur / passeur</b>'+
+              '<b>Buteurs et passeurs · facultatif</b>'+
               '<div class="grid g3" style="margin-top:8px">'+
                 '<select id="leagueGoalTeam"><option value="'+home.id+'">'+esc(home.name)+'</option><option value="'+away.id+'">'+esc(away.name)+'</option></select>'+
                 '<select id="leagueGoalScorer"><option value="">Buteur</option></select>'+
@@ -5235,6 +5279,14 @@ async function renderLeague(){
             '</div>'+
             '<div style="margin-top:12px"><h3 style="margin-bottom:8px">Buteurs enregistrés sur ce Swé</h3>'+goalRows+'</div>';
 
+          const verdict=document.createElement('p');
+          const showResult=()=>{
+            const a=$('#leagueHomeScore').valueAsNumber,b=$('#leagueAwayScore').valueAsNumber;
+            verdict.textContent=Number.isInteger(a)&&Number.isInteger(b)?home.name+'  '+(a>b?'V':a===b?'N':'D')+'  ·  '+a+' – '+b+'  ·  '+(b>a?'V':a===b?'N':'D')+'  '+away.name:'Saisis le score';
+          };
+          $('#leagueHomeScore').oninput=$('#leagueAwayScore').oninput=showResult;
+          $('#leagueSaveScore').before(verdict);
+          if(m.status==='finished')showResult();else verdict.textContent='Match à jouer';
           const teamSel=$('#leagueGoalTeam'),scorerSel=$('#leagueGoalScorer'),assistSel=$('#leagueGoalAssist');
           const fillLeagueGoalPlayers=()=>{
             const roster=playersForTeam(teamSel.value);
@@ -5244,7 +5296,8 @@ async function renderLeague(){
           teamSel.onchange=fillLeagueGoalPlayers;fillLeagueGoalPlayers();
 
           $('#leagueSaveScore').onclick=async()=>{
-            const hs=Math.max(0,Number($('#leagueHomeScore').value)||0),as=Math.max(0,Number($('#leagueAwayScore').value)||0);
+            const hs=$('#leagueHomeScore').valueAsNumber,as=$('#leagueAwayScore').valueAsNumber;
+            if(![hs,as].every(v=>Number.isSafeInteger(v)&&v>=0))return toast('Saisis deux scores entiers positifs ou nuls.');
             const b=$('#leagueSaveScore');b.disabled=true;
             const {error}=await sb.from('matches').update({home_score:hs,away_score:as,status:'finished',finished_at:new Date().toISOString()}).eq('id',m.id);
             b.disabled=false;if(error)return toast(error.message);
@@ -5275,6 +5328,7 @@ async function renderLeague(){
   }
 
   const {data,error}=await sb.rpc('get_league_rankings',{p_league_id:league.id});
+  if(version!==leagueVersion66)return;
   if(error){$('#leagueScorers').innerHTML='<p class="muted">'+esc(error.message)+'</p>';$('#leagueAssists').innerHTML='';return}
   let rows=Array.isArray(data)?data:[];
   let scor=rows.filter(x=>Number(x.goals)>0).sort((a,b)=>Number(b.goals)-Number(a.goals)||String(a.player_name).localeCompare(String(b.player_name)));
@@ -5332,11 +5386,11 @@ $('#createLeagueSession').onclick=async()=>{
   if(!pitchId)return toast('Choisis le terrain du Swé.');
   if(!startTime)return toast('Indique l’heure de réservation.');
   if(feeRaw===''||Number(feeRaw)<0)return toast('Indique le prix par participant.');
-  const {data,error}=await sb.rpc('create_league_session_v2',{
+  const {data,error}=await sb.rpc('league_day66',{
     p_league_id:league.id,
     p_date:date,
     p_name:$('#leagueSessionName').value.trim()||null,
-    p_max_players:100,
+    p_max_players:2*Number($('#size66').value),
     p_complex_id:complexId,
     p_pitch_id:pitchId,
     p_start_time:startTime,
@@ -5349,7 +5403,7 @@ $('#createLeagueSession').onclick=async()=>{
   S.activeLeague=league.id;S.activeTour=data;
 
   $('#leagueSessionName').value='';$('#leagueSessionReservationRef').value='';$('#leagueSessionRegistrationDeadline').value=defaultRegistrationDeadlineLocal($('#leagueSessionDate').value);
-  await loadAll();setView('league');toast('Swé créé dans « '+league.name+' » ✅');
+  await loadAll();setView('league');$('#leagueAdminRegistrationCard').scrollIntoView({block:'start'});toast('Swé créé dans « '+league.name+' » ✅');
 };
 
 $('#leagueManualAddPlayer').onclick=async()=>{
@@ -5376,11 +5430,12 @@ $('#generateLeagueTeams').onclick=async()=>{
   const t=currentTour();if(!t||t.format!=='league')return toast('Ouvre une journée de Ligue.');
   if(!hasAdminOps())return toast('Seul l’administrateur peut créer les équipes depuis l’onglet Ligue.');
   if(S.teams.length)return toast('Les équipes de ce Swé sont déjà enregistrées.');
+  if(!confirm('Clore les inscriptions et tirer les deux équipes au sort ?'))return;
   const b=$('#generateLeagueTeams');b.disabled=true;b.textContent='Création…';
-  const {data,error}=await sb.rpc('generate_league_two_teams',{p_tournament_id:t.id});
-  b.disabled=false;b.textContent='Créer les équipes avec les inscrits';
+  const {data,error}=await sb.rpc('league_action66',{tid66:t.id,act:'draw'});
+  b.disabled=false;b.textContent='Tirer les équipes au sort';
   if(error)return toast(error.message);
-  await loadTournament();renderAll();
+  await loadAll();setView('league');
   $('#leagueGenerationInfo').textContent='2 équipes créées avec '+Number(data?.player_count||0)+' joueurs confirmés.';
   toast('Équipes de Ligue créées ✅');
 };
@@ -6155,16 +6210,14 @@ async function loadPublicPage(token,bootState){
       if(g.assister_player_id&&leagueStats.has(g.assister_player_id))leagueStats.get(g.assister_player_id).a++;
     });
 
-    // Top Player = nombre de Swés / matchs de Ligue gagnés.
-    leagueMatches.forEach(m=>{
-      const hs=Number(m.home_score||0),as=Number(m.away_score||0);
-      if(hs===as)return;
-      const winnerId=hs>as?m.home_team_id:m.away_team_id;
-      teamPlayers.filter(tp=>tp.team_id===winnerId).forEach(tp=>{
-        if(leagueStats.has(tp.player_id))leagueStats.get(tp.player_id).w++;
-      });
-    });
-
+    for(const m of leagueMatches.filter(m=>m.status==='finished')){
+      const diff=m.home_score-m.away_score;
+      for(const tp of teamPlayers.filter(tp=>[m.home_team_id,m.away_team_id].includes(tp.team_id))){
+        const row=leagueStats.get(tp.player_id);if(!row)continue;
+        const key=!diff?'n':(tp.team_id===m.home_team_id?diff:-diff)>0?'w':'d';
+        row[key]=(row[key]||0)+1;
+      }
+    }
     let leagueScorers=[...leagueStats.values()].filter(x=>x.g>0).sort((a,b)=>b.g-a.g||b.a-a.a||a.name.localeCompare(b.name));
     let prevGoals=null,goalRank=0;
     leagueScorers=leagueScorers.map((x,i)=>{if(x.g!==prevGoals){goalRank=i+1;prevGoals=x.g}return {...x,rank:goalRank}});
@@ -6173,13 +6226,10 @@ async function loadPublicPage(token,bootState){
     let prevAssists=null,assistRank=0;
     leagueAssists=leagueAssists.map((x,i)=>{if(x.a!==prevAssists){assistRank=i+1;prevAssists=x.a}return {...x,rank:assistRank}});
 
-    let leagueWinners=[...leagueStats.values()].filter(x=>x.w>0).sort((a,b)=>b.w-a.w||b.g-a.g||b.a-a.a||a.name.localeCompare(b.name));
-    let prevWins=null,winRank=0;
-    leagueWinners=leagueWinners.map((x,i)=>{if(x.w!==prevWins){winRank=i+1;prevWins=x.w}return {...x,rank:winRank}});
-
+    const leagueWinners=[...leagueStats.values()].filter(x=>x.w||x.n||x.d).sort((a,b)=>b.w-a.w||a.name.localeCompare(b.name));
     const scorersHtml=leagueScorers.slice(0,10).map(x=>'<div class="rank"><b>'+x.rank+'</b><span>'+esc(x.name)+'</span><b class="right">'+x.g+' but'+(x.g>1?'s':'')+'</b></div>').join('')||'<p class="muted">Aucun but enregistré pour le moment.</p>';
     const assistsHtml=leagueAssists.slice(0,10).map(x=>'<div class="rank"><b>'+x.rank+'</b><span>'+esc(x.name)+'</span><b class="right">'+x.a+' passe'+(x.a>1?'s':'')+'</b></div>').join('')||'<p class="muted">Aucune passe enregistrée pour le moment.</p>';
-    const winnersHtml=leagueWinners.slice(0,10).map(x=>'<div class="rank"><b>'+(x.rank===1?'👑':x.rank)+'</b><span><b>'+esc(x.name)+'</b><div class="muted">Top Player • victoires en Swé de Ligue</div></span><b class="right">'+x.w+' victoire'+(x.w>1?'s':'')+'</b></div>').join('')||'<p class="muted">Aucune victoire individuelle enregistrée pour le moment.</p>';
+    const winnersHtml=table66(leagueWinners.map(x=>({player_name:x.name,v:x.w,n:x.n||0,d:x.d||0})));
 
     const memberHtml=confirmedMembers.map((p,i)=>{
       const first=p.temporary_league_member&&p.league_origin_id===league.id;
@@ -6240,7 +6290,7 @@ async function loadPublicPage(token,bootState){
       '<div class="grid g3">'+
         '<div class="card"><h2 class="sectiontitle">⚽ Meilleurs buteurs</h2>'+scorersHtml+'</div>'+
         '<div class="card"><h2 class="sectiontitle">🎯 Meilleurs passeurs</h2>'+assistsHtml+'</div>'+
-        '<div class="card"><h2 class="sectiontitle">👑 Top Player</h2><div class="muted" style="margin-bottom:8px">Classement par nombre de Swés de Ligue gagnés.</div>'+winnersHtml+'</div>'+
+        '<div class="card"><h2 class="sectiontitle">Classement individuel</h2>'+table66(winners.map(x=>({player_name:x.name,v:x.w,n:x.n||0,d:x.d||0})))+'</div>'+
       '</div>'+
       latestSweHtml+
       prizeHtml+
@@ -8211,19 +8261,26 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     goals.filter(g=>leagueMatchIds.has(g.match_id)).forEach(g=>{if(g.scorer_player_id)leaguePlayerIds.add(g.scorer_player_id);if(g.assister_player_id)leaguePlayerIds.add(g.assister_player_id);});
     const stats=new Map(players.filter(pl=>leaguePlayerIds.has(pl.id)).map(pl=>[pl.id,{id:pl.id,name:pl.name,g:0,a:0,w:0}]));
     goals.filter(g=>leagueMatchIds.has(g.match_id)).forEach(g=>{if(!g.is_own_goal&&stats.has(g.scorer_player_id))stats.get(g.scorer_player_id).g++;if(g.assister_player_id&&stats.has(g.assister_player_id))stats.get(g.assister_player_id).a++;});
-    leagueMatches.forEach(m=>{const hs=Number(m.home_score||0),as=Number(m.away_score||0);if(hs===as)return;const winner=hs>as?m.home_team_id:m.away_team_id;teamPlayers.filter(tp=>tp.team_id===winner).forEach(tp=>{if(stats.has(tp.player_id))stats.get(tp.player_id).w++;});});
+    for(const m of leagueMatches.filter(m=>m.status==='finished')){
+      const diff=m.home_score-m.away_score;
+      for(const tp of teamPlayers.filter(tp=>[m.home_team_id,m.away_team_id].includes(tp.team_id))){
+        const row=stats.get(tp.player_id);if(!row)continue;
+        const key=!diff?'n':(tp.team_id===m.home_team_id?diff:-diff)>0?'w':'d';
+        row[key]=(row[key]||0)+1;
+      }
+    }
     function leagueRanks(arr,key){let prev=null,rank=0;return arr.sort((a,b)=>b[key]-a[key]||a.name.localeCompare(b.name)).map((x,i)=>{if(x[key]!==prev){rank=i+1;prev=x[key]}return {...x,rank};});}
     const scorers=leagueRanks([...stats.values()].filter(x=>x.g>0),'g');
     const assists=leagueRanks([...stats.values()].filter(x=>x.a>0),'a');
-    const winners=leagueRanks([...stats.values()].filter(x=>x.w>0),'w');
+    const winners=leagueRanks([...stats.values()].filter(x=>x.w||x.n||x.d),'w');
 
     const sessionRegs=registrations.filter(r=>r.tournament_id===regTour.id);
     const confirmed=sessionRegs.filter(r=>r.present&&r.registration_status!=='waitlist').length;
     const waiting=sessionRegs.filter(r=>r.registration_status==='waitlist').length;
-    const leagueMembers=players.filter(pl=>pl.active&&confirmedLeagueIds.has(pl.id)).sort((a,b)=>a.name.localeCompare(b.name));
+    const leagueMembers=players.filter(pl=>pl.active&&pl.is_group_member!==false).sort((a,b)=>a.name.localeCompare(b.name));
 
     const sessions=tournaments.filter(t=>t.format==='league'&&t.league_id===linkedLeague.id).sort((a,b)=>String(a.tournament_date).localeCompare(String(b.tournament_date)));
-    const played=sessions.filter(s=>leagueMatches.some(m=>m.tournament_id===s.id));
+    const played=sessions.filter(s=>leagueMatches.some(m=>m.tournament_id===s.id&&m.status==='finished'));
     const latestSession=played.length?played[played.length-1]:null;
     const latestMatch=latestSession?(leagueMatches.filter(m=>m.tournament_id===latestSession.id).pop()||null):null;
 
@@ -8242,8 +8299,8 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
         (regTour.reservation_reference?'<div class="muted" style="margin-top:8px">Réservation : <b>'+esc(regTour.reservation_reference)+'</b></div>':'')+
         '<div class="muted" style="margin:10px 0">Ce lien concerne uniquement ce Swé. Les informations affichées en dessous concernent uniquement la Ligue <b>'+esc(linkedLeague.name)+'</b>.</div>'+
         '<div class="player"><b>'+confirmed+'/'+(regTour.max_players||100)+' confirmés</b>'+(waiting?' • '+waiting+' remplaçant'+(waiting>1?'s':''):'')+'</div>'+
-        '<div class="readonly-note" style="margin:10px 0"><b>Tu es membre de la Ligue ?</b> Cela te permet de t’inscrire ici, mais tu n’es participant à ce Swé que si tu cliques sur « Je participe à ce Swé ».</div>'+
-        '<div class="space"></div><select id="leagueSessionPublicPlayer"><option value="">Choisis ton nom parmi les membres de la Ligue</option>'+leagueMembers.map(pl=>'<option value="'+pl.id+'">'+esc(pl.name)+'</option>').join('')+'</select>'+
+        '<div class="readonly-note" style="margin:10px 0"><b>Tu es membre du groupe ?</b> Cela te permet de t’inscrire ici, mais tu n’es participant à ce Swé que si tu cliques sur « Je participe à ce Swé ».</div>'+
+        '<div class="space"></div><select id="leagueSessionPublicPlayer"><option value="">Choisis ton nom parmi les membres du groupe</option>'+leagueMembers.map(pl=>'<option value="'+pl.id+'">'+esc(pl.name)+'</option>').join('')+'</select>'+
         '<div class="space"></div><div class="row"><button id="leagueSessionPublicJoin" class="primary">✅ Je participe à CE Swé</button><button id="leagueSessionPublicLeave">❌ Je ne participe pas à CE Swé</button></div>'+
         '<div id="leagueSessionPublicStatus" class="muted" style="margin-top:8px"></div>'+
         '<h3 style="margin-top:18px">👥 Participants inscrits à CE Swé</h3><div class="muted" style="margin-bottom:8px">Cette liste est indépendante de la liste des membres de la Ligue.</div><div id="leagueSessionPublicRegistered"></div>'+
@@ -8257,6 +8314,10 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
 
     const renderRegistered=()=>{$('#leagueSessionPublicRegistered').innerHTML=sessionRegs.filter(r=>r.present).map(r=>{const pl=pmap.get(r.player_id);return '<div class="player row"><span style="flex:1">'+esc(pl?.name||'Joueur')+'</span><span class="guest-badge">'+(r.registration_status==='waitlist'||r.is_substitute?'Remplaçant':'Confirmé')+'</span></div>';}).join('')||'<p class="muted">Aucun inscrit pour le moment.</p>';};
     renderRegistered();
+    if(!regTour.registration_open||regTour.status==='finished'||(regTour.registration_deadline&&Date.parse(regTour.registration_deadline)<=Date.now())){
+      for(const id of ['leagueSessionPublicJoin','leagueSessionPublicLeave','leagueSessionPublicPlayer'])$('#'+id).disabled=true;
+      $('#leagueSessionPublicStatus').textContent='Inscriptions closes.';
+    }
     $('#leagueSessionPublicJoin').onclick=async()=>{const pid=$('#leagueSessionPublicPlayer').value;if(!pid)return $('#leagueSessionPublicStatus').textContent='Choisis ton nom.';const b=$('#leagueSessionPublicJoin');b.disabled=true;const {data,error}=await registerWithCooler('public_tournament_registration',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_action:'join'});b.disabled=false;if(error)return $('#leagueSessionPublicStatus').textContent=error.message;$('#leagueSessionPublicStatus').textContent=data?.status==='waitlist'?'🟠 Tu es inscrit comme remplaçant.':'🟢 Inscription au Swé confirmée !';setTimeout(()=>location.reload(),450);};
     $('#leagueSessionPublicLeave').onclick=async()=>{const pid=$('#leagueSessionPublicPlayer').value;if(!pid)return $('#leagueSessionPublicStatus').textContent='Choisis ton nom.';const b=$('#leagueSessionPublicLeave');b.disabled=true;const {error}=await sb.rpc('public_tournament_registration',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_action:'absent'});b.disabled=false;if(error)return $('#leagueSessionPublicStatus').textContent=error.message;$('#leagueSessionPublicStatus').textContent='Inscription retirée.';setTimeout(()=>location.reload(),450);};
     return;
