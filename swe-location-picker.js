@@ -24,8 +24,8 @@ function loadLeaflet(){
  if(window.L?.map)return Promise.resolve(window.L);
  if(leafletPromise)return leafletPromise;
  leafletPromise=new Promise((resolve,reject)=>{
-  const css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';css.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';css.crossOrigin='anonymous';document.head.append(css);
-  const script=document.createElement('script');script.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';script.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';script.crossOrigin='anonymous';
+  const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/leaflet/leaflet.css';css.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';css.crossOrigin='anonymous';document.head.append(css);
+  const script=document.createElement('script');script.src='/assets/leaflet/leaflet.js';script.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';script.crossOrigin='anonymous';
   const fail=()=>{script.remove();css.remove();leafletPromise=null;reject(Error('Carte indisponible. Réessaie ou recherche une adresse.'))};
   script.onload=()=>window.L?.map?resolve(window.L):fail();script.onerror=fail;document.head.append(script);
  });return leafletPromise;
@@ -85,20 +85,36 @@ function mount(host,{address,onChange}={}){
      ['Vue aérienne','ORTHOIMAGERY.ORTHOPHOTOS','jpeg']
     ];
     let current=null;
-    function displayLayer(index,fallback=false){
+    function displayLayer(index){
      if(current){current.off('load');map.removeLayer(current)}
      const [title,layer,format]=layers[index];
      Array.from(bar.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
-     info.hidden=!fallback;
-     if(fallback)info.textContent='Plan indisponible. Vue aérienne activée.';
-     const url='https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER='+layer+'&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}&FORMAT=image/'+format;
-     const tiles=L.tileLayer(url,{minZoom:6,maxZoom:20,maxNativeZoom:18,updateWhenIdle:true,keepBuffer:1,attribution:'© <a href="https://www.ign.fr/" target="_blank" rel="noopener noreferrer">IGN</a> · '+title});
+     info.hidden=true;
+     const opts={minZoom:6,maxZoom:20,maxNativeZoom:18,updateWhenIdle:true,keepBuffer:1,attribution:'© <a href="https://www.ign.fr/" target="_blank" rel="noopener noreferrer">IGN</a> · '+title};
+     const wmts='https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER='+layer+'&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}&FORMAT=image/'+format;
+     const tiles=L.tileLayer.wms('https://data.geopf.fr/wms-r',{...opts,version:'1.3.0',uppercase:true,layers:layer,format:'image/jpeg'});
      current=tiles;
+     tiles.createTile=function(coords,done){
+      const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';
+      let retry=false,timer;
+      function finish(error){clearTimeout(timer);img.onload=img.onerror=null;if(current===tiles&&!disposed&&tiles._map)done(error,img)}
+      function fail(){
+       clearTimeout(timer);
+       if(disposed||current!==tiles||!tiles._map)return;
+       if(retry){finish(Error('Tuile indisponible'));return}
+       retry=true;timer=setTimeout(fail,12000);
+       img.src=L.Util.template(wmts,{x:coords.x,y:coords.y,z:coords.z});
+      }
+      img.onload=()=>finish(null);img.onerror=fail;
+      timer=setTimeout(fail,9000);img.src=this.getTileUrl(coords);
+      img.cancel58=()=>{clearTimeout(timer);img.onload=img.onerror=null};
+      return img;
+     };
+     tiles.on('tileunload',e=>e.tile.cancel58?.());
      tiles.on('load',()=>{
-      if(disposed||current!==tiles)return;
-      if(tiles.getContainer().querySelector('img.leaflet-tile-loaded')){if(!fallback)info.hidden=true;return}
-      if(index===0){queueMicrotask(()=>{if(!disposed&&current===tiles)displayLayer(1,true)});return}
-      info.hidden=false;info.textContent='Carte indisponible. Tu peux réessayer avec Plan, utiliser le GPS ou rechercher une adresse.';
+      if(disposed||current!==tiles||!tiles.getContainer())return;
+      info.hidden=Array.from(tiles.getContainer().querySelectorAll('img')).some(img=>img.naturalWidth>0);
+      if(!info.hidden)info.textContent=title+' indisponible. Touche à nouveau ce bouton pour réessayer ou utilise la recherche par adresse.';
      });
      tiles.addTo(map);
     }

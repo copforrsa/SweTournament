@@ -585,7 +585,24 @@ window.sweVenueOffer=function(host){
   choose('organizer',true);window.scrollTo(0,0);
  };
 };
+async function myPortrait58(){
+ const card=E('playerPortrait58'),uid=state()?.session?.user?.id;
+ if(!card)return;
+ card.hidden=true;card.replaceChildren();
+ if(!uid)return;
+ try{
+ const {data}=await api().rpc('my_portraits58');
+ if(!data?.length||state()?.session?.user?.id!==uid)return;
+ const title=document.createElement('h2');title.textContent='Mon portrait SWÉ';card.append(title);
+ for(const x of data){
+ const name=document.createElement('strong'),text=document.createElement('p');
+ name.textContent=x.player_name+' · '+x.group_name;text.textContent=x.portrait;card.append(name,text);
+ }
+ card.hidden=false;
+ }catch{}
+}
 async function profilePlaces(){
+ myPortrait58();
  const card=E('personalPlaces'),client=api();
  if(!card||!client)return;
  card.hidden=true;
@@ -598,10 +615,10 @@ async function profilePlaces(){
    const row=document.createElement('p'),link=document.createElement('a');
    link.href='https://www.google.com/maps/search/?api=1&query='+Number(x.latitude)+','+Number(x.longitude);
    link.target='_blank';link.rel='noopener noreferrer';link.textContent=x.name+' · '+x.address+' ↗';
-   row.append(link,' · '+(!x.shared?'Privé':x.status==='active'?'Publié':'En attente'));card.append(row);
+   row.append(link,' · '+(!x.shared?'Privé':x.status==='active'?'Publié':'En attente'));card.append(row);if(window.VenueSheet)card.append(window.VenueSheet.card(x,client));
   }
   const add=document.createElement('button');add.className='btn';add.textContent='＋ Ajouter un lieu';
-  add.onclick=()=>{creator();const places=E('simplePlaces');if(places)places.open=true;document.addEventListener('simple:places-ready',()=>places?.scrollIntoView({block:'center'}),{once:true})};
+  add.onclick=()=>{const show=()=>{const places=E('simplePlaces');if(!places||places.hidden)return;places.open=true;places.scrollIntoView({block:'start'});E('placeName')?.focus({preventScroll:true})};document.addEventListener('simple:places-ready',show,{once:true});creator();show()};
   card.append(add);card.hidden=false;
  }catch(_){card.hidden=true}
 }
@@ -636,7 +653,7 @@ window.addEventListener('popstate',event=>{
 function choose(panel,focus=false){
  // Ancient links to Mes inscriptions now lead to the unified Mes SWÉ view.
  if(panel==='registrations')panel='mine';
- if(!panels.includes(panel))return;selected=panel;recordPanel(panel);paint();if(panel==='profile')profilePlaces();if(panel==='organizer'){if(window.SWEOrganizerOffers52?.mount)window.SWEOrganizerOffers52.mount();else openOffers();}
+ if(!panels.includes(panel))return;selected=panel;recordPanel(panel);if(panel==='profile'&&E('playerPortrait58'))E('playerPortrait58').dataset.uid='';paint();if(panel==='organizer'){if(window.SWEOrganizerOffers52?.mount)window.SWEOrganizerOffers52.mount();else openOffers();}
  if(focus){const target=E('view-myplayer').querySelector('[data-player-sections]:not(.swe-player-filtered) h2');if(target){target.tabIndex=-1;target.focus({preventScroll:true})}}
 }
 function nativeView(view){
@@ -712,6 +729,7 @@ function ensure(view){
  b.disabled=true;await window.sweCallSlot(b.dataset.callSlot,b.nextElementSibling);b.disabled=false;
  });
  const places=node('section','personalPlaces','');places.hidden=true;places.className='card';view.append(places);group(places,'profile',25);
+ const portrait=node('section','playerPortrait58','');portrait.hidden=true;portrait.className='card';view.append(portrait);group(portrait,'profile',2);
  header.querySelector('a').onclick=e=>{e.preventDefault();choose('home')};
  E('swePlayerLogout').onclick=()=>E('logout')?.click();
  E('swePlayerAccountToggle').onclick=e=>{e.stopPropagation();const open=!E('swePlayerAccountMenu').classList.contains('hidden');closeAccount();if(!open){E('swePlayerAccountMenu').classList.remove('hidden');e.currentTarget.setAttribute('aria-expanded','true')}};
@@ -974,7 +992,7 @@ function paint(){
   discoveryLoadedAt=0;discoveryLoading=false;sizes.clear();E('sweIndependentDiscoveryRows')?.replaceChildren();community=null;busy=false;loadedAt=0;generation++}
  if(history.state?.swePlayer?.user!==uid)recordPanel(selected,true);
  else if(history.state.swePlayer.panel==='creator')recordPanel(selected);
- ensure(view);updateAccount();decorate(view);if(!E('workspaceSetup')?.classList.contains('hidden'))offerMode(true);view.dataset.playerPanel=selected;
+ ensure(view);if(selected==='profile'&&E('playerPortrait58').dataset.uid!==uid){E('playerPortrait58').dataset.uid=uid;profilePlaces()}updateAccount();decorate(view);if(!E('workspaceSetup')?.classList.contains('hidden'))offerMode(true);view.dataset.playerPanel=selected;
  const hero=E('playerProfileBanner');if(hero){const pref=selected==='preferences';hero.querySelector('h2').textContent=pref?'Mes préférences':'Mon profil';const link=hero.querySelector('button');link.dataset.playerPanel=pref?'profile':'preferences';link.textContent=pref?'← Mon profil':'Mes préférences →'}
  view.querySelectorAll('[data-player-sections]').forEach(n=>n.classList.toggle('swe-player-filtered',!n.dataset.playerSections.split(' ').includes(selected)));
  view.querySelectorAll('#swePlayerNav button').forEach(b=>{const yes=b.dataset.playerPanel===selected;b.setAttribute('aria-current',yes?'page':'false')});

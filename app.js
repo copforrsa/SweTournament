@@ -6679,7 +6679,8 @@ async function loadPublicPage(token,bootState){
     if(president)add('👑 Président','gold42');
     const portrait=typeof players45==='undefined'?null:players45[testing?pl.portraitId:pl.id];
     const profile=typeof portraits46==='undefined'?null:portraits46[testing?pl.portraitId:pl.id];
-    const line=special?draw43(s,gap,regTour.id+pl.id,used,president,portrait):profile?.[1]||'';
+    const custom=Array.isArray(s.monthly);
+    const line=special?draw43(s,gap,regTour.id+pl.id,used,!custom&&president,custom?{lines:s.monthly}:portrait):s.portrait??profile?.[1]??'';
     const story=[s.last?'Dernier SWÉ le '+esc(s.last.split('-').reverse().join('/')):'',line?'<i>'+esc(line)+'</i>':''].filter(Boolean).join(' · ');
     return '<span class="chips42">'+chips.join('')+'</span><span class="story42">'+
       story+'</span>';
