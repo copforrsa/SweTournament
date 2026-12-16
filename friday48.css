@@ -25,7 +25,7 @@ body.friday48 #sweThemeToggle{position:static!important;transform:none!important
 .friday48 #publicView :is(.sp-card,.sp-flow-step,.sp-history){background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:0 6px 18px #06372905;border-radius:20px}
 .friday48 #publicView :is(h2,h3,.sp-name-label,.sp-subtext,.sp-count strong,.sp-flow-content,.sp-card summary){color:var(--ink)!important}
 .friday48 #publicView :is(.muted,.sp-flow-step header p,.sp-count small,.sp-split){color:var(--mut)!important}
-.friday48 #publicView :is(.sp-eyebrow,.sp-count>span):not(#registrationFormat){color:var(--green)!important;font-weight:850}
+.friday48 #publicView :is(.sp-eyebrow,.sp-count>span):not(#registrationFormat,.sp-player-heading *){color:var(--green)!important;font-weight:850}
 .friday48 #registrationSummary .sp-split,.friday48 #registrationSummary .sp-subtext{display:none}
 .friday48 #publicView #registrationSummary{padding:18px 22px}
 .friday48 #registrationSummary .sp-count{margin:4px 0 10px}
@@ -147,3 +147,8 @@ body.friday48 #sweThemeToggle{position:static!important;transform:none!important
 .friday48 #publicView .rosterRow39 .paid49{background:#cff6de!important;color:#005138!important}
 @media(min-width:781px){.friday48 .bar49{order:0}}
 @media(max-width:780px){.friday48 .bar49{display:grid;grid-template-columns:1fr}.friday48 #publicView .bar49 .jump48{min-height:36px}}
+.friday48 #publicView .sp-player-stats .sp-player-heading{background:linear-gradient(115deg,#04352d,#006047)!important;gap:12px;flex-wrap:wrap}
+.friday48 #publicView .sp-player-stats .sp-player-heading>div{min-width:0;flex:0 1 auto}
+.friday48 #publicView .sp-player-stats .sp-player-heading h3{color:#fff!important;font:900 23px/1.2 system-ui;letter-spacing:-.5px;margin:6px 0 0;white-space:normal;overflow-wrap:anywhere}
+.friday48 #publicView .sp-player-stats .sp-player-heading .sp-eyebrow{color:#ffdc54!important;letter-spacing:1.2px;margin:0}
+.friday48 #publicView .sp-player-stats .sp-player-heading .sp-season-tag{color:white!important;background:#022e2580!important;border-color:#ffffff60}
