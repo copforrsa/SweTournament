@@ -1,4 +1,4 @@
-/* Group-scoped memorable quotes; loaded only on demand. */
+/* Group-scoped memorable quotes; scoped to the current workspace. */
 (()=>{
 'use strict';
 const E=id=>document.getElementById(id);
@@ -40,6 +40,7 @@ async function open(playerId,name,admin=null){
    if(!live())return;if(r.error)throw r.error;
    rows=Array.isArray(r.data)?r.data:[];loaded=true;
    if(action==='add'||action==='edit'||(action==='delete'&&editing===id))reset();
+   if(!admin&&action!=="list"){snapshot=null;schedule()}
    paint();status.textContent=action==='list'?'':action==='delete'?'Phrase supprimée.':'Phrase enregistrée.';
   }catch(err){if(live())status.textContent=err?.message||'Action impossible. Réessaie.'}
   finally{busy=false;if(live())controls()}
@@ -49,10 +50,42 @@ async function open(playerId,name,admin=null){
  d.showModal();request('list');
 }
 if(location.pathname.startsWith('/forssadmin/')){window.openPrivateNotes58=open;return}
+let scope='',snapshot=null;
+function paint65(slot,data){
+ if(slot._snapshot===data)return;
+ slot._snapshot=data;
+ slot.replaceChildren();
+ if(!data||data.pending){slot.textContent='Chargement des phrases…';return}
+ if(data.error){
+  const retry=node('button','Phrases indisponibles · Réessayer');
+  retry.type='button';retry.onclick=()=>{snapshot=null;schedule()};slot.append(retry);return
+ }
+ const row=data.get(slot.dataset.id)||{};
+ if(row.portrait)slot.append(node('small','PORTRAIT SWÉ'),node('blockquote',row.portrait));
+ for(const [title,lines] of [['Phrases du mois',row.monthly],['Notes privées du groupe',row.notes]]){
+  if(!lines?.length)continue;
+  const section=node('details');
+  section.append(node('summary',title+' · '+lines.length));
+  for(const line of lines)section.append(node('p',line));
+  slot.append(section)
+ }
+ if(!slot.children.length)slot.append(node('small','Aucune phrase enregistrée'));
+}
+function fetch65(s){
+ const key=s.session.user.id+'/'+s.workspace.id;
+ if(scope===key&&snapshot)return;
+ scope=key;
+ const pending=snapshot={pending:true};
+ sb.rpc('roster_phrases65',{wid:s.workspace.id}).then(({data,error})=>{
+  if(snapshot!==pending)return;
+  snapshot=error?{error:true}:new Map(data.map(r=>[String(r.player_id),r]));schedule()
+ }).catch(()=>{if(snapshot===pending){snapshot={error:true};schedule()}});
+}
 function attach(){
  const s=state(),view=E('view-players');
  if(context&&(!allowed(s)||context.uid!==s.session.user.id||context.wid!==String(s.workspace.id)))close();
- if(!view||!view.classList.contains('active')||!allowed(s)){view?.querySelectorAll('[data-group-phrases-button]').forEach(x=>x.remove());return}
+ if(!view||!view.classList.contains('active')||!allowed(s)){snapshot=null;view?.querySelectorAll('[data-group-phrases-button],.story65').forEach(x=>x.remove());return}
+ fetch65(s);
  const players=new Map((s.players||[]).filter(p=>p.is_group_member!==false).map(p=>[String(p.id),p]));
  function add(host,id,name){
   if(!id||host.querySelector(':scope > [data-group-phrases-button]'))return;
@@ -60,7 +93,15 @@ function attach(){
   host.append(btn);
  }
  for(const card of E('playersList')?.querySelectorAll(':scope > .player[data-player-id]')||[]){
-  const p=players.get(card.dataset.playerId);if(!p)continue;add(card,String(p.id),p.name);
+  const p=players.get(card.dataset.playerId);if(!p)continue;let slot=card.querySelector('.story65');
+  if(!slot){
+   slot=node('section',null,'story65');slot.dataset.id=String(p.id);
+   const body=node('div');slot.append(body);body.dataset.id=String(p.id);
+   card.append(slot);
+   add(slot,String(p.id),p.name);
+   slot.lastChild.textContent='Gérer les notes privées';
+  }
+  paint65(slot.firstChild,snapshot);
  }
  for(const host of view.querySelectorAll('[data-group-phrase-player]'))add(host,host.dataset.groupPhrasePlayer,host.dataset.groupPhraseName);
 }

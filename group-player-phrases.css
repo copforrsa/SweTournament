@@ -20,3 +20,22 @@ html[data-swe-theme=dark] #sweGroupPhraseDialog .swe-phrase-item{background:#203
 html[data-swe-theme=dark] #sweGroupPhraseDialog blockquote{color:#a7f0c8}
 html[data-swe-theme=dark] #sweGroupPhraseDialog small{color:#bdcde0}
 html[data-swe-theme=dark] .swe-group-phrases-button{background:#224738!important;color:#b1f4d0!important;border-color:#526b83!important}
+
+#view-players #playersList>.player[data-player-id]:not([hidden]):not(.swe4477-search-hidden){display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:14px;margin:20px 0;border-radius:22px;border:1px solid #b6d6cb;box-shadow:0 6px 18px #003d3210;overflow-wrap:anywhere;min-width:0}
+#playersList .head65{order:-4;display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:-14px -14px 0;padding:19px;border-radius:21px 21px 0 0;background:linear-gradient(105deg,#042e29 0%,#006049ec 74%,#004837c9),url('/assets/simple/field-1.webp') center 55%/cover;color:white}
+#playersList .identity65{min-width:min(100%,210px);line-height:1.45}
+#playersList .identity65>b{font-size:clamp(21px,3vw,27px);font-weight:900;color:white!important}
+#playersList .identity65 .muted{color:#d7f6ec!important;font-size:13px;margin-top:4px}
+#playersList .actions65 button:is(.danger,.player-action-disable,.player-action-enable){background:#fff!important;color:#902f33!important;border:none!important;border-radius:12px;min-height:44px}
+#playersList .story65{order:-2;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:5px 3px}
+#playersList .story65>div{flex:1 1 270px;min-width:0}
+#playersList .story65 small{font-weight:800;letter-spacing:.07em;font-size:12px}
+#playersList .story65 blockquote{margin:7px 0 3px;padding:2px 12px;border-left:4px solid #ffca24;font-weight:650;line-height:1.5;font-size:16px}
+#playersList .story65 p{border-left:2px solid #70ba9c;margin:8px 0;padding:4px 12px}
+#playersList :is(.story65,.panel65) summary{cursor:pointer;font-weight:800;padding:12px 0}
+#playersList .panel65>summary,#playersList .swe-composite-4273{background:#e5f6ef;color:#005542!important;padding:13px 15px;border-radius:12px}
+#playersList .swe-composite-4273{order:-3;margin:0!important}
+#playersList .panel65{min-width:0}
+#playersList .panel65 .player-rating-card button:disabled{background:#deebe6!important;color:#30574b!important;box-shadow:none!important;opacity:1}
+@media(max-width:600px){#playersList .head65>.identity65{flex:1 1 0%!important;min-width:0!important}#playersList .actions65 button{flex:1 1 auto}#playersList .story65 button{width:100%}}
+#playersList .actions65{margin-top:16px;padding-top:12px;border-top:1px solid #d6e5df;justify-content:flex-end;flex-wrap:wrap}

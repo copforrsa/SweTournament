@@ -3062,6 +3062,8 @@ function renderPlayers(){
     }else if(isCoorg()){
       top.append(info);
     }else top.append(info);
+    top.classList.add('head65');
+    info.className='identity65';
     d.appendChild(top);
     if(isAdmin()&&!S.publicMode)d.appendChild(withdrawalCoolerControl(x));
 
@@ -3234,6 +3236,14 @@ function renderPlayers(){
         renderPlayers();
       };
       rate.append(title,criteria,roleWrap,progress,finalWarning,send);d.appendChild(rate);
+    }
+    if(d.children.length>1){
+      const panel=document.createElement('details'),label=document.createElement('summary');
+      panel.className='panel65';
+      label.textContent=S.workspaceFeatures.player_ratings_enabled?'Fiche et évaluations':'Détails du joueur';
+      panel.append(label,...Array.from(d.children).filter(el=>el!==top));
+      const actions65=document.createElement("div");actions65.className="row actions65";actions65.append(...top.querySelectorAll(":scope > button"));if(actions65.children.length)panel.append(actions65);
+      d.append(panel);
     }
     box.appendChild(d);
   })

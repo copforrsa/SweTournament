@@ -1,4 +1,4 @@
-const SW_BUILD='manager64';
+const SW_BUILD='players65';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
 const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png'];
 
