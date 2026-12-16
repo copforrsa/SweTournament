@@ -146,7 +146,7 @@ window.sweCallSlot=async(id,out)=>{
 };
 function ensure(view){
  if(E('swePlayerHeader'))return;
- const header=node('header','swePlayerHeader','<a class="swe-player-brand" href="?start=player" aria-label="Accueil joueur SWÉ"><i>SWÉ</i> Simple</a><nav id="swePlayerNav" aria-label="Rubriques de mon espace joueur">'+navPanels.map((p,i)=>'<button type="button" data-player-panel="'+p+'">'+navLabels[i]+'</button>').join('')+'</nav><button id="swePlayerHomeAlerts" aria-label="Notifications"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18h16l-2-4V9a6 6 0 0 0-12 0v5zM10 21q2 2 4 0"/></svg></button><div id="swePlayerAccount"><button type="button" id="swePlayerAccountToggle" aria-expanded="false" aria-controls="swePlayerAccountMenu"><span id="swePlayerAvatar" aria-hidden="true">●</span><span id="swePlayerName">Mon compte</span><span aria-hidden="true">⌄</span></button><div id="swePlayerAccountMenu" class="swe-player-account-menu hidden"><button type="button" data-player-panel="profile">Mon profil</button><button type="button" data-player-panel="preferences">Mes préférences</button><button type="button" id="swePlayerSwitchToggle" aria-expanded="false" aria-controls="swePlayerProfiles">⇄ Changer de profil</button><div id="swePlayerProfiles" class="hidden"></div><button type="button" id="swePlayerLogout">Se déconnecter</button></div></div>');
+ const header=node('header','swePlayerHeader','<a class="swe-player-brand" href="?start=player" aria-label="Accueil joueur SWÉ"><i>SWÉ</i> Simple</a><nav id="swePlayerNav" aria-label="Rubriques de mon espace joueur">'+navPanels.map((p,i)=>'<button type="button" data-player-panel="'+p+'">'+navLabels[i]+'</button>').join('')+'</nav><button id="swePlayerHomeAlerts" aria-label="Notifications"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18h16l-2-4V9a6 6 0 0 0-12 0v5zM10 21q2 2 4 0"/></svg></button><div id="swePlayerAccount"><button type="button" id="swePlayerAccountToggle" aria-expanded="false" aria-controls="swePlayerAccountMenu"><span id="swePlayerAvatar" aria-hidden="true">●</span><span id="swePlayerName">Mon compte</span><span aria-hidden="true">⌄</span></button><div id="swePlayerAccountMenu" class="swe-player-account-menu hidden"><button type="button" data-player-panel="profile">Mon profil</button><button type="button" data-player-panel="preferences">Mes préférences</button><button type="button" id="swePlayerLogout">Se déconnecter</button></div></div>');
  view.prepend(header);
  const profileBanner=node('section','playerProfileBanner','<small>SWÉ SIMPLE</small><h2>Mon profil</h2><button type="button" data-player-panel="preferences">Mes préférences →</button>');
  group(profileBanner,'profile preferences',0);view.append(profileBanner);
@@ -158,7 +158,6 @@ function ensure(view){
  header.querySelector('a').onclick=e=>{e.preventDefault();choose('home')};
  E('swePlayerLogout').onclick=()=>E('logout')?.click();
  E('swePlayerAccountToggle').onclick=e=>{e.stopPropagation();const open=!E('swePlayerAccountMenu').classList.contains('hidden');closeAccount();if(!open){E('swePlayerAccountMenu').classList.remove('hidden');e.currentTarget.setAttribute('aria-expanded','true')}};
- E('swePlayerSwitchToggle').onclick=e=>{e.stopPropagation();const open=E('swePlayerProfiles').classList.toggle('hidden')===false;e.currentTarget.setAttribute('aria-expanded',String(open))};
  const hero=node('section','swePlayerQuick',`
  <div class="simpleTitle"><h1 id="simpleWelcome"></h1><button id="swePlayerCreateQuick">＋ Créer un SWÉ</button></div>
  <div class="simplePair"><article id="simpleNext"></article>
@@ -203,16 +202,7 @@ function ensure(view){
  document.addEventListener('click',e=>{const account=E('swePlayerAccount');if(account&&!account.contains(e.target))closeAccount()});
  document.addEventListener('click',e=>{const summary=e.target.closest?.('.swe-profile-fold>summary');if(!summary)return;e.preventDefault();const details=summary.parentElement;details.open=!details.open;summary.setAttribute('aria-expanded',String(details.open))},true);
 }
-function closeAccount(){E('swePlayerAccountMenu')?.classList.add('hidden');E('swePlayerProfiles')?.classList.add('hidden');E('swePlayerAccountToggle')?.setAttribute('aria-expanded','false');E('swePlayerSwitchToggle')?.setAttribute('aria-expanded','false')}
-function openPlayerProfile(){closeAccount();if(typeof setView==='function')setView('myplayer');choose('home')}
-function openWorkspaceProfile(workspaceId){
- closeAccount();const s=state();if(!workspaceId)return;
- localStorage.setItem('swe_workspace_id',workspaceId);
- if(String(workspaceId)===String(s?.workspace?.id)){if(typeof consumeStartMode==='function')consumeStartMode();document.documentElement.classList.remove('swe-player-home-active');if(window.SWE_SPACES?.switchSpace)window.SWE_SPACES.switchSpace('management');else if(typeof setView==='function')setView('home');return}
- const u=new URL(location.href);u.searchParams.set('workspace',workspaceId);u.searchParams.set('start','home');
- const sw=E('workspaceSwitcher');if(sw&&[...sw.options].some(o=>o.value===String(workspaceId))){history.replaceState({},'',u.pathname+u.search);sw.value=workspaceId;sw.dispatchEvent(new Event('change',{bubbles:true}));return}
- location.assign(u.toString());
-}
+function closeAccount(){E('swePlayerAccountMenu')?.classList.add('hidden');E('swePlayerAccountToggle')?.setAttribute('aria-expanded','false')}
 function offerMode(on){
  document.documentElement.classList.toggle('swe-organizer-setup-active',on);
  if(!on)return;
@@ -225,12 +215,7 @@ function closeOffers(){E('workspaceSetup')?.classList.add('hidden');E('workspace
 function updateAccount(){
  const s=state(),p=s?.playerDashboard?.profile||{},name=p.nickname||p.first_name||p.display_name||'Mon compte';
  E('swePlayerName').textContent=name;E('swePlayerAvatar').textContent=name.slice(0,1).toUpperCase();
- const list=E('swePlayerProfiles'),rows=s?.memberships||[],key=JSON.stringify([s?.workspace?.id,rows.map(r=>[r.workspace_id,r.role,r.workspaces?.name])]);
- if(list.dataset.key===key)return;list.dataset.key=key;list.replaceChildren();
- const player=node('button','swePlayerSwitchSelf');player.type='button';player.textContent='⚽ Profil joueur';player.onclick=openPlayerProfile;list.append(player);
- // The existing switcher's change handler keeps workspace persistence and reload semantics.
- rows.forEach(r=>{const b=document.createElement('button');b.type='button';b.textContent=(r.workspaces?.name||'Mon groupe')+' · '+(r.role==='admin'?'Organisateur':'Co-gestionnaire');b.onclick=()=>openWorkspaceProfile(r.workspace_id);list.append(b)});
- if(!rows.length){const hint=document.createElement('small');hint.textContent='Tes autres profils apparaîtront ici après activation.';list.append(hint)}
+
 }
 function more(n,panel){
  if(!n||n.querySelector('[data-player-more]'))return;
