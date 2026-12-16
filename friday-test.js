@@ -258,7 +258,7 @@ async function fridayTest40(client,id){
  const note=document.createElement('div');note.className='fridayNotice';
  note.textContent='TEST · '+(showcase?'Portraits · inscriptions et badges simulés':personal?'Liste du groupe':'Profils fictifs')+' · Aucun paiement ni envoi. Actualise pour revenir aux '+people.length+' inscrits.';
  document.getElementById('publicView').before(note);
- note.paymentDemo={snapshot,t};
+ note.paymentDemo={snapshot,t,load:()=>client.rpc('friday_payment_preview52')};
  const fail=()=>({error:{message:'Action indisponible en démonstration.'}});
  async function rpc(op,a={}){
   if(op==='get_public_registration_update_v1')return {data:{snapshot:structuredClone(snapshot)}};
@@ -343,8 +343,8 @@ function styleFriday48(refresh){
  new MutationObserver(apply).observe(list,{childList:true});apply();
  const shortcut=document.createElement('button');shortcut.type='button';shortcut.className='jump48';shortcut.textContent='Voir les inscrits ↓';
  shortcut.onclick=()=>people.scrollIntoView({block:'start'});
- const {snapshot,t}=notice.paymentDemo;
- const amount=(t.entry_fee_cents/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+ const {snapshot,t,load}=notice.paymentDemo;
+ const euros=n=>(n/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
  const bar=document.createElement('div');bar.className='bar49';summary.after(bar);bar.append(shortcut);
  const payment=document.createElement('div');payment.className='payment51';
  const pay=document.createElement('button');pay.id='pay49';pay.type='button';
@@ -361,7 +361,7 @@ function styleFriday48(refresh){
    if(!player||!anchor){payment.remove();return}
    if(anchor.nextElementSibling!==payment)anchor.after(payment);
    pay.disabled=!row||!!row.online_paid;
-   pay.innerHTML=icon(paths[3])+(row?.online_paid?' Paiement simulé · ':' Payer ma participation · ')+amount;
+   pay.innerHTML=icon(paths[3])+(row?.online_paid?' Paiement simulé · '+euros(t.entry_fee_cents+row.cooler_choice_cents):' Choisir mon paiement Revolut');
    hint.textContent=!row?'Confirme ton inscription pour pouvoir payer.':player.name.replace(/ · démo$/, '')+' · Démo sans débit';
  }
  root.addEventListener('change',()=>queueMicrotask(syncPayment));
@@ -370,19 +370,45 @@ function styleFriday48(refresh){
  for(const id of ['chooseTeamMode','chooseSoloMode'])modeObserver.observe(get(id),{attributes:true,attributeFilter:['aria-pressed']});
  new MutationObserver(syncPayment).observe(get('publicRegisteredList'),{childList:true});
  syncPayment();
- pay.onclick=()=>{
+ pay.onclick=async()=>{
    const {player,row}=selected();if(!row||row.online_paid)return;
    const d=document.createElement('dialog');d.className='dialog49';
-   d.innerHTML='<small>SWÉ · DÉMONSTRATION</small><h2>Ma participation</h2><strong></strong><p role="status">Simulation sans débit. Aucune carte bancaire nécessaire.</p><button type="button" class="confirm49">Simuler le paiement · '+amount+'</button><button type="button" class="close49">Fermer</button>';
-   d.querySelector('strong').textContent=player.name;
-   const confirm=d.querySelector('.confirm49');
-   confirm.onclick=async()=>{
-     if(selected().row!==row||row.online_paid)return;
-     confirm.disabled=true;row.online_paid=true;row.payment_preference='online';syncPayment();
-     d.querySelector('[role=status]').textContent='✓ Paiement simulé de '+amount+'. Aucun débit.';
-     await refresh();
-   };
+   d.innerHTML='<small>REVOLUT · MODE TEST</small><h2>Ma participation</h2><strong></strong><p role="status">Chargement des montants de Forssa…</p><div class="amounts52"></div><button type="button" class="confirm49" hidden></button><button type="button" class="close49">Fermer</button>';
+   d.querySelector('strong').textContent=player.name.replace(/ · démo$/, '');
+   const confirm=d.querySelector('.confirm49'),msg=d.querySelector('[role=status]'),grid=d.querySelector('.amounts52');
    d.querySelector('.close49').onclick=()=>d.close();
    d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+   try{
+     const {data,error}=await load();
+     if(!d.open)return;
+     if(error||!data?.admin_payment_link)throw Error();
+     let choice;
+     const buttons=[];
+     for(const extra of new Set(revolutChoices(data))){
+       if(!Number.isSafeInteger(extra)||extra<0)continue;
+       const total=t.entry_fee_cents+extra;
+       const url=revolutUrl(data.admin_payment_link,total);
+       const b=document.createElement('button');b.type='button';
+       b.innerHTML='<b>'+euros(total)+'</b><span>'+(extra?'Match + '+euros(extra)+' de glacière':'Match seul')+'</span>';
+       b.onclick=()=>{
+         choice={extra,total,url};
+         for(const btn of buttons)btn.setAttribute('aria-pressed',String(btn===b));
+         confirm.textContent='Simuler le paiement · '+euros(total);
+         confirm.dataset.amount=String(total);
+       };
+       buttons.push(b);grid.append(b);
+     }
+     buttons[0].click();confirm.hidden=false;
+     msg.textContent='Une place à '+euros(t.entry_fee_cents)+'. Glacière facultative. Aucun débit en démo.';
+     confirm.onclick=async()=>{
+       if(selected().row!==row||row.online_paid)return;
+       const cents=Number(new URL(choice.url).searchParams.get('amount'));
+       if(cents!==choice.total)return;
+       confirm.disabled=true;buttons.forEach(b=>b.disabled=true);
+       row.online_paid=true;row.payment_preference='online';row.cooler_choice_cents=choice.extra;
+       syncPayment();msg.textContent='✓ Paiement simulé de '+euros(cents)+'. Aucun débit.';
+       await refresh();
+     };
+   }catch{grid.replaceChildren();confirm.hidden=true;msg.textContent='Les options Revolut sont indisponibles. Ferme cette fenêtre et réessaie.'}
  };
 }

@@ -156,3 +156,8 @@ body.friday48 #sweThemeToggle{position:static!important;transform:none!important
 .friday48 .payment51 small{display:block;color:var(--mut);margin-top:7px;font:650 13px/1.45 system-ui}
 .friday48 #publicView #pay49:disabled{background:var(--pale)!important;color:var(--green)!important;cursor:default}
 @media(min-width:781px){.friday48 .bar49{display:none}}
+.friday48 .dialog49 [hidden]{display:none!important}
+.friday48 .amounts52{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+.friday48 .dialog49 .amounts52 button{flex-direction:column;gap:4px;padding:13px 5px;background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line);font-size:12px}
+.friday48 .dialog49 .amounts52 b{font-size:20px}
+.friday48 .dialog49 .amounts52 button[aria-pressed=true]{color:white!important;background:#006047!important}
