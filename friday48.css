@@ -213,3 +213,18 @@ body.friday48 #sweThemeToggle{position:static!important;transform:none!important
 #payDialog53 .receipt55 b{color:var(--green)}
 #payDialog53 .receipt55 h2{font:950 36px system-ui}
 @media(max-width:365px){#payDialog53 .body55{padding:12px}.friday48 #payDialog53 .amounts52 :is(a,button) b{font-size:19px}.friday48 #payDialog53 .amounts52 :is(a,button){font-size:11px;padding:14px 7px}}
+/* Identité de la compétition, y compris dans la fenêtre de règlement. */
+.friday48:has(#publicView[data-tournament-format=king_of_pitch]){--pitch56:#071f50;--accent56:#1769e0;--tone56:#104aaf;--glow56:#2276cf}
+.friday48:has(#publicView[data-tournament-format=conquest]){--pitch56:#30000f;--accent56:#800020;--tone56:#800020;--glow56:#a7294d}
+.friday48:has(#publicView[data-tournament-format=fast_conquest]){--pitch56:#693000;--accent56:#f28c28;--tone56:#924000;--glow56:#ffbd62}
+.friday48 #publicView.swe-premium #registrationHero,.friday48 #payDialog53 .head55{
+ background-image:linear-gradient(90deg,var(--pitch56,#021f1c),color-mix(in srgb,var(--pitch56,#042720) 90%,transparent) 28%,color-mix(in srgb,var(--accent56,#032a23) 53%,transparent) 67%,transparent),url('./assets/simple/field-0.webp')!important
+}
+.friday48 #publicView #registrationHero:before{background:linear-gradient(0deg,var(--pitch56,#03211d),transparent 60%)}
+.friday48 #publicView.swe-premium #registrationHero :is(#publicWorkspaceName,.sp-brand,.sp-meta span,.sp-meta b,#registrationFormat){color:white!important;-webkit-text-fill-color:white!important}
+.friday48 #publicView #registrationHero #registrationFormat{background:var(--tone56,#005c48)!important;max-width:100%;border-radius:24px;padding:8px 13px;letter-spacing:1px;white-space:normal}
+.friday48 #publicView #registrationSummary .sp-meter i{background:linear-gradient(90deg,var(--tone56,#00674b),var(--accent56,#00b97c),var(--glow56,#00b97c))}
+.friday48 #publicView.swe-premium #publicEntryChoiceCard button[aria-pressed=true],.friday48 #publicView .sp-progress .current i,.friday48 #payDialog53 .method55 button[aria-pressed=true]{background:var(--tone56,#006348)!important;color:white!important}
+.friday48 #publicView #registrationPlayerStats .sp-player-heading{background:linear-gradient(115deg,var(--pitch56,#04352d),var(--tone56,#006047))!important}
+.friday48 #publicView .sp-body>#registrationTeams,.friday48 #publicView .sp-body>#registrationSeasonRankings{grid-column:1/-1}
+.friday48 .bar49:has(button[hidden]){display:none}

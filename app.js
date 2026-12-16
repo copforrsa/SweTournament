@@ -6354,6 +6354,18 @@ async function loadPublicPage(token,bootState){
   }else if(!consultationOnly&&(wantsLeagueSession||wantsTournament)){
     regTour=openTours.find(modeMatches)||null;
   }
+  const newSheet=regTour&&regTour.format!=='league'&&!['finished','cancelled','canceled'].includes(regTour.status)&&
+    regTour.tournament_date>=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Martinique'}).format(new Date());
+  const liveSheet=!testing&&newSheet?{
+    get tournament(){return regTour},
+    get players(){return players},
+    get tournament_players(){return registrations.filter(r=>r.tournament_id===regTour.id)},
+    canPay(){return regTour.registration_open&&regTour.status!=='finished'&&regTour.entry_fee_cents>0&&regTour.admin_payment_link_enabled&&regTour.admin_payment_provider==='Revolut'&&/^https:\/\/revolut\.me\/[a-zA-Z0-9_-]+\/?$/.test(regTour.admin_payment_link)},
+    async save(pid,guests,mode,extra,fee,link){
+      const {error,data}=await sb.rpc('friday_choices56',{p_token:token,p_tournament:regTour.id,p_host:pid,p_guests:guests,p_mode:mode,p_extra:extra,p_fee:fee,p_link:link});
+      if(error||!data)throw Error(error?.message||'Choix non enregistré');
+    }
+  }:null;
   function publishPublicCompositionContext(){
     window.__swePublicCompositionContext={token,tournament:regTour,tournaments,teams,teamPlayers,teamInvitations,players,registrations,paymentBadge:publicRegistrationPaidBadge};
     document.dispatchEvent(new Event('swe:public-composition-ready'));
@@ -6521,8 +6533,8 @@ async function loadPublicPage(token,bootState){
 
   function publicRegistrationPaidBadge(row,team){
     if(!row || row.registration_status==='cancelled')return '';
-    if(testing&&!row.payment_preference&&!row.online_paid&&!row.manual_paid_at)return "";
-    if(testing&&row.payment_preference==="onsite")return ' <span class="guest-badge">À régler sur place</span>';
+    if((testing||liveSheet?.canPay())&&!row.payment_preference&&!row.online_paid&&!row.manual_paid_at)return "";
+    if((testing||liveSheet)&&row.payment_preference==="onsite"&&!row.manual_paid_at&&!row.online_paid)return ' <span class="guest-badge">À régler sur place</span>';
     if(testing&&row.online_paid)return ' <span class="guest-badge paid49">✓ Paiement simulé</span>';
     if(row.online_paid)return ' <span class="guest-badge" style="background:#dcfce7;color:#166534">✓ Payé en ligne</span>';
     const onsiteByDefault=row.payment_preference==null && !row.manual_paid_at && row.present &&
@@ -7255,6 +7267,9 @@ async function loadPublicPage(token,bootState){
         ++publicPaymentSeq;publicPaymentLoadingFor=null;
         publicPaymentCache={playerId:null,status:null,html:null,bg:null,border:null};box.className='hidden';box.innerHTML='';return;
       }
+      if(!captain&&liveSheet?.openPayment&&liveSheet.canPay()&&reg&&!reg.is_substitute&&reg.registration_status==='confirmed'&&!reg.online_paid&&!reg.manual_paid_at){
+        hidePublicPaymentView(box,pid,null);return;
+      }
       if(publicPaymentLoadingFor===pid)return;
       const seq=++publicPaymentSeq;
       const samePlayer=publicPaymentCache.playerId===pid&&(publicPaymentCache.hidden||publicPaymentCache.html);
@@ -7640,7 +7655,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     $('#publicJoin').onclick=async()=>{
       if(regTour.format!=='league'&&tournamentDeadlineMs(regTour)!==null&&Date.now()>=tournamentDeadlineMs(regTour))return $('#publicRegStatus').textContent='⛔ Les inscriptions sont terminées.';
       const pid=$('#publicPlayerSelect').value;if(!pid)return $('#publicRegStatus').textContent='Choisis ton nom.';
-      if(regTour.admin_payment_link_enabled && regTour.admin_payment_provider==='Revolut'){
+      if(!(liveSheet?.openPayment&&liveSheet.canPay())&&regTour.admin_payment_link_enabled && regTour.admin_payment_provider==='Revolut'){
         const old=document.getElementById('sweFinalizeRegistration');if(old)old.remove();
         const d=document.createElement('dialog');d.id='sweFinalizeRegistration';d.style.cssText='width:min(94vw,480px);max-height:92dvh;overflow:auto;border:1px solid #dce5e1;border-radius:22px;padding:0;color:#16332d;background:#fff;box-shadow:0 24px 80px #102b3855;font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;font-size:14px;line-height:1.5';
         d.innerHTML='<style>#sweFinalizeRegistration::backdrop{background:#102b38aa;backdrop-filter:blur(3px)}#sweFinalizeRegistration *{box-sizing:border-box;font-family:inherit}#sweFinalizeRegistration button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:48px;border-radius:12px;font-size:14px;font-weight:650;letter-spacing:0;padding:12px;box-shadow:none}#sweFinalizeRegistration select{display:block;width:100%;margin-top:7px;min-height:48px;border:1px solid #cbd9d5;border-radius:10px;background:#fff;color:#202936;font-size:16px;font-weight:700;text-align:center;text-align-last:center;padding:10px 12px}#sweFinalizeRegistration label{display:block;text-align:center;font-weight:750;font-size:16px;color:#24559a}#sweFinalizeRegistration header{text-align:center}#sweFinalizeRegistration button:focus-visible,#sweFinalizeRegistration select:focus-visible{outline:3px solid #e8b94e;outline-offset:2px}</style><header style="background:#123d34;color:white;padding:22px 24px"><small style="font-size:11px;letter-spacing:1.5px;font-weight:650;color:#a6e2c8">SWÉ TOURNAMENT · SAISON 2</small><h2 style="font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.5px;color:white;margin:8px 0;width:100%;display:block;text-align:center;align-self:stretch">Finalise ton inscription</h2><p style="font-size:13px;color:#d4e9e1;margin:0">Choisis ta participation et ton mode de paiement.</p></header><div style="padding:22px 24px"><label>01 · Participation financière<select id="sweFinalExtra"><option value="0">Tournoi seul — 8 €</option><option value="300">Ta place + 3 € de participation à la glacière — 11 €</option><option value="500">Ta place + 5 € de participation à la glacière — 13 €</option><option value="1000">Ta place + 10 € de participation à la glacière — 18 €</option></select></label><label style="margin-top:18px">02 · Un apport pour la 3e mitan ? <span style="font-weight:600;color:#64748b">(facultatif)</span><select id="sweFinalItem"><option value="">Non / pas cette fois</option><option value="beers_3">3 bières</option><option value="beers_6">6 bières</option><option value="beers_12">12 bières</option><option value="soft_drinks">Boissons sans alcool</option><option value="ice">Glaçons</option><option value="snacks">À grignoter</option><option value="other">Autre apport</option></select></label><div style="display:flex;align-items:center;justify-content:space-between;background:#edf6f1;border-radius:12px;padding:14px;margin:18px 0"><span style="font-weight:600">Total à régler</span><strong id="sweFinalTotal" style="font-size:25px;letter-spacing:-.7px;color:#126447">8,00 €</strong></div><div style="display:grid;gap:10px"><button type="button" data-mode="online" style="background:#126b4c;color:white;border:1px solid #126b4c">Payer en ligne</button><div style="display:flex;justify-content:center;align-items:center;gap:8px;margin:0 0 4px"><span style="display:inline-flex;align-items:center;justify-content:center;background:#17428a;color:white;font-weight:800;border-radius:5px;width:44px;height:26px">CB</span><span style="display:inline-flex;align-items:center;justify-content:center;background:#101010;color:white;font-weight:700;border-radius:5px;width:70px;height:26px">Revolut</span><img src="https://upload.wikimedia.org/wikipedia/commons/b/b0/Apple_Pay_logo.svg" alt="Apple Pay" style="width:54px;height:26px;object-fit:contain"></div><button type="button" data-mode="onsite" style="background:#e8f1ff;color:#184d89;border:1px solid #bdd4f5">🏟️ Payer sur place</button><button type="button" data-cancel style="background:#fff;color:#9b3440;border:1px solid #e8c9cd">Annuler</button></div><p role="status" style="margin:8px 0 0;color:#a12e38"></p></div>';
@@ -7654,6 +7669,10 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       b.disabled=false;if(error)return $('#publicRegStatus').textContent=error.message;
       const selectedName=($('#publicPlayerSelect').selectedOptions?.[0]?.textContent||'Joueur').replace(/\s+—.*$/,'').trim();
       $('#publicRegStatus').textContent=data?.is_substitute?'🟠 Inscription confirmée : tu es actuellement remplaçant.':'🟢 Inscription confirmée !';
+      if(liveSheet?.openPayment&&liveSheet.canPay()&&!data?.is_substitute&&data?.status!=='waitlist'){
+        await refreshPublicRegistration();
+        if(liveSheet.openPayment(pid))return;
+      }
       if(testing&&sb.openPayment&&!data?.is_substitute&&data?.status!=="waitlist"){await refreshPublicRegistration();sb.openPayment(pid);return}
       showRegistrationConfirmation(selectedName,data);
       await refreshPublicRegistration();
@@ -8516,7 +8535,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
   }
   if(regTour&&regTour.format!=='league'&&window.SWERegistrationPresentation){
     registrationPresentation=window.SWERegistrationPresentation.mount({token,paymentBadge:publicRegistrationPaidBadge,appUrl:APP_URL,setEntryMode:setPublicEntryMode,loadRating:async playerId=>{const {data,error}=await sb.rpc('get_public_registration_player_rating',{p_token:token,p_tournament_id:regTour.id,p_player_id:playerId});if(error)throw error;return data;},loadRules:async()=>{const {data,error}=await sb.rpc('get_public_tournament_king_rules',{p_token:token,p_tournament_id:regTour.id});if(error)throw error;return data;},standings:tournamentStandings,rateMatch:(...args)=>ratingForMatchPlayer(...args),data:()=>({tournament:regTour,tournaments,seasons,players,registrations,teams,teamPlayers,matches,goals,matchAssignments,ratingGroupName,coorganizers:registrationCoorganizers,isCoorganizer:registrationIsCoorganizer,isAdmin:registrationIsAdmin,personalInstruction:registrationPersonalInstruction,ratingWindows:registrationRatingWindows,pitches:S.sportsPitches,groupLevels:tournamentGroupLevels})});
-    if(testing&&typeof styleFriday48==="function")styleFriday48(sb,()=>bootState.refresh());
+    if((testing||liveSheet)&&typeof styleFriday48==="function")styleFriday48(testing?sb:liveSheet,()=>bootState.refresh(),!testing);
     if(location.hash==='#publicPlayerSelect')requestAnimationFrame(()=>$('#publicPlayerSelect')?.scrollIntoView({block:'center'}));
     refreshSeasonRankings();
     updateTournamentCountdowns();

@@ -287,19 +287,21 @@ async function fridayTest40(client,id){
  return {rpc,auth:{getSession:async()=>({data:{session:null}})},functions:{invoke:async()=>fail()}};
 }
 
-function styleFriday48(demo,refresh){
+function styleFriday48(demo,refresh,live=false){
  const root=document.querySelector('#publicView');
  const get=id=>document.getElementById(id);
  if(!root||root.querySelector('.tools48'))return;
  const people=get('registrationPeople'),form=get('registrationFormArea'),summary=get('registrationSummary');
  if(!people||!form||!summary)return;
  document.body.classList.add('friday48');
- const notice=document.querySelector('.fridayNotice');if(!notice)return;
+ const notice=live?document.createElement('div'):document.querySelector('.fridayNotice');if(!notice)return;
+ if(live){notice.className='fridayNotice';root.before(notice)}
  notice.innerHTML='<a href="#registrationHero" class="brand48">SWÉ <small>Tournament</small></a><details><summary>Démo</summary><div></div></details>';
  notice.querySelector('details div').textContent='Feuille de test · Inscriptions et badges simulés. Liens Revolut réels. Actualise pour réinitialiser la démo.';
+ if(live)notice.querySelector('details').remove();
  if(get('sweThemeToggle'))notice.append(get('sweThemeToggle'));
  const hero=get('registrationHero');
- hero.querySelector(':scope > p').textContent='Le rendez-vous du dimanche en Martinique.';
+ if(!live)hero.querySelector(':scope > p').textContent='Le rendez-vous du dimanche en Martinique.';
  const icon=path=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
  const paths=['<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/>','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>','<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h3"/>'];
  const meta=get('registrationMeta');
@@ -343,9 +345,10 @@ function styleFriday48(demo,refresh){
  new MutationObserver(apply).observe(list,{childList:true});apply();
  const shortcut=document.createElement('button');shortcut.type='button';shortcut.className='jump48';shortcut.textContent='Voir les inscrits ↓';
  shortcut.onclick=()=>people.scrollIntoView({block:'start'});
- const {snapshot,t,load}=notice.paymentDemo;
+ const toggleShortcut=()=>{shortcut.hidden=people.hidden};toggleShortcut();new MutationObserver(toggleShortcut).observe(people,{attributes:true,attributeFilter:["hidden"]});
+ const {snapshot,t,load}=live?{snapshot:demo,t:demo.tournament,load:()=>({data:demo.tournament})}:notice.paymentDemo;
  people.before(get('registrationPlayerStats'));
- const guestsFor=pid=>[...new Set(snapshot.tournament_players.filter(r=>r.registered_by_player_id===pid&&r.player_id!==pid&&r.present&&r.registration_status==='confirmed'&&!r.is_substitute&&!r.online_paid&&!r.manual_paid_at).map(r=>r.player_id))];
+ const guestsFor=pid=>[...new Set(snapshot.tournament_players.filter(r=>r.registered_by_player_id===pid&&r.player_id!==pid&&r.present&&r.registration_status==='confirmed'&&!r.is_substitute&&!r.online_paid&&!r.manual_paid_at&&(!live||(!r.cooler_choice_cents&&r.payment_preference!=='online'))).map(r=>r.player_id))];
  const euros=n=>(n/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
  const bar=document.createElement('div');bar.className='bar49';summary.after(bar);bar.append(shortcut);
  const payment=document.createElement('div');payment.className='payment51';
@@ -360,8 +363,14 @@ function styleFriday48(demo,refresh){
  }
  function syncPayment(){
    const {player,row,anchor}=selected();
-   if(!player||!anchor){payment.remove();return}
+   if(!player||!anchor||live&&(!demo.canPay()||!row||row.is_substitute||row.online_paid||row.manual_paid_at||get('chooseTeamMode')?.getAttribute('aria-pressed')==='true')){payment.remove();return}
    if(anchor.nextElementSibling!==payment)anchor.after(payment);
+   if(live){
+     pay.disabled=false;
+     pay.innerHTML=icon(paths[3])+(row.payment_preference?' Revoir mon règlement':' Choisir mon règlement');
+     hint.textContent=row.payment_preference==='online'?'Virement en attente de validation. Si tu as déjà payé, ne paie pas à nouveau.':row.payment_preference==='onsite'?'À régler sur place':'Revolut ou sur place';
+     return;
+   }
    pay.disabled=!row||!!row.online_paid;
    pay.innerHTML=icon(paths[3])+(row?.online_paid?' Paiement simulé · '+euros(t.entry_fee_cents+row.cooler_choice_cents):row?.payment_preference==='onsite'?' Modifier mon règlement':' Choisir mon règlement');
    hint.textContent=!row?'Confirme ton inscription pour pouvoir payer.':player.name.replace(/ · démo$/, '')+(row.payment_preference==='onsite'?' · À régler sur place · '+euros(row.demoTotal):' · Revolut ou sur place');
@@ -372,14 +381,25 @@ function styleFriday48(demo,refresh){
  for(const id of ['chooseTeamMode','chooseSoloMode'])modeObserver.observe(get(id),{attributes:true,attributeFilter:['aria-pressed']});
  new MutationObserver(syncPayment).observe(get('publicRegisteredList'),{childList:true});
  syncPayment();
- demo.openPayment=pid=>{syncPayment();if(selected().player?.id===pid)pay.click()};
+ demo.openPayment=pid=>{syncPayment();if(payment.isConnected&&selected().player?.id===pid){pay.click();return true}return false};
  pay.onclick=async()=>{
    const {player,row}=selected();if(!row||row.is_substitute||get('payDialog53'))return;
-   const ids=guestsFor(player.id),count=1+ids.length,fee=t.entry_fee_cents;
+   const ids=guestsFor(player.id),count=1+ids.length,fee=live?demo.tournament.entry_fee_cents:t.entry_fee_cents;
    const d=document.createElement('dialog');d.className='dialog49';d.id='payDialog53';
    d.setAttribute('aria-labelledby','title55');
    d.innerHTML='<header class="head55"><small>SWÉ &nbsp; / &nbsp; FEUILLE TEST</small><h2 id="title55">Ma participation</h2><strong></strong><button class="x55" aria-label="Fermer">×</button></header><div class="body55"><div class="scope53"><button type="button"></button><button type="button">Moi seulement</button></div><p class="sum53"></p><div class="method55"><button type="button">'+icon(paths[3])+' Revolut</button><button type="button">'+icon(paths[2])+' Sur place</button></div><p class="warn53"></p><div class="amounts52"></div><button class="save55" hidden></button><p role="status"></p><button class="share53" type="button" hidden></button><input readonly aria-label="Lien individuel Revolut" hidden><button type="button" class="close49">Fermer</button></div>';
    const find=s=>d.querySelector(s),grid=find('.amounts52'),msg=find('[role=status]'),share=find('.share53'),copy=find('input'),save=find('.save55');
+   if(live)find('small').textContent='SWÉ · INSCRIPTION CONFIRMÉE';
+   let busy=false;
+   async function persist(mode,extra){
+     if(busy||!data||selected().player?.id!==player.id)return false;
+     busy=true;
+     msg.textContent='Enregistrement en cours…';
+     try{
+       await demo.save(player.id,n===1?[]:ids,mode,extra,fee,data.admin_payment_link);
+       return true;
+     }catch(e){msg.textContent=e.message;busy=false;return false}
+   }
    const [group,solo]=d.querySelectorAll('.scope53 button'),[online,onsite]=d.querySelectorAll('.method55 button');
    const names=[player.id,...ids].map(id=>snapshot.players.find(p=>p.id===id)?.name?.replace(/ · démo$/,''));
    group.textContent='Tout le groupe ('+count+')';
@@ -388,13 +408,14 @@ function styleFriday48(demo,refresh){
    d.onclose=()=>d.remove();document.body.append(d);d.showModal();
    let data=null,loaded=false,cash=row.payment_preference==='onsite',n=cash&&row.demoCount===1?1:count,choice=row.cooler_choice_cents||0;
    function render(){
-     grid.replaceChildren();copy.hidden=true;msg.textContent='';
+     if(busy)return;grid.replaceChildren();copy.hidden=true;msg.textContent='';
      find('strong').textContent=names.slice(0,n).join(' · ');
      for(const [b,on] of [[group,n===count],[solo,n===1],[online,!cash],[onsite,cash]])b.setAttribute('aria-pressed',String(on));
      find('.sum53').textContent=n+(n===1?' place à ':' places à ')+euros(fee)+'  ·  '+euros(fee*n)+' hors glacière';
      find('.warn53').textContent=cash?'Choisis ton total et règle-le à l’organisateur le jour du SWÉ.':'Chaque montant ouvre Revolut. Tout virement validé est réel, même en démo.';
+     if(live&&!cash)find('.warn53').textContent=row.payment_preference==='online'?'Si tu as déjà effectué le virement, attends la validation.':'Choisis ton montant pour ouvrir Revolut. Le règlement sera vérifié par l’organisateur.';
      share.hidden=!data||n!==1||count===1;
-     save.hidden=!cash;
+     save.hidden=!cash;save.disabled=live&&!data;
      if(!data&&!cash){msg.textContent=loaded?'Revolut indisponible. Tu peux choisir « Sur place ».':'Chargement des liens…';return}
      const extras=data?[...new Set(revolutChoices(data))].filter(x=>Number.isSafeInteger(x)&&x>=0):[0];
      if(!extras.includes(choice))choice=0;
@@ -408,6 +429,11 @@ function styleFriday48(demo,refresh){
        const a=document.createElement(cash?'button':'a');
        if(cash){a.type='button';a.onclick=()=>select(extra)}
        else{a.target='_blank';a.rel='noopener noreferrer';a.href=revolutUrl(data.admin_payment_link,total)}
+       if(live&&!cash){
+         const url=a.href;a.removeAttribute('href');a.removeAttribute('target');a.tabIndex=0;a.setAttribute('role','button');a.style.cursor='pointer';
+         a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();a.click()}};
+         a.onclick=async()=>{if(await persist('online',extra))location.assign(url)};
+       }
        a.innerHTML='<b>'+euros(total)+'</b><span>'+(extra?'dont '+euros(extra)+' de glacière':'Sans glacière')+'</span>';
        grid.append(a);
      }
@@ -418,7 +444,8 @@ function styleFriday48(demo,refresh){
    save.onclick=async()=>{
      if(!cash||selected().row!==row)return;
      const total=n*fee+choice;
-     for(const r of snapshot.tournament_players){
+     if(live){if(!await persist('onsite',choice))return}
+     else for(const r of snapshot.tournament_players){
        if(r!==row&&!ids.includes(r.player_id))continue;
        if(n===1&&r!==row){
          if(r.demoOwner===player.id){delete r.payment_preference;delete r.demoOwner;delete r.demoTotal}
@@ -428,7 +455,7 @@ function styleFriday48(demo,refresh){
      }
      d.querySelector('.body55').innerHTML='<div class="receipt55"><b>✓ Règlement sur place choisi</b><h2>'+euros(total)+'</h2><p>'+n+(n===1?' place':' places')+(choice?' · Glacière incluse ('+euros(choice)+')':' sans glacière')+'</p><p>À remettre à l’organisateur le jour du SWÉ. Aucun paiement encaissé.</p><button>Terminé</button></div>';
      find('.receipt55 button').onclick=()=>d.close();
-     syncPayment();await refresh();
+     await refresh();syncPayment();
    };
    share.textContent='Partager le lien individuel · '+euros(fee);
    share.onclick=async()=>{
