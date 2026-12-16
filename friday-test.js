@@ -345,31 +345,41 @@ function styleFriday48(refresh){
  shortcut.onclick=()=>people.scrollIntoView({block:'start'});
  const {snapshot,t}=notice.paymentDemo;
  const amount=(t.entry_fee_cents/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
- const pay=document.createElement('button');
- pay.type='button';pay.id='pay49';pay.innerHTML=icon(paths[3])+' Payer ma participation · '+amount;
- const bar=document.createElement('div');bar.className='bar49';summary.after(bar);bar.append(pay,shortcut);
+ const bar=document.createElement('div');bar.className='bar49';summary.after(bar);bar.append(shortcut);
+ const payment=document.createElement('div');payment.className='payment51';
+ const pay=document.createElement('button');pay.id='pay49';pay.type='button';
+ const hint=document.createElement('small');payment.append(pay,hint);
+ function selected(){
+   const team=get('chooseTeamMode')?.getAttribute('aria-pressed')==='true';
+   const field=get(team?'publicTeamCreator':'publicPlayerSelect');
+   const player=snapshot.players.find(p=>p.id===field?.value);
+   const row=snapshot.tournament_players.find(r=>r.player_id===player?.id&&r.present&&r.registration_status==='confirmed');
+   return {player,row,anchor:get(team?'registrationTeamPlayerStats':'registrationPlayerStats')||field};
+ }
+ function syncPayment(){
+   const {player,row,anchor}=selected();
+   if(!player||!anchor){payment.remove();return}
+   if(anchor.nextElementSibling!==payment)anchor.after(payment);
+   pay.disabled=!row||!!row.online_paid;
+   pay.innerHTML=icon(paths[3])+(row?.online_paid?' Paiement simulé · ':' Payer ma participation · ')+amount;
+   hint.textContent=!row?'Confirme ton inscription pour pouvoir payer.':player.name.replace(/ · démo$/, '')+' · Démo sans débit';
+ }
+ root.addEventListener('change',()=>queueMicrotask(syncPayment));
+ document.addEventListener('swe:public-roster-updated',syncPayment);
+ const modeObserver=new MutationObserver(syncPayment);
+ for(const id of ['chooseTeamMode','chooseSoloMode'])modeObserver.observe(get(id),{attributes:true,attributeFilter:['aria-pressed']});
+ new MutationObserver(syncPayment).observe(get('publicRegisteredList'),{childList:true});
+ syncPayment();
  pay.onclick=()=>{
+   const {player,row}=selected();if(!row||row.online_paid)return;
    const d=document.createElement('dialog');d.className='dialog49';
-   d.innerHTML='<small>SWÉ · DÉMONSTRATION</small><h2>Ma participation</h2><p>Simulation sans débit. Aucune carte bancaire nécessaire.</p><label>Joueur inscrit<select></select></label><p role="status"></p><button type="button" class="confirm49">Simuler le paiement · '+amount+'</button><button type="button" class="close49">Fermer</button>';
-   const select=d.querySelector('select'),confirm=d.querySelector('.confirm49'),msg=d.querySelector('[role=status]');
-   select.add(new Option('Choisis ton nom',''));
-   const registrations=snapshot.tournament_players.filter(r=>r.present&&r.registration_status==='confirmed');
-   for(const r of registrations){
-     const p=snapshot.players.find(p=>p.id===r.player_id);
-     if(p)select.add(new Option(p.name,p.id));
-   }
-   const current=()=>registrations.find(r=>r.player_id===select.value);
-   select.value=get('publicPlayerSelect')?.value||'';
-   function update(){
-     const row=current();
-     confirm.disabled=!row||!!row.online_paid;
-     msg.textContent=row?.online_paid?'✓ Paiement déjà simulé pour ce joueur.':!row?'Inscris-toi sur la feuille avant de régler ta place.':'Montant pour une place · '+amount;
-   }
-   select.onchange=update;update();
+   d.innerHTML='<small>SWÉ · DÉMONSTRATION</small><h2>Ma participation</h2><strong></strong><p role="status">Simulation sans débit. Aucune carte bancaire nécessaire.</p><button type="button" class="confirm49">Simuler le paiement · '+amount+'</button><button type="button" class="close49">Fermer</button>';
+   d.querySelector('strong').textContent=player.name;
+   const confirm=d.querySelector('.confirm49');
    confirm.onclick=async()=>{
-     const r=current();if(!r||r.online_paid)return;
-     r.online_paid=true;r.payment_preference='online';update();
-     msg.textContent='✓ Paiement simulé de '+amount+'. Aucun débit.';
+     if(selected().row!==row||row.online_paid)return;
+     confirm.disabled=true;row.online_paid=true;row.payment_preference='online';syncPayment();
+     d.querySelector('[role=status]').textContent='✓ Paiement simulé de '+amount+'. Aucun débit.';
      await refresh();
    };
    d.querySelector('.close49').onclick=()=>d.close();

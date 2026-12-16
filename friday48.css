@@ -152,3 +152,7 @@ body.friday48 #sweThemeToggle{position:static!important;transform:none!important
 .friday48 #publicView .sp-player-stats .sp-player-heading h3{color:#fff!important;font:900 23px/1.2 system-ui;letter-spacing:-.5px;margin:6px 0 0;white-space:normal;overflow-wrap:anywhere}
 .friday48 #publicView .sp-player-stats .sp-player-heading .sp-eyebrow{color:#ffdc54!important;letter-spacing:1.2px;margin:0}
 .friday48 #publicView .sp-player-stats .sp-player-heading .sp-season-tag{color:white!important;background:#022e2580!important;border-color:#ffffff60}
+.friday48 .payment51{margin:12px 0 18px;text-align:center}
+.friday48 .payment51 small{display:block;color:var(--mut);margin-top:7px;font:650 13px/1.45 system-ui}
+.friday48 #publicView #pay49:disabled{background:var(--pale)!important;color:var(--green)!important;cursor:default}
+@media(min-width:781px){.friday48 .bar49{display:none}}
