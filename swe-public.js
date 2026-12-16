@@ -105,15 +105,34 @@ async function refresh(){
     return pick?'Choix enregistré.':'Participation retirée.';
    });
   }
+  function itemIcon(name,adult){
+   const key=name.toLowerCase();
+   const drawings=[
+    [/eau/,'<path fill="#59cfff" d="M20 3C17 10 8 18 8 25a12 12 0 0 0 24 0C32 18 23 10 20 3Z"/><path stroke="white" stroke-width="3" d="M14 24q-1 5 4 7"/>'],
+    [/jus/,'<path d="M17 25L24 5h9"/><path fill="#ffb62e" d="M8 14h23l-4 22H12z"/><circle fill="#ff7a23" cx="11" cy="14" r="8"/><path stroke="#fff4b7" d="M6 14h10m-5-5v10M19 21h7"/>'],
+    [/soda/,'<rect x="10" y="6" width="20" height="30" rx="5" fill="#ff6262"/><path fill="#fff" d="M10 19q10 3 20-6v8q-8 7-20 5z"/><path d="M11 5h18M11 36h18"/>'],
+    [/chips/,'<path fill="#ffbc28" d="M5 5h30l-3 15 3 15H5l3-15z"/><path d="M6 10h28M6 30h28"/><ellipse fill="#ffef93" cx="20" cy="20" rx="8" ry="6" transform="rotate(-25 20 20)"/>'],
+    [/citron/,'<ellipse fill="#ffe341" cx="20" cy="23" rx="15" ry="11" transform="rotate(-33 20 23)"/><path fill="#59ce76" d="M24 10Q12 11 12 3q10-2 12 7z"/>'],
+    [/fruit/,'<path fill="#ff6565" d="M20 13C4 3 0 27 15 36l5-2 5 2C40 27 36 3 20 13Z"/><path fill="#67d48a" d="M20 13Q18 2 31 3q-1 10-11 10z"/>'],
+    [/poubelle/,'<path fill="#8a82ef" d="M13 4h14l-4 8Q46 35 28 36H12Q-6 35 17 12Z"/><path d="M14 12h12"/><path stroke="white" d="M12 25l4-6"/>'],
+    [/glaçon|glacon/,'<path fill="#86dfff" d="M4 13l16-9 16 9v16l-16 8-16-8z"/><path d="M4 13l16 8 16-8M20 21v16"/><path stroke="white" d="M11 15l9-5"/>'],
+    [/bière|biere/,'<path fill="none" stroke-width="4" d="M26 16h9v12h-9"/><path fill="#ffbe27" d="M6 11h21v24H6z"/><path fill="white" d="M6 15Q0 6 10 7q4-8 11-2 12-1 7 10z"/><path stroke="#fff6bb" d="M13 20v10m7-10v10"/>']
+   ];
+   const shape=drawings.find(([re])=>re.test(key))?.[1]||(adult?'<path fill="#ffba54" d="M16 4h8v10l5 8v14H11V22l5-8z"/><path fill="white" d="M11 23h18v8H11z"/>':'<path fill="#56d7a8" d="M5 14h30l-3 20H8z"/><path fill="none" d="M12 15q8-22 16 0M14 24h12m-6-6v12"/>');
+   return '<svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="#103830" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">'+shape+'</svg>';
+  }
   const categories=new Map();
   for(const [name,n] of items){
-   const category=cooler.alcohol?.includes(name)?'Alcool · +18 ans':['Eau','Jus','Sodas'].includes(name)?'Softs':['Chips','Fruits','Citron'].includes(name)?'À grignoter':['Glaçons','Sacs poubelle'].includes(name)?'Matériel':'Autres articles';
+   const category=cooler.alcohol?.includes(name)?'Alcool · +18 ans':['Eau','Jus','Sodas'].includes(name)?'Softs':['Chips','Fruits','Citron'].includes(name)?'À grignoter':/^(glaçons|sacs? poubelles?)$/i.test(name)?'Matériel':'Autres articles';
    if(!categories.has(category)){
     const section=document.createElement('div'),heading=document.createElement('b');
-    heading.textContent=category;section.append(heading);categories.set(category,section);
+    section.dataset.flavour=['Softs','À grignoter','Matériel','Autres articles','Alcool · +18 ans'].indexOf(category);heading.textContent=category;section.append(heading);categories.set(category,section);
    }
    const left=n-(cooler.taken?.[name]||0),b=document.createElement('button');
-   b.type='button';b.textContent=name+' · '+(mine===name?'✓ Mon choix':left?left+' restant'+(left>1?'s':''):'Complet');
+   b.type='button';b.dataset.pick=mine===name?'mine':left<=0?'full':'free';
+   b.innerHTML=itemIcon(name,!!cooler.alcohol?.includes(name))+'<span></span><small></small>';
+   b.querySelector('span').textContent=name;
+   b.querySelector('small').textContent=mine===name?'✓ Mon choix':left>0?left+' restant'+(left>1?'s':''):'Complet';
    b.disabled=!registered||left<=0||mine===name||transferLocked;
    choose(b,name);categories.get(category).append(b);
   }

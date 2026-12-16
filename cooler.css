@@ -63,3 +63,30 @@
 .coolerTransferState.received{background:#d9f4e3;color:#075b41}
 #coolerEditor .coolerReceive{display:block;width:100%;min-height:44px;margin:8px 0;padding:10px;border:0;border-radius:10px;background:#006348;color:white;font-weight:750;cursor:pointer}
 #coolerEditor .coolerReceive:disabled{opacity:.6}
+
+/* Invitation publique */
+#coolerInvite{--pad:clamp(12px,3vw,20px);padding:0 var(--pad) var(--pad);background:#fff;border:1px solid #d4e5de;border-radius:22px;box-shadow:0 10px 24px #0634230d}
+#coolerInvite summary{margin:0 calc(-1 * var(--pad)) 16px;padding:14px var(--pad);list-style:none;display:flex;align-items:center;gap:12px;background:radial-gradient(circle at 79% 25%,#ffda45 0 3px,transparent 4px),radial-gradient(circle at 89% 103%,#19ac89 0 26%,transparent 26.4%),linear-gradient(120deg,#003c35,#008269);color:white;border-radius:21px 21px 0 0;font:950 23px/1.2 system-ui}
+#coolerInvite:not([open]) summary{border-radius:21px;margin-bottom:calc(-1 * var(--pad))}
+#coolerInvite summary svg{transform:rotate(-8deg);flex:none}
+#coolerInvite summary small{display:block;color:#ffdd49;font:900 11px system-ui;letter-spacing:1.6px}
+#coolerInvite summary:after{margin-left:auto;background:#ffffffec;color:#005542;font:800 21px/34px system-ui;width:34px;border-radius:50%;text-align:center}
+#coolerInvite #coolerAmount{margin:0 0 4px;font:900 20px/1.25 system-ui;letter-spacing:-.4px}
+#coolerInvite #coolerHint{margin:0 0 14px;color:#425d55;line-height:1.5}
+#coolerInvite #pickList{display:grid;grid-template-columns:minmax(0,1fr);gap:17px}
+#coolerInvite #pickList>div{--ink:#084e88;--pale:#e5f5ff;--edge:#acdfff;gap:8px;display:grid;grid-template-columns:minmax(0,1fr)}
+#coolerInvite #pickList [data-flavour="1"]{--ink:#8c4000;--pale:#fff2d6;--edge:#ffcd71}
+#coolerInvite #pickList [data-flavour="2"]{--ink:#553396;--pale:#f1ebff;--edge:#d1bafa}
+#coolerInvite #pickList [data-flavour="3"]{--ink:#006248;--pale:#e0faef;--edge:#90e2c7}
+#coolerInvite #pickList [data-flavour="4"]{--ink:#932347;--pale:#ffe8ef;--edge:#ffb5ce}
+#coolerInvite #pickList b{display:flex;align-items:center;gap:8px;color:var(--ink);font:900 15px system-ui}
+#coolerInvite #pickList b:before{content:'';width:5px;height:17px;background:currentColor;border-radius:5px}
+#coolerInvite #pickList button[data-pick]{background:var(--pale)!important;color:var(--ink)!important;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;text-align:left;border:1px solid var(--edge);border-radius:15px;margin:0;padding:9px 12px;min-height:56px;opacity:1;cursor:default;font:850 16px/1.2 system-ui;box-shadow:none}
+#coolerInvite #pickList button[data-pick] small{background:white;color:var(--ink);padding:6px 10px;border-radius:20px;font:800 12px system-ui}
+#coolerInvite #pickList button[data-pick]:enabled{cursor:pointer;box-shadow:0 3px 0 var(--edge)}
+#coolerInvite #pickList button[data-pick]:enabled:hover{border-color:var(--ink);transform:translateY(-1px)}
+#coolerInvite #pickList button[data-pick=mine]{background:#005e44!important;color:#fff!important;border-color:#005e44}
+#coolerInvite #pickList button[data-pick=mine] small{background:#ffda3a;color:#063a2f}
+#coolerInvite #pickList button[data-pick=full]{filter:grayscale(1);opacity:.72}
+#coolerInvite #coolerPayment:empty{display:none}
+@media(max-width:420px){#coolerInvite #pickList button[data-pick]{grid-template-columns:30px minmax(0,1fr) auto;font-size:14px;padding:8px;gap:6px}#coolerInvite #pickList button svg{width:30px}#coolerInvite #pickList button[data-pick] small{font-size:11px;padding:5px 7px}}
