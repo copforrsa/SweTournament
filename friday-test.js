@@ -287,7 +287,7 @@ async function fridayTest40(client,id){
  return {rpc,auth:{getSession:async()=>({data:{session:null}})},functions:{invoke:async()=>fail()}};
 }
 
-function styleFriday48(demo){
+function styleFriday48(demo,refresh){
  const root=document.querySelector('#publicView');
  const get=id=>document.getElementById(id);
  if(!root||root.querySelector('.tools48'))return;
@@ -363,8 +363,8 @@ function styleFriday48(demo){
    if(!player||!anchor){payment.remove();return}
    if(anchor.nextElementSibling!==payment)anchor.after(payment);
    pay.disabled=!row||!!row.online_paid;
-   pay.innerHTML=icon(paths[3])+(row?.online_paid?' Paiement simulé · '+euros(t.entry_fee_cents+row.cooler_choice_cents):' Choisir mon paiement Revolut');
-   hint.textContent=!row?'Confirme ton inscription pour pouvoir payer.':player.name.replace(/ · démo$/, '')+' · Liens Revolut réels';
+   pay.innerHTML=icon(paths[3])+(row?.online_paid?' Paiement simulé · '+euros(t.entry_fee_cents+row.cooler_choice_cents):row?.payment_preference==='onsite'?' Modifier mon règlement':' Choisir mon règlement');
+   hint.textContent=!row?'Confirme ton inscription pour pouvoir payer.':player.name.replace(/ · démo$/, '')+(row.payment_preference==='onsite'?' · À régler sur place · '+euros(row.demoTotal):' · Revolut ou sur place');
  }
  root.addEventListener('change',()=>queueMicrotask(syncPayment));
  document.addEventListener('swe:public-roster-updated',syncPayment);
@@ -377,42 +377,71 @@ function styleFriday48(demo){
    const {player,row}=selected();if(!row||row.is_substitute||get('payDialog53'))return;
    const ids=guestsFor(player.id),count=1+ids.length,fee=t.entry_fee_cents;
    const d=document.createElement('dialog');d.className='dialog49';d.id='payDialog53';
-   d.innerHTML='<small>SWÉ · INSCRIPTION TEST</small><h2>Qui règles-tu ?</h2><strong></strong><div class="scope53"><button type="button"></button><button type="button">Moi seulement</button></div><p class="sum53"></p><p class="warn53">Les montants ouvrent Revolut. Un virement validé sera réel, même sur cette feuille test.</p><div class="amounts52"></div><p role="status">Chargement des liens…</p><button class="share53" type="button" hidden></button><input readonly aria-label="Lien individuel Revolut" hidden><button type="button" class="close49">Fermer</button>';
-   const find=s=>d.querySelector(s),grid=find('.amounts52'),msg=find('[role=status]'),share=find('.share53'),copy=find('input');
-   find('strong').textContent=[player.id,...ids].map(id=>snapshot.players.find(p=>p.id===id)?.name?.replace(/ · démo$/,'')).join(' · ');
-   const [group,solo]=d.querySelectorAll('.scope53 button');
-   group.textContent='Nous '+count;
-   if(count===1){find('.scope53').hidden=true;find('h2').textContent='Ma participation'}
-   find('.close49').onclick=()=>d.close();
+   d.setAttribute('aria-labelledby','title55');
+   d.innerHTML='<header class="head55"><small>SWÉ &nbsp; / &nbsp; FEUILLE TEST</small><h2 id="title55">Ma participation</h2><strong></strong><button class="x55" aria-label="Fermer">×</button></header><div class="body55"><div class="scope53"><button type="button"></button><button type="button">Moi seulement</button></div><p class="sum53"></p><div class="method55"><button type="button">'+icon(paths[3])+' Revolut</button><button type="button">'+icon(paths[2])+' Sur place</button></div><p class="warn53"></p><div class="amounts52"></div><button class="save55" hidden></button><p role="status"></p><button class="share53" type="button" hidden></button><input readonly aria-label="Lien individuel Revolut" hidden><button type="button" class="close49">Fermer</button></div>';
+   const find=s=>d.querySelector(s),grid=find('.amounts52'),msg=find('[role=status]'),share=find('.share53'),copy=find('input'),save=find('.save55');
+   const [group,solo]=d.querySelectorAll('.scope53 button'),[online,onsite]=d.querySelectorAll('.method55 button');
+   const names=[player.id,...ids].map(id=>snapshot.players.find(p=>p.id===id)?.name?.replace(/ · démo$/,''));
+   group.textContent='Tout le groupe ('+count+')';
+   find('.scope53').hidden=count===1;
+   find('.close49').onclick=find('.x55').onclick=()=>d.close();
    d.onclose=()=>d.remove();document.body.append(d);d.showModal();
-   try{
-     const {data,error}=await load();
-     if(!d.open)return;
-     if(error||!data?.admin_payment_link)throw Error();
-     const individual=revolutUrl(data.admin_payment_link,fee);
-     function render(n){
-       grid.replaceChildren();copy.hidden=true;msg.textContent='';
-       group.setAttribute('aria-pressed',String(n===count));solo.setAttribute('aria-pressed',String(n===1));
-       find('.sum53').textContent=n+(n===1?' place à ':' places à ')+euros(fee)+' · '+euros(fee*n)+' hors glacière';
-       for(const extra of new Set(revolutChoices(data))){
-         if(!Number.isSafeInteger(extra)||extra<0)continue;
-         const total=fee*n+extra;
-         const a=document.createElement('a');a.target='_blank';a.rel='noopener noreferrer';
-         a.href=revolutUrl(data.admin_payment_link,total);
-         a.innerHTML='<b>'+euros(total)+' ↗</b><span>'+(extra?'dont '+euros(extra)+' de glacière':'Sans glacière')+'</span>';
-         a.onclick=()=>{msg.textContent='Vérifie le montant et le bénéficiaire dans Revolut. L’ouverture du lien ne confirme pas le paiement.'};
-         grid.append(a);
-       }
-       share.hidden=n!==1||count===1;
+   let data=null,loaded=false,cash=row.payment_preference==='onsite',n=cash&&row.demoCount===1?1:count,choice=row.cooler_choice_cents||0;
+   function render(){
+     grid.replaceChildren();copy.hidden=true;msg.textContent='';
+     find('strong').textContent=names.slice(0,n).join(' · ');
+     for(const [b,on] of [[group,n===count],[solo,n===1],[online,!cash],[onsite,cash]])b.setAttribute('aria-pressed',String(on));
+     find('.sum53').textContent=n+(n===1?' place à ':' places à ')+euros(fee)+'  ·  '+euros(fee*n)+' hors glacière';
+     find('.warn53').textContent=cash?'Choisis ton total et règle-le à l’organisateur le jour du SWÉ.':'Chaque montant ouvre Revolut. Tout virement validé est réel, même en démo.';
+     share.hidden=!data||n!==1||count===1;
+     save.hidden=!cash;
+     if(!data&&!cash){msg.textContent=loaded?'Revolut indisponible. Tu peux choisir « Sur place ».':'Chargement des liens…';return}
+     const extras=data?[...new Set(revolutChoices(data))].filter(x=>Number.isSafeInteger(x)&&x>=0):[0];
+     if(!extras.includes(choice))choice=0;
+     function select(extra){
+       choice=extra;
+       [...grid.children].forEach((el,i)=>el.setAttribute('aria-pressed',String(extras[i]===extra)));
+       save.textContent='Confirmer sur place · '+euros(n*fee+extra);
      }
-     group.onclick=()=>render(count);solo.onclick=()=>render(1);
-     share.textContent='Partager le lien individuel · '+euros(fee);
-     share.onclick=async()=>{
-       if(navigator.share)try{await navigator.share({title:'SWÉ',text:'Ta place au SWÉ · '+euros(fee)+' hors glacière. Paiement réel via Revolut.',url:individual});return}catch(e){if(e.name==='AbortError')return}
-       copy.hidden=false;copy.value=individual;copy.select();
-       try{await navigator.clipboard.writeText(individual);msg.textContent='Lien individuel copié.'}catch{msg.textContent='Copie le lien pour le transmettre à tes invités.'}
-     };
-     render(count);
-   }catch{grid.replaceChildren();msg.textContent='Liens Revolut indisponibles. Ferme cette fenêtre et réessaie.'}
+     for(const extra of extras){
+       const total=n*fee+extra;
+       const a=document.createElement(cash?'button':'a');
+       if(cash){a.type='button';a.onclick=()=>select(extra)}
+       else{a.target='_blank';a.rel='noopener noreferrer';a.href=revolutUrl(data.admin_payment_link,total)}
+       a.innerHTML='<b>'+euros(total)+'</b><span>'+(extra?'dont '+euros(extra)+' de glacière':'Sans glacière')+'</span>';
+       grid.append(a);
+     }
+     if(cash)select(choice);
+   }
+   group.onclick=()=>{n=count;render()};solo.onclick=()=>{n=1;render()};
+   online.onclick=()=>{cash=false;render()};onsite.onclick=()=>{cash=true;render()};
+   save.onclick=async()=>{
+     if(!cash||selected().row!==row)return;
+     const total=n*fee+choice;
+     for(const r of snapshot.tournament_players){
+       if(r!==row&&!ids.includes(r.player_id))continue;
+       if(n===1&&r!==row){
+         if(r.demoOwner===player.id){delete r.payment_preference;delete r.demoOwner;delete r.demoTotal}
+         continue;
+       }
+       Object.assign(r,{payment_preference:'onsite',demoOwner:player.id,demoTotal:r===row?total:fee,demoCount:r===row?n:1,cooler_choice_cents:r===row?choice:0});
+     }
+     d.querySelector('.body55').innerHTML='<div class="receipt55"><b>✓ Règlement sur place choisi</b><h2>'+euros(total)+'</h2><p>'+n+(n===1?' place':' places')+(choice?' · Glacière incluse ('+euros(choice)+')':' sans glacière')+'</p><p>À remettre à l’organisateur le jour du SWÉ. Aucun paiement encaissé.</p><button>Terminé</button></div>';
+     find('.receipt55 button').onclick=()=>d.close();
+     syncPayment();await refresh();
+   };
+   share.textContent='Partager le lien individuel · '+euros(fee);
+   share.onclick=async()=>{
+     const individual=revolutUrl(data.admin_payment_link,fee);
+     if(navigator.share)try{await navigator.share({title:'SWÉ',text:'Ta place au SWÉ · '+euros(fee)+' hors glacière. Paiement réel via Revolut.',url:individual});return}catch(e){if(e.name==='AbortError')return}
+     copy.hidden=false;copy.value=individual;copy.select();
+     try{await navigator.clipboard.writeText(individual);msg.textContent='Lien individuel copié.'}catch{msg.textContent='Copie le lien pour le transmettre à tes invités.'}
+   };
+   render();
+   try{
+     const result=await load();
+     if(!result.error&&result.data){revolutUrl(result.data.admin_payment_link,fee);data=result.data}
+   }catch{}
+   loaded=true;if(d.open&&save.isConnected)render();
  };
 }
