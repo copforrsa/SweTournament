@@ -35,6 +35,17 @@ function features(payload){return (Array.isArray(payload?.features)?payload.feat
 function label(f){return f?.properties?.label||[f?.properties?.name,f?.properties?.city].filter(Boolean).join(', ')||'Lieu trouvé'}
 function martinique(f){const [lon,lat]=f.geometry.coordinates;return lat>=14.3&&lat<=15.0&&lon>=-61.4&&lon<=-60.7}
 async function request(path,args,signal){const url=new URL('https://data.geopf.fr/geocodage/'+path);Object.entries(args).forEach(([k,v])=>url.searchParams.set(k,String(v)));const r=await fetch(url.href,{signal});if(!r.ok)throw Error('Service de localisation indisponible.');return features(await r.json())}
+// IGN can return HTTP 200 with a blank image outside its coverage.
+function visibleTile(img){
+ if(!img.naturalWidth)return false;
+ try{
+  const c=document.createElement('canvas');c.width=c.height=32;
+  const ctx=c.getContext('2d');ctx.drawImage(img,0,0,32,32);
+  const a=ctx.getImageData(0,0,32,32).data;
+  for(let i=0;i<a.length;i+=4)if(a[i+3]>100&&Math.min(a[i],a[i+1],a[i+2])<241&&Math.max(a[i],a[i+1],a[i+2])>12)return true;
+  return false;
+ }catch{return true}
+}
 function mount(host,{address,onChange}={}){
  if(!host||!address)throw Error('Module de localisation indisponible.');
  if(host.sweLocationPicker)return host.sweLocationPicker;
@@ -55,6 +66,7 @@ function mount(host,{address,onChange}={}){
   status.textContent='Localisation confirmée.';notice.textContent='Complète la fiche du terrain puis enregistre le lieu.';
   onChange?.(point);
  };
+ let probe=null;
  let point=null,map=null,marker=null,version=0,controller=null,disposed=false,programmatic=false,opening=null;
  let delay;
  function stopRequest(){clearTimeout(delay);controller?.abort();controller=null;version++;return version}
@@ -92,12 +104,22 @@ function mount(host,{address,onChange}={}){
      info.hidden=true;
      const opts={minZoom:6,maxZoom:20,maxNativeZoom:18,updateWhenIdle:true,keepBuffer:1,attribution:'© <a href="https://www.ign.fr/" target="_blank" rel="noopener noreferrer">IGN</a> · '+title};
      const wmts='https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER='+layer+'&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}&FORMAT=image/'+format;
+     probe=(lat,lon,z,signal)=>new Promise(resolve=>{
+      const xy=map.project([lat,lon],z).divideBy(256).floor();
+      const img=new Image();img.crossOrigin='anonymous';img.referrerPolicy='no-referrer';
+      const timer=setTimeout(()=>finish(false),5500);
+      const cancel=()=>finish(false);
+      function finish(ok){clearTimeout(timer);signal.removeEventListener('abort',cancel);img.onload=img.onerror=null;resolve(ok)}
+      signal.addEventListener('abort',cancel,{once:true});
+      img.onload=()=>finish(visibleTile(img));img.onerror=cancel;
+      img.src=L.Util.template(wmts,{x:xy.x,y:xy.y,z});
+     });
      const tiles=L.tileLayer.wms('https://data.geopf.fr/wms-r',{...opts,version:'1.3.0',uppercase:true,layers:layer,format:'image/jpeg'});
      current=tiles;
      tiles.createTile=function(coords,done){
-      const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';
+      const img=document.createElement('img');img.alt='';img.crossOrigin='anonymous';img.referrerPolicy='no-referrer';
       let retry=false,timer;
-      function finish(error){clearTimeout(timer);img.onload=img.onerror=null;if(current===tiles&&!disposed&&tiles._map)done(error,img)}
+      function finish(error){img.dataset.valid=error?"no":"yes";clearTimeout(timer);img.onload=img.onerror=null;if(current===tiles&&!disposed&&tiles._map)done(error,img)}
       function fail(){
        clearTimeout(timer);
        if(disposed||current!==tiles||!tiles._map)return;
@@ -105,7 +127,7 @@ function mount(host,{address,onChange}={}){
        retry=true;timer=setTimeout(fail,12000);
        img.src=L.Util.template(wmts,{x:coords.x,y:coords.y,z:coords.z});
       }
-      img.onload=()=>finish(null);img.onerror=fail;
+      img.onload=()=>visibleTile(img)?finish(null):fail();img.onerror=fail;
       timer=setTimeout(fail,9000);img.src=this.getTileUrl(coords);
       img.cancel58=()=>{clearTimeout(timer);img.onload=img.onerror=null};
       return img;
@@ -113,7 +135,7 @@ function mount(host,{address,onChange}={}){
      tiles.on('tileunload',e=>e.tile.cancel58?.());
      tiles.on('load',()=>{
       if(disposed||current!==tiles||!tiles.getContainer())return;
-      info.hidden=Array.from(tiles.getContainer().querySelectorAll('img')).some(img=>img.naturalWidth>0);
+      info.hidden=Array.from(tiles.getContainer().querySelectorAll('img')).some(img=>img.dataset.valid==="yes");
       if(!info.hidden)info.textContent=title+' indisponible. Touche à nouveau ce bouton pour réessayer ou utilise la recherche par adresse.';
      });
      tiles.addTo(map);
@@ -144,7 +166,30 @@ function mount(host,{address,onChange}={}){
  E('gps').onclick=()=>{
   if(!navigator.geolocation){status.textContent='Géolocalisation indisponible. Recherche une adresse ou utilise la carte.';return}
   const {ticket,signal}=begin();status.textContent='Localisation en cours…';results.replaceChildren();
-  navigator.geolocation.getCurrentPosition(({coords})=>{if(!live(ticket))return;selected(coords.latitude,coords.longitude,{message:'Position trouvée. Vérifie le point de rendez-vous.'});showMap();reverse(coords.latitude,coords.longitude,ticket,signal)},()=>{if(live(ticket))status.textContent='Position indisponible ou refusée. Recherche une adresse ou utilise la carte.'},{timeout:12000,enableHighAccuracy:true,maximumAge:0});
+  navigator.geolocation.getCurrentPosition(async({coords})=>{
+   if(!live(ticket))return;
+   const {latitude:lat,longitude:lon,accuracy}=coords;
+   if(!valid(lat,lon)||!martinique({geometry:{coordinates:[lon,lat]}})){
+    status.textContent='Position détectée hors de Martinique. La carte reste en place. Recherche une adresse ou place le repère manuellement.';return
+   }
+   const m=await showMap();if(!live(ticket)||!m||!probe)return;
+   status.textContent='Vérification de la carte à ta position…';
+   const z=accuracy>3000?11:accuracy>500?13:accuracy>100?15:16;
+   let zoom=z;
+   if(!await probe(lat,lon,z,signal)){
+    if(!live(ticket))return;
+    zoom=Math.max(9,z-2);
+    if(!await probe(lat,lon,zoom,signal)){
+     if(live(ticket))status.textContent='Fond de carte indisponible à cette position. La sélection est conservée. Essaie une adresse ou déplace le repère.';
+     return;
+    }
+   }
+   if(!live(ticket))return;
+   setAddress('');
+   selected(lat,lon,{pan:false,message:accuracy>100?'Position approximative à '+Math.round(accuracy)+' m près. Ajuste le repère.':'Position trouvée. Vérifie le point de rendez-vous.'});
+   m.invalidateSize();m.setView([lat,lon],zoom,{animate:false});
+   reverse(lat,lon,ticket,signal);
+  },()=>{if(live(ticket))status.textContent='Position indisponible ou refusée. Recherche une adresse ou utilise la carte.'},{timeout:12000,enableHighAccuracy:true,maximumAge:0});
  };
  host.prepend(results,status);address.addEventListener('focus',localRoads,{once:true});address.autocomplete='off';
  let typed=null;
