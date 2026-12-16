@@ -1,0 +1,61 @@
+#view-players #playerParticipationRequestsCard,
+#playersList[data-segment=linked]>[data-member64]:not([data-member64=linked]),
+#playersList[data-segment=local]>[data-member64]:not([data-member64=local]),
+#playersList[data-segment=guest]>[data-member64]:not([data-member64=guest]){display:none!important}
+#view-players #addMember64{padding:10px 18px!important;border-radius:16px;border:1px solid #006c4e38}
+#addMember64 summary{display:flex;align-items:center;gap:12px;min-height:44px;font:850 17px/1.3 system-ui;cursor:pointer;list-style:none;color:#005d44}
+#addMember64 summary:before{content:'+';display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;background:#ffda35;color:#063127;font-size:23px}
+#addMember64[open] summary:before{content:'−'}
+#addMember64 .entry64{display:grid;grid-template-columns:2fr 1fr auto;align-items:end;gap:10px;margin-top:12px}
+#addMember64 .entry64:has(#guestOfPlayer:not(.hidden)){grid-template-columns:1.6fr 1fr 1fr auto}
+#addMember64 :is(label,select),#leagueCreateCard label,.plan64 label{font:700 14px/1.4 system-ui;min-width:0}
+#addMember64 #playersInput,#addMember64 select,#addMember64 button{display:block;width:100%;margin:4px 0 0;box-sizing:border-box;min-height:46px!important;height:46px;max-height:140px;padding:10px 12px;border-radius:12px;resize:vertical}
+#addMember64 #guestOfPlayer.hidden{display:none!important}
+#addMember64 p{margin:8px 0}
+#sweIdentityAdminCard h3{font-size:16px}
+.groups64{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 14px}
+.groups64 button{font:750 14px/1.25 system-ui;background:#e6f4ee!important;color:#074c3e!important;min-height:44px;border:0;border-radius:12px;white-space:normal;padding:10px 15px}
+.groups64 button[aria-pressed=true]{background:#005e44!important;color:#fff!important}
+#view-tournaments #tours64,#view-league #league64{padding:0!important;overflow:hidden;border-radius:22px;border:1px solid #0053441a;box-shadow:0 10px 28px #042c250a}
+#tours64 .hero64,#league64 .hero64{display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:24px;padding:clamp(23px,4vw,48px);background:linear-gradient(100deg,#021f20 2%,#00302cda 43%,#00242255),url('/assets/simple/field-1.webp') center 53%/cover;color:#fff;min-height:205px;box-sizing:border-box}
+#league64 .hero64{background-image:linear-gradient(100deg,#022d25 1%,#022822e8 40%,#02282228),url('/assets/simple/field-2.webp')}
+#tours64 .hero64>div:first-child,#league64 .hero64>div{flex:1 1 340px;max-width:570px}
+:is(#tours64,#league64) .hero64 small{font:900 12px system-ui;letter-spacing:1.8px;color:#ffda34!important}
+:is(#tours64,#league64) .hero64 h2{color:white!important;-webkit-text-fill-color:white;font:950 clamp(30px,4vw,46px)/1.1 system-ui;letter-spacing:-.04em;margin:8px 0;padding:0;border:0}
+:is(#tours64,#league64) .hero64 p{color:#fff!important;font:550 16px/1.5 system-ui;margin:0;text-wrap:pretty}
+#tours64 .tournament-home-buttons{display:grid;gap:9px;min-width:min(100%,215px)}
+#tours64 #newTournamentToggle,#tours64 #seasonSettingsToggle,#leagueCreateCard #createLeague{box-sizing:border-box;min-height:48px;border:0;border-radius:13px;font:850 15px system-ui;background:#ffcf19!important;color:#062c26!important;box-shadow:none}
+#tours64 #seasonSettingsToggle{background:white!important;color:#004e3a!important}
+.formats64{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:18px}
+.formats64>div{padding:16px;border-radius:15px;background:#e6f6ed;color:#005c42}
+.formats64>div:nth-child(2){background:#e8f1ff;color:#154cb4}
+.formats64>div:nth-child(3){background:#ffedf1;color:#800020}
+.formats64>div:nth-child(4){background:#fff0dd;color:#9d4300}
+.formats64 b{display:block;font:900 17px/1.3 system-ui;margin-bottom:7px}
+.formats64 span{font:550 14px/1.45 system-ui;color:#243634}
+.plan64{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(100px,.5fr) minmax(155px,.75fr) minmax(145px,.7fr);align-items:center;gap:18px;padding:22px}
+.plan64 h3{font:900 20px system-ui;margin:0}
+.plan64 p{margin:5px 0 0;font:500 14px/1.5 system-ui}
+.plan64 :is(input,select),#leagueCreateCard :is(input,select){min-height:46px;font-size:16px;margin-top:6px;min-width:0;width:100%;box-sizing:border-box;border-radius:12px}
+.plan64 output{display:grid;padding:15px;gap:4px;border-radius:14px;color:#fff;background:#005742;font:650 14px system-ui}
+.plan64 output b{font:900 21px system-ui;color:#ffdc45}
+#leagueCreateCard .grid{align-items:end}
+#view-league .card{border-radius:18px;box-shadow:0 5px 18px #06342308}
+#view-league .sectiontitle{font:900 21px system-ui;letter-spacing:-.025em}
+#leagueList>.player{border-left:4px solid #007758;padding:16px}
+html[data-swe-theme=dark] #addMember64 summary{color:#e6fff6}
+html[data-swe-theme=dark] .formats64>div{background:#173932;color:#ffe266}
+html[data-swe-theme=dark] .formats64 span{color:white}
+@media(max-width:950px){.formats64,.plan64,#addMember64 .entry64,#addMember64 .entry64:has(#guestOfPlayer:not(.hidden)){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){
+#tours64 .tournament-home-buttons{width:100%}
+.formats64,.plan64{padding:13px;gap:10px}
+.formats64,#addMember64 .entry64,#addMember64 .entry64:has(#guestOfPlayer:not(.hidden)){grid-template-columns:1fr}
+.formats64>div{padding:13px}
+.plan64{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+.plan64>div,.plan64 output{grid-column:1/-1}
+.plan64 output{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.groups64{display:grid;grid-template-columns:1fr 1fr}
+.groups64 button{padding:9px;font-size:13px}
+#leagueCreateCard .grid{grid-template-columns:1fr}
+}
