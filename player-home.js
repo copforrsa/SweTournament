@@ -111,7 +111,7 @@ const category=n=>[5,11].includes(Number(n))?String(n):'custom';
 let replying61=false,feedback61='';
 function games61(){
  const own=new Set((community?.created||[]).map(x=>x.id));
- return (community?.participations||[]).filter(x=>!own.has(x.id)&&Date.parse(x.start_at)>Date.now()&&!['finished','cancelled','canceled'].includes(x.match_status)&&['invited','confirmed','requested'].includes(x.status)).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
+ return (community?.participations||[]).filter(x=>!own.has(x.id)&&Date.parse(x.start_at)>Date.now()&&!['finished','cancelled','canceled'].includes(x.match_status)&&['invited','confirmed','requested','waiting'].includes(x.status)).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
 }
 function format63(x){
  const n=Number(x.max_players);
@@ -120,7 +120,7 @@ function format63(x){
 function sent63(x){
  const rows=x.invitees||[];
  if(!rows.length)return '';
- const labels={invited:'En attente',confirmed:'Acceptée',declined:'Refusée',withdrawn:'Désistement',cancelled:'Annulée',requested:'Demandée'};
+ const labels={invited:'En attente',confirmed:'Acceptée',declined:'Refusée',withdrawn:'Désistement',cancelled:'Annulée',expired:'Expirée',waiting:'Liste d’attente',requested:'Demandée'};
  return '<div class="sent63"><b>Invitations envoyées · '+rows.length+'</b>'+rows.map(r=>'<div><span>'+esc(r.name)+'</span><small class="'+(r.status==='invited'?'pending':r.status==='confirmed'?'accepted':'other')+'">'+esc(labels[r.status]||'À vérifier')+'</small></div>').join('')+'</div>';
 }
 function draw61(){
@@ -133,7 +133,7 @@ function draw61(){
   const invited=x.status==='invited',date=new Date(x.start_at);
   const day=date.toLocaleDateString('fr-FR',{timeZone:'America/Martinique',day:'2-digit',month:'short'}).split(' ');
   const format=format63(x);
-  return '<article><div class="date61"><b>'+esc(day[0])+'</b>'+esc(day[1])+'</div><div class="info61"><small>'+format+' · '+(invited?'Invitation à confirmer':x.status==='confirmed'?'Inscription confirmée':'Demande en attente')+'</small><strong>'+esc(x.title||'Mon SWÉ')+'</strong><span>'+esc(formatDate(x.start_at))+' · '+esc([x.venue_name,x.terrain_label].filter(Boolean).join(' · ')||'Lieu à confirmer')+'</span></div><div class="actions61">'+(invited?'<button type="button" data-answer61="yes" data-id="'+esc(x.id)+'">Accepter</button><button type="button" data-answer61="no" data-id="'+esc(x.id)+'">Refuser</button>':'')+(x.visibility==='public'?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">Voir le match →</a>':'')+'</div></article>';
+  return '<article><div class="date61"><b>'+esc(day[0])+'</b>'+esc(day[1])+'</div><div class="info61"><small>'+format+' · '+(invited?'Invitation à confirmer':x.status==='confirmed'?'Inscription confirmée':x.status==='waiting'?'Liste d’attente':'Demande en attente')+'</small><strong>'+esc(x.title||'Mon SWÉ')+'</strong><span>'+esc(formatDate(x.start_at))+' · '+esc([x.venue_name,x.terrain_label].filter(Boolean).join(' · ')||'Lieu à confirmer')+'</span></div><div class="actions61">'+(invited?'<button type="button" data-answer61="yes" data-id="'+esc(x.id)+'">Accepter</button><button type="button" data-answer61="no" data-id="'+esc(x.id)+'">Refuser</button>':'')+((x.visibility==='public'||['confirmed','invited','waiting','requested'].includes(x.status))?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">Voir le match →</a>':'')+'</div></article>';
  }).join('');
  const cards=cardsFor(visible);
  const native=E('myPlayerInvites');
@@ -162,7 +162,7 @@ async function respond61(e){
   if(error)throw error;
   if(!['confirmed','declined'].includes(data?.status))throw Error('Actualise tes invitations pour vérifier ta réponse.');
   x.status=data.status;
-  feedback61=data.status==='confirmed'?'Inscription confirmée pour « '+x.title+' ».':'Invitation refusée.';
+  feedback61=data.status==='waiting'?'Tu es sur la liste d’attente.':data.status==='confirmed'?'Inscription confirmée pour « '+x.title+' ».':'Invitation refusée.';
   loadedAt=0;discoveryLoadedAt=0;renderCommunity();filterDiscovery();loadCommunity(true);loadPublicDiscovery();
  }catch(err){if(uid===state()?.session?.user?.id)feedback61=err.message||'Réponse impossible. Réessaie.'}
  finally{replying61=false;draw61()}
@@ -389,8 +389,8 @@ function renderCommunity(){
  const ordered=[...all].sort((a,b)=>(a.status==='finished')-(b.status==='finished')||String(a.start_at).localeCompare(String(b.start_at)));
  const rows=selected==='home'?ordered.slice(0,2):ordered;
  E('mineTools').hidden=!rows.length;
- out.innerHTML=rows.length?rows.map(x=>'<article class="swe-player-match"><div class="host63"><span class="format63">'+format63(x)+'</span><b>'+(x.visibility==='public'&&x.status==='open'&&new Date(x.start_at)>new Date()?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">'+esc(x.title||'SWÉ rapide')+' ↗</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div>'+organizerRoster(x)+'</div><span class="swe-player-pill">'+(x.status==='finished'?'Terminé':esc(Number(x.confirmed||0))+' / '+esc(Number(x.max_players||10))+' joueurs')+'</span></article>').join(''):'<p class="muted">Tu n’as pas encore créé de SWÉ rapide. Lance ton premier match !</p>';
- const regs=E('swePlayerCommunityRegistrations');if(regs){const joins=(Array.isArray(community.participations)?community.participations:[]).filter(x=>!all.some(c=>c.id===x.id)&&!games61().some(g=>g.id===x.id)&&x.status!=='invited');const visible=selected==='home'?joins.slice(0,2):joins;regs.innerHTML=visible.length?'<h3 class="swe-player-small-title">Historique de mes SWÉ</h3>'+visible.map(x=>'<article class="swe-player-match"><div><b>'+(x.visibility==='public'?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">'+esc(x.title||'SWÉ rapide')+'</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div></div><span class="swe-player-pill">'+esc(({confirmed:'Inscrit',invited:'Invité',requested:'En attente',declined:'Refusé',cancelled:'Annulé',withdrawn:'Désinscrit'})[x.status]||x.status||'À confirmer')+'</span></article>').join(''):''}
+ out.innerHTML=rows.length?rows.map(x=>'<article class="swe-player-match"><div class="host63"><span class="format63">'+format63(x)+'</span><b>'+((x.key78||x.visibility==='public')&&x.status==='open'&&new Date(x.start_at)>new Date()?'<a href="'+esc(access78.url(x.id,x.key78))+'">'+esc(x.title||'SWÉ rapide')+' ↗</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div>'+access78.manage(x)+organizerRoster(x)+'</div><span class="swe-player-pill">'+(x.status==='finished'?'Terminé':esc(Number(x.confirmed||0))+' / '+esc(Number(x.max_players||10))+' joueurs')+'</span></article>').join(''):'<p class="muted">Tu n’as pas encore créé de SWÉ rapide. Lance ton premier match !</p>';
+ const regs=E('swePlayerCommunityRegistrations');if(regs){const joins=(Array.isArray(community.participations)?community.participations:[]).filter(x=>!all.some(c=>c.id===x.id)&&!games61().some(g=>g.id===x.id)&&x.status!=='invited');const visible=selected==='home'?joins.slice(0,2):joins;regs.innerHTML=visible.length?'<h3 class="swe-player-small-title">Historique de mes SWÉ</h3>'+visible.map(x=>'<article class="swe-player-match"><div><b>'+((x.visibility==='public'||['confirmed','invited','waiting','requested'].includes(x.status))?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">'+esc(x.title||'SWÉ rapide')+'</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div></div><span class="swe-player-pill">'+esc(({confirmed:'Inscrit',invited:'Invité',waiting:'Liste d’attente',requested:'En attente',declined:'Refusé',cancelled:'Annulé',withdrawn:'Désinscrit'})[x.status]||x.status||'À confirmer')+'</span></article>').join(''):''}
 }
 function formatDate(date){if(!date)return 'Date à préciser';const d=new Date(date);return Number.isFinite(d.getTime())?d.toLocaleString('fr-FR',{timeZone:'America/Martinique',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Date à préciser'}
 async function loadCommunity(force=false){

@@ -3,14 +3,16 @@ const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search),id=params.get('swe');
 const client=window.supabase?.createClient('https://fbppesfxkvledwjemwsn.supabase.co','sb_publishable_Kl3HDD4S08YC1EB-cWJKaQ_e9gCbygp',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
 const key='swe-guest-token:'+id;
+const raw78=new URLSearchParams(location.hash.slice(1)).get('invite');
+const key78=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(raw78)?raw78:null;
 let event=null,session=null;
 function message(value,error=false){if(error&&$('title').textContent==='Chargement du match…')$('title').textContent='Invitation SWÉ';$('feedback').textContent=value;$('feedback').classList.toggle('error',error)}
 function dateText(s){return new Date(s).toLocaleString('fr-FR',{timeZone:'America/Martinique',weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}
 function detail(label,value){const p=document.createElement('div');const b=document.createElement('strong');b.textContent=value;p.append(document.createTextNode(label),b);$('details').append(p)}
-function invitationUrl(){const url=new URL('/swe-public.html',location.origin);url.searchParams.set('swe',id);return url.href}
+function invitationUrl(){const url=new URL('/swe-public.html',location.origin);url.searchParams.set('swe',id);if(event?.mode78==='link'&&key78)url.hash='invite='+key78;return url.href}
 function shareText(){return '⚽ Rejoins notre SWÉ : '+(event?.title||'SWÉ public')+' !'}
 function setShare(data,registered){
- const section=$('shareInvitation');section.hidden=!data?.available||!!data.private_only;
+ const section=$('shareInvitation');section.hidden=!data?.available||(data.private_only&&data.mode78!=='link');
  if(section.hidden)return;
  $('shareTitle').textContent=registered?'Invite tes amis à jouer':'Partager cette invitation';
  const url=invitationUrl(),text=shareText();
@@ -51,7 +53,7 @@ async function refresh(){
  if(!client||!id||!/^[0-9a-f-]{36}$/i.test(id)){message('Lien de match invalide.',true);return}
  let token=null;
  try{token=localStorage.getItem(key)}catch(_){}
- const {data,error}=await client.rpc('public_community_swe_details_v2',{p_swe_id:id,p_token:token});
+ const {data,error}=await client.rpc('details78',{p_swe_id:id,key78,p_token:token});
  if(error)throw error;
  event=data;$('details').replaceChildren();
  $('info').hidden=!data?.available;
@@ -75,7 +77,7 @@ async function refresh(){
  $('clock76').hidden=false;timer76=setInterval(tick76,1000);tick76();
  $('title').textContent=data.title||'SWÉ public';
  $('when').textContent=dateText(data.start_at);
- $('format').textContent=(data.private_only?' · PRIVÉ · Sur invitation':'')+' · '+(Number(data.max_players)===10?'5V5':Number(data.max_players)===22?'11V11':data.max_players+' joueurs');
+ $('format').textContent=(' · '+({link:'Privé par lien',private:'Sur invitation',manual:'Sur demande',auto:'Accès libre'}[data.mode78]||'SWÉ'))+' · '+(Number(data.max_players)===10?'5V5':Number(data.max_players)===22?'11V11':data.max_players+' joueurs');
  detail(data.venue_kind==='complex'?'Complexe':'Lieu',data.venue_name||'À préciser');
  if(data.terrain_label)detail('Terrain',data.terrain_label);
  if(data.venue_address)detail('Adresse',data.venue_address);
@@ -107,7 +109,10 @@ async function refresh(){
  const confirmed=!!session&&data.my_status==='confirmed';
  const guest=!session&&data.my_guest;
  const pending=!!session&&data.my_status==='requested';
+ const waiting=data.my_status==='waiting',manual=data.mode78==='manual'&&data.my_status!=='invited',full=data.remaining<=0;
  const registered=confirmed||guest;
+ if(full||data.waiting78)detail('Liste d’attente',String(data.waiting78||0)+' joueur(s)');
+ $('loginBox').querySelector('summary').textContent=manual?'Me connecter pour demander une place':full?'Me connecter pour rejoindre la liste d’attente':'Me connecter à SWÉ';
  footer.hidden=!online&&data.venue_kind!=='complex';
  $('manageCooler').hidden=!data.owner;
  $('manageCooler').onclick=()=>window.sweCooler(id,client);
@@ -204,17 +209,18 @@ async function refresh(){
  $('playerCount').textContent='Joueurs inscrits ('+data.confirmed+' / '+data.max_players+')';
  $('member').classList.toggle('hidden',!session||registered);
  $('visitor').classList.toggle('hidden',!!session||registered);
- $('guestForm').hidden=data.remaining<=0;
- $('loginBox').open=data.remaining<=0;
- $('withdraw').hidden=!registered;
+ $('guestForm').hidden=full||manual;
+ $('loginBox').open=full||manual;
+ $('withdraw').hidden=!registered&&!waiting&&!pending;
  setShare(data,registered);
  $('leaveForm').hidden=true;
  $('decline76').hidden=data.my_status!=='invited';
- $('memberJoin').textContent=data.my_status==='invited'?'Accepter l’invitation':'Je participe →';
- $('memberJoin').hidden=data.remaining<=0||pending;
- $('memberInfo').textContent=pending?'Ta demande est en attente.':data.remaining<=0?'Ce match est complet.':'Confirme ta présence avec ton profil SWÉ.';
- $('joinTitle').textContent=registered?'Ta place est réservée':data.remaining<=0?'Match complet':'Tu joues avec nous ?';
+ $('memberJoin').textContent=manual?'Demander une place':full?'Rejoindre la liste d’attente':data.my_status==='invited'?'Accepter l’invitation':'Je participe →';
+ $('memberJoin').hidden=waiting||pending;
+ $('memberInfo').textContent=waiting?'Position '+data.rank78+' · Tu seras prévenu si une place se libère.':pending?'Ta demande est en attente.':manual?'L’organisateur doit valider ta demande. Si le match est complet, tu rejoindras la liste d’attente après validation.':full?'La prochaine place sera attribuée par ordre d’inscription.':'Confirme ta présence avec ton profil SWÉ.';
+ $('joinTitle').textContent=registered?'Ta place est réservée':waiting?'Liste d’attente':pending?'Demande envoyée':manual?'Sur demande':full?'Match complet · Liste d’attente':'Tu joues avec nous ?';
  $('lateHint').textContent=data.late_if_leave?'Attention, ce SWÉ est complet et commence dans deux heures ou moins. Ce retrait comptera comme un désistement de dernière minute.':'Un retrait compte comme tardif si le match est complet et commence dans deux heures ou moins.';
+ if(waiting||pending)$('lateHint').textContent='Tu peux retirer ta demande sans pénalité.';
  $('join').classList.remove('hidden');
 }
 async function action(button,operation){
@@ -239,16 +245,15 @@ $('guestForm').onsubmit=e=>{
  if(name.length<2)return message('Indique ton nom.',true);
  action(e.submitter,async()=>{
   const token=crypto.randomUUID();
+  await call('guest78',{key78,p_display_name:name,p_token:token});
   localStorage.setItem(key,token);
-  await call('public_join_community_swe_guest_v2',{p_display_name:name,p_token:token});
   return 'Inscription confirmée. Pour te désinscrire, reviens sur ce navigateur.';
  });
 };
 $('decline76').onclick=e=>action(e.currentTarget,async()=>{await call('respond_community_swe_invite',{p_accept:false});return 'Invitation refusée.'});
 $('memberJoin').onclick=e=>action(e.currentTarget,async()=>{
- if(event.my_status==='invited'){await call('respond_community_swe_invite',{p_accept:true});return 'Participation confirmée !'}
- const status=await call('public_join_community_swe_member_v1',{});
- return status==='already_pending'?'Demande en attente.':'Inscription confirmée !';
+ const status=event.my_status==='invited'?(await call('respond_community_swe_invite',{p_accept:true})).status:await call('member78',{key78});
+ return status==='waiting'?'Tu es sur la liste d’attente.':['requested','already_pending'].includes(status)?'Demande envoyée à l’organisateur.':'Inscription confirmée !';
 });
 $('loginForm').onsubmit=e=>{
  e.preventDefault();

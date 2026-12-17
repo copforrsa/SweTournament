@@ -1,4 +1,4 @@
-const SW_BUILD='private77';
+const SW_BUILD='access78';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
 const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png'];
 

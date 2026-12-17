@@ -66,7 +66,7 @@ async function answer(row,yes){
   if(result.error)throw result.error;
   if(stamp!==version||uid!==S.session?.user?.id)return;
   rows=rows.filter(x=>x!==row);draw();
-  status.textContent=result.data?.status==='waitlist'?'Inscription sur liste d’attente.':'Réponse enregistrée.';
+  status.textContent=['waitlist','waiting'].includes(result.data?.status)?'Inscription sur liste d’attente.':'Réponse enregistrée.';
   if(typeof loadMyPlayerDashboard==='function'&&S.playerAccountAccess)loadMyPlayerDashboard().catch(console.warn);
   if(row.request&&row.kind!=='simple'&&typeof loadAll==='function')loadAll().catch(console.warn);
   document.getElementById('swePlayerMineRefresh')?.click();
