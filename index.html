@@ -21,6 +21,7 @@ if(new URLSearchParams(location.search).has("s")||new URLSearchParams(location.s
 <script>
 (function(){try{
  var q=new URLSearchParams(location.search),special=['public','tournament','s','pay','paydesk','paydesk_session','invite','signup','reset','recovery','coolerReturn','joinSwe','payment_desk','desk','test_tournament','coorg_session_id'].some(function(k){return q.has(k)})||location.hash.indexOf('access_token')>=0||location.hash.indexOf('type=recovery')>=0;
+ if(q.get('signup')==='1'&&!q.has('code')&&!location.hash&&!q.has('invite')&&!q.has('wrappedPlayer')&&!q.has('coolerReturn')&&!q.has('public')){location.replace('/connexion.html'+location.search);return}
  if(!special&&localStorage.getItem('sb-fbppesfxkvledwjemwsn-auth-token')){document.documentElement.classList.add('mnLoad');setTimeout(()=>document.documentElement.classList.remove('mnLoad'),8000)}
  if(!special&&!document.documentElement.classList.contains('mnLoad')&&!sessionStorage.getItem('swe_auth_app_return_v53')){location.replace('/connexion.html'+location.search+location.hash)}
 }catch(e){}})();
