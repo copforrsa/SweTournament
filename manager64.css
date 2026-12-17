@@ -163,3 +163,7 @@ html[data-swe-theme=dark] #sheet73 :is(h2,h2 label,summary,.person73 strong){col
 html[data-swe-theme=dark] #sheet73 :is(.panel73>small,p,.person73 small){color:#b0dacc!important}
 html[data-swe-theme=dark] #sheet73 .person73.me73{background:#165548}
 @media(max-width:500px){#sheet73 .brand73{padding-right:70px}}
+#sheet73 #live74:not([hidden]){display:flex;align-items:center;justify-content:center;min-height:50px;margin:12px 0 18px;border-radius:15px;background:#ffcf21;color:#052f28;font-size:16px;font-weight:900;text-decoration:none;box-shadow:0 6px 16px #ab74001a}
+#sheet73 #live74:hover{background:#ffdf60}
+#sheet73 .queue74{margin-top:24px;padding-top:18px;border-top:1px solid #dfece7}
+#sheet73 #num74,#sheet73 #queue74 .sub73{background:#fff0c1;color:#784200}

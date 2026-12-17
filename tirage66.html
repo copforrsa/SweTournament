@@ -1,4 +1,22 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Tirage de ligue · SWÉ</title>
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SWÉ · Tirage en direct</title>
 <style>
-body{background:#eff6f2;color:#04372f;font:16px system-ui;margin:auto;max-width:920px;padding:16px}header{background:linear-gradient(105deg,#022d28,#00362dae),url(/assets/simple/field-2.webp) center/cover;padding:28px;border-radius:24px;color:white}strong{font-weight:950;color:#ffda35;letter-spacing:2px}h1{font-size:clamp(24px,5vw,40px);margin:14px 0}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin-top:16px}section{border-radius:18px;background:white;padding:16px;border-top:6px solid #04664b}section:nth-child(2){border-color:#2678df}h2{font-size:19px}p{border-top:1px solid #dae8df;padding:12px 0;margin:0;font-weight:680}body{overflow-wrap:anywhere}
-</style><header><strong>SWÉ · TIRAGE DE LIGUE</strong><h1>Tirage en direct</h1><div role="status">Connexion…</div></header><main></main><script src="/tirage66.js"></script></html>
+*{box-sizing:border-box}body{margin:0 auto;padding:18px 14px 40px;max-width:980px;background:#f2f7f5;color:#092c26;font:16px/1.45 system-ui,sans-serif}
+nav,h2,li,aside{display:flex;align-items:center;gap:12px}nav,aside{justify-content:space-between}nav{margin:0 6px 16px;font-weight:800;color:#006047}i{font-size:28px;letter-spacing:-2px;font-weight:1000}
+header{border-radius:24px;padding:clamp(20px,4vw,42px);background:linear-gradient(95deg,#021f20 4%,#032c27ce 53%,#061c1933),url('/assets/simple/field-0.webp') center 38%/cover;color:white}
+h1{font-size:clamp(26px,5vw,46px);line-height:1.07;letter-spacing:-.04em;margin:16px 0;max-width:680px;overflow-wrap:anywhere}
+header b{color:#ffd42a;letter-spacing:2px;font-size:13px}aside,section{background:white;border:1px solid #dfeae5;border-radius:20px;box-shadow:0 7px 22px #052b2210}
+aside{padding:18px;margin:14px 0;flex-wrap:wrap;font-weight:750}strong{padding:7px 12px;border-radius:12px;background:#ffdb46;color:#062d26;font-size:14px}
+main,ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+section{overflow:hidden;--color:#006149}section:nth-child(2){--color:#194caa}section.wide{grid-column:1/-1}section.queue{--color:#865005}
+h2{margin:0;color:white;background:var(--color);font-size:19px;padding:14px 20px;justify-content:space-between}
+ol{list-style:none;padding:10px 18px;margin:0;gap:0 22px}section:not(.wide) ol{display:block}li{padding:12px 0;font-weight:750;overflow-wrap:anywhere;border-bottom:1px solid #edf2ef}
+li b{flex:none;color:var(--color);font-size:13px;background:#f0f5f4;border-radius:50%;padding:8px;min-width:36px;text-align:center}
+footer,p{color:#48635e;text-align:center;font-size:14px;margin:18px}
+@media(max-width:620px){main,ol{grid-template-columns:100%}aside{font-size:14px}nav{font-size:14px}}
+@media(prefers-reduced-motion:no-preference){li{animation:appear .38s backwards;animation-delay:var(--delay)}@keyframes appear{from{opacity:0;transform:translateY(10px)}}}
+</style>
+<nav><i>SWÉ</i> Ligue · Tirage public</nav>
+<header><b>TIRAGE DES ÉQUIPES</b><h1>Préparation du tirage…</h1><div id="when"></div></header>
+<aside><span role="status">Connexion au direct…</span><strong hidden></strong></aside>
+<main></main><footer>Les équipes s’affichent automatiquement dès que l’admin lance le tirage.</footer>
+<script src="tirage66.js?v=74"></script></html>
