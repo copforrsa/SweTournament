@@ -23,7 +23,7 @@ async function render(){
  const hero=view.querySelector('.player-hub-hero');
  section.classList.add('card');
  section.dataset.playerSections='profile';section.style.setProperty('--player-order','0.5');
- section.innerHTML='<div class="swe-unified-header"><div class="swe-unified-identity"><div id="sweUnifiedAvatar" class="swe-unified-avatar" aria-label="Photo de profil"></div><div><h2>Mon profil joueur</h2><strong id="sweUnifiedName"></strong><p id="sweUnifiedId" class="muted"></p></div></div><button type="button" id="sweUnifiedEdit">Modifier mon profil</button></div><div id="sweUnifiedRead" class="swe-unified-read"></div><form id="sweUnifiedForm" hidden><div class="swe-unified-fields"><label>Prénom<input name="first" autocomplete="given-name" maxlength="80" required></label><label>Nom<input name="last" autocomplete="family-name" maxlength="80" required></label><label>Surnom<input name="nickname" maxlength="80" required></label><label>Date de naissance<input type="date" name="birth" min="1900-01-01" required></label><label>Niveau de football (auto-évaluation)<select name="skill" required><option value="">Choisir…</option><option value="1">1 — Débutant</option><option value="2">2 — Occasionnel</option><option value="3">3 — Intermédiaire</option><option value="4">4 — Confirmé</option><option value="5">5 — Excellent</option></select></label><label>Téléphone (facultatif)<input type="tel" name="phone" autocomplete="tel" maxlength="40" disabled></label><label class="swe-unified-wide">Photo de profil<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG ou WebP, 3 Mo maximum. La photo actuelle est conservée si tu ne choisis pas de fichier.</small></label></div><div class="swe-unified-actions"><button type="submit" class="primary">Enregistrer mes modifications</button><button type="button" id="sweUnifiedCancel">Annuler</button></div><p id="sweUnifiedStatus" role="status" aria-live="polite"></p></form>';
+ section.innerHTML='<div class="swe-unified-header"><div class="swe-unified-identity"><div id="sweUnifiedAvatar" class="swe-unified-avatar" aria-label="Photo de profil"></div><div><h2>Mon profil joueur</h2><strong id="sweUnifiedName"></strong><p id="sweUnifiedId" class="muted"></p></div></div><button type="button" id="sweUnifiedEdit">Modifier mon profil</button></div><div id="sweUnifiedRead" class="swe-unified-read"></div><form id="sweUnifiedForm" hidden><div class="swe-unified-fields"><label>Prénom<input name="first" autocomplete="given-name" maxlength="80" required></label><label>Nom<input name="last" autocomplete="family-name" maxlength="80" required></label><label>Surnom<input name="nickname" maxlength="80" required></label><label>Date de naissance<input type="date" name="birth" min="1900-01-01" required></label><label>Ton niveau de foot selon toi<select name="skill" required><option value="">Choisis ta note</option><option value="1">1/10 · Je débute</option><option value="2">2/10</option><option value="3">3/10</option><option value="4">4/10</option><option value="5">5/10 · Intermédiaire</option><option value="6">6/10</option><option value="7">7/10</option><option value="8">8/10</option><option value="9">9/10</option><option value="10">10/10 · Excellent</option></select></label><label>Téléphone (facultatif)<input type="tel" name="phone" autocomplete="tel" maxlength="40" disabled></label><label class="swe-unified-wide">Photo de profil<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG ou WebP, 3 Mo maximum. La photo actuelle est conservée si tu ne choisis pas de fichier.</small></label></div><div class="swe-unified-actions"><button type="submit" class="primary">Enregistrer mes modifications</button><button type="button" id="sweUnifiedCancel">Annuler</button></div><p id="sweUnifiedStatus" role="status" aria-live="polite"></p></form>';
  const form=section.querySelector('#sweUnifiedForm'),read=section.querySelector('#sweUnifiedRead'),edit=section.querySelector('#sweUnifiedEdit'),editStatus=section.querySelector('#sweUnifiedStatus');
  let contact=null,saving=false;
  function syncAvatar(){
@@ -40,13 +40,13 @@ async function render(){
  }
  function renderRead(){
   read.replaceChildren();
-  const values=[['Prénom',data.first_name],['Nom',data.last_name],['Surnom',data.nickname],['Date de naissance',data.birth_date?.slice(0,10).split('-').reverse().join('/')],['Niveau déclaré',data.skill_level?data.skill_level+'/5':null]];
+  const values=[['Prénom',data.first_name],['Nom',data.last_name],['Surnom',data.nickname],['Date de naissance',data.birth_date?.slice(0,10).split('-').reverse().join('/')],['Niveau déclaré',data.level10?data.level10+'/10':null]];
   for(const [label,val] of values){const row=document.createElement('div'),k=document.createElement('span'),v=document.createElement('strong');k.textContent=label;v.textContent=val||'Non renseigné';row.append(k,v);read.append(row)}
   syncAvatar();
  }
  function closeEdit(){form.hidden=true;read.hidden=false;edit.hidden=false;form.reset();editStatus.textContent=''}
  edit.onclick=async()=>{
-  for(const [key,value] of [['first',data.first_name],['last',data.last_name],['nickname',data.nickname],['birth',data.birth_date?.slice(0,10)],['skill',data.skill_level]])form.elements[key].value=value??'';
+  for(const [key,value] of [['first',data.first_name],['last',data.last_name],['nickname',data.nickname],['birth',data.birth_date?.slice(0,10)],['skill',data.level10]])form.elements[key].value=value??'';
   form.elements.birth.max=new Date().toISOString().slice(0,10);form.elements.photo.value='';form.elements.phone.disabled=true;
   read.hidden=true;edit.hidden=true;form.hidden=false;editStatus.textContent='';form.elements.first.focus();
   try{const r=await sb.rpc('get_my_player_identity_contact_v1');if(!r.error&&s.session?.user?.id===user&&r.data){contact=r.data;form.elements.phone.value=contact.phone_number||'';form.elements.phone.disabled=false}}catch(_){}
@@ -65,8 +65,8 @@ async function render(){
     avatar=sb.storage.from('player-avatars').getPublicUrl(path).data.publicUrl;
    }
    if(s.session?.user?.id!==user)throw Error('Session modifiée. Reconnecte-toi.');
-   const fields={first_name:form.elements.first.value.trim(),last_name:form.elements.last.value.trim(),nickname:form.elements.nickname.value.trim(),birth_date:form.elements.birth.value,skill_level:Number(form.elements.skill.value),avatar_url:avatar};
-   const result=await sb.rpc('save_my_player_identity_v52',{p_first:fields.first_name,p_last:fields.last_name,p_nickname:fields.nickname,p_birth:fields.birth_date,p_skill:fields.skill_level,p_avatar_url:fields.avatar_url||null});
+   const fields={first_name:form.elements.first.value.trim(),last_name:form.elements.last.value.trim(),nickname:form.elements.nickname.value.trim(),birth_date:form.elements.birth.value,level10:Number(form.elements.skill.value),avatar_url:avatar};
+   const result=await sb.rpc('save_identity80',{p_first:fields.first_name,p_last:fields.last_name,p_nickname:fields.nickname,p_birth:fields.birth_date,p_skill:fields.level10,p_avatar_url:fields.avatar_url||null});
    if(result.error)throw result.error;
    identitySaved=true;Object.assign(data,fields);renderRead();
    if(contact&&!form.elements.phone.disabled&&form.elements.phone.value.trim()!==(contact.phone_number||'')){
@@ -81,6 +81,26 @@ async function render(){
   finally{saving=false;btn.disabled=false;section.querySelector('#sweUnifiedCancel').disabled=false}
  };
  renderRead();
+ const sport=document.createElement('form');
+ sport.id='football80';sport.className='card';sport.dataset.playerSections='profile';sport.style.setProperty('--player-order','0.8');
+ sport.classList.toggle('swe-player-filtered',view.dataset.playerPanel!=='profile');
+ sport.innerHTML='<small>MON FOOTBALL</small><h3>Mes préférences de jeu</h3><div><label>Mon poste préférentiel<select name="position"><option value="">À préciser</option>'+['Gardien','Défenseur central','Latéral gauche','Latéral droit','Milieu défensif','Milieu relayeur','Milieu offensif','Ailier gauche','Ailier droit','Avant-centre','Polyvalent'].map(pos=>'<option>'+pos+'</option>').join('')+'</select></label><label>Mon joueur préféré<input name="favorite" maxlength="80" placeholder="Nom du joueur"></label><label>Mon équipe préférée<input name="team" maxlength="80" placeholder="Club ou sélection"></label></div><button type="submit">Enregistrer mes préférences de jeu</button><p role="status"></p>';
+ const controls=sport.elements;
+ controls.position.value=data.favorites?.position||'';
+ controls.favorite.value=data.favorites?.player||'';
+ controls.team.value=data.favorites?.team||'';
+ sport.onsubmit=async ev=>{
+  ev.preventDefault();if(s.session?.user?.id!==user)return;
+  const btn=sport.querySelector('button'),msg=sport.querySelector('p');
+  btn.disabled=true;msg.textContent='Enregistrement…';
+  try{
+   const r=await sb.rpc('save_football80',{p_level:null,p_position:controls.position.value,p_player:controls.favorite.value,p_team:controls.team.value});
+   if(r.error)throw r.error;
+   msg.textContent='Préférences enregistrées ✓';
+  }catch(err){msg.textContent=err.message||'Enregistrement impossible.'}
+  finally{btn.disabled=false}
+ };
+ E('football80')?.remove();view.append(sport);
  const prefs=document.createElement('div');prefs.className='swe-profile-preferences';
  prefs.innerHTML='<div class="swe-pref-heading"><span class="swe-pref-badge">⚙️</span><div><h2>Mes préférences</h2><p>Personnalise ton expérience SWÉ Tournament selon tes envies.</p></div></div><div class="swe-pref-panel"><h3>👤 Visibilité et communications</h3><p>Ton profil est privé par défaut. Choisis les informations que tu souhaites partager.</p><label class="swe-pref-setting"><input id="sweProfileCatalog52" type="checkbox"><span><strong>Rendre mon profil public et visible dans le catalogue</strong><small>Les autres joueurs pourront découvrir ton profil.</small></span></label><label class="swe-pref-setting"><input id="sweProfileNotifications52" type="checkbox"><span><strong>Recevoir les informations sur les SWÉs</strong><small>Actualités et communications de la communauté.</small></span></label></div><div class="swe-pref-panel"><h3>Notifications sur cet appareil</h3><p>Sois prévenu des matchs, équipes et tournois même lorsque ton téléphone est verrouillé.</p><div class="swe-pref-setting"><span class="swe-pref-push-status" id="sweProfilePushStatus52">Vérification des notifications…</span><button type="button" id="sweProfilePushEnable52" class="swe-pref-push-button">Activer les notifications</button></div></div><button type="button" class="primary" id="sweProfilePrefsSave52">Enregistrer mes préférences</button><span id="sweProfilePrefsFeedback52" role="status"></span>';
  section.append(prefs);
@@ -113,7 +133,7 @@ async function render(){
   const {data,error}=await sb.rpc('swe_slots_v1');
   if(error||!Array.isArray(data)){status.textContent='Créneaux indisponibles.';add.disabled=false;add.textContent='Réessayer';add.onclick=()=>{add.disabled=true;loadSlots()};return}
   status.textContent='';loaded=true;E('saveWeekly').disabled=false;add.disabled=false;add.textContent='+ Ajouter un créneau';
-  add.onclick=()=>{dirty=true;addRow({d:7,s:'08:00',e:'12:00'})};data.forEach(addRow);
+  add.onclick=()=>{dirty=true;addRow({d:1,s:'18:00',e:'20:00'})};data.forEach(addRow);
  }
  const observe=new MutationObserver(()=>{if(!view.contains(panel))observe.disconnect();else if(['profile','preferences'].includes(view.dataset.playerPanel)){observe.disconnect();loadSlots()}});
  if(['profile','preferences'].includes(view.dataset.playerPanel))loadSlots();else observe.observe(view,{attributes:true,attributeFilter:['data-player-panel']});

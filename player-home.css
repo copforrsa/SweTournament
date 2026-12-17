@@ -630,3 +630,11 @@ html[data-swe-theme=dark] :is(#personal61,#simpleInvites63) :is(small,a),html[da
 #swe4351OrganizerBody :is(.swe4351-member,.swe4351-playercard) button{grid-column:1/-1;background:#e0f6ec!important;color:#005541!important;font-size:14px!important;font-weight:850!important;border:0!important;min-height:44px!important;width:100%!important;border-radius:11px!important;text-align:center!important;justify-content:center}
 #swe4351OrganizerBody .swe4351-member button[aria-pressed=true]{background:#005b45!important;color:#fff!important}
 @media(max-width:550px){#swe4351Mine .swe4351-match-actions{grid-template-columns:repeat(2,minmax(0,1fr))}#swe4351Mine .swe4351-match-actions button:last-child:nth-child(odd){grid-column:1/-1}#view-myplayer .swe-player-match:has(.host63){flex-direction:column;align-items:stretch}}
+#view-myplayer #football80{padding:clamp(16px,3vw,26px);border:1px solid #cfe5df;border-radius:20px;min-width:0}
+#football80 small{font-weight:850;letter-spacing:1.6px}
+#football80 h3{margin:4px 0 16px;font-size:22px}
+#football80>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+#football80 label{font-size:14px;font-weight:750;min-width:0}
+#football80 :is(input,select){width:100%;box-sizing:border-box;font-size:16px;min-height:48px;margin-top:6px;border-radius:12px}
+#football80 button{margin-top:16px;background:#006047!important;color:white!important;border-radius:12px;min-height:46px;padding:10px 16px;white-space:normal}
+#football80 p:empty{display:none}

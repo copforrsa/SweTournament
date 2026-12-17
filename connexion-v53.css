@@ -27,3 +27,4 @@ input{background:#fff!important;color:#0b2345!important;border-color:#ccd9e8!imp
 #status.success79{color:#005a42;background:#e6f8ef;border-radius:12px;padding:14px;line-height:1.55}
 #status:empty{display:none}
 @media(max-width:480px){body{padding:10px}.auth{max-width:100%}header{gap:10px;padding:13px!important}header img{width:44px!important;height:44px!important}header h1{font-size:21px}header small{letter-spacing:.04em}}
+#level80{width:100%;min-width:0;font:650 16px system-ui;background:#f0f9f5;color:#00583f;border:1px solid #a6d6c6;border-radius:11px;padding:12px;margin-bottom:5px}

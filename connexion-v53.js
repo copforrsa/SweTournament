@@ -42,7 +42,7 @@ form.onsubmit=async ev=>{
   confirmPwd.setCustomValidity(pwd.value===confirmPwd.value?'':'Les deux mots de passe doivent être identiques.');
   if(!form.reportValidity())return;
   submit.textContent='Création en cours…';
-  const data={display_name:name};
+  const data={display_name:name,swe_level10:Number(E("level80").value)};
   if(E('terms').checked)Object.assign(data,{swe_consent_accepted:true,swe_terms_version:'2026-09-05-beta',swe_privacy_version:'2026-09-05-beta'});
   const redirect=new URL(app());redirect.searchParams.delete('code');
   const result=await client.auth.signUp({email,password:pwd.value,options:{emailRedirectTo:redirect.href,data}});

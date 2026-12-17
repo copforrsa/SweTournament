@@ -874,12 +874,14 @@ $('#login').onclick=async()=>{
   }
 };
 $('#signup').onclick=async()=>{
+  $('#footballSignup80').hidden=false;
+  if(!$('#level80').reportValidity()){ $('#level80').focus();return }
   const email=$('#email').value.trim().toLowerCase();
   if(S.platformSettings.consent_gate_enabled&&!$('#signupConsent')?.checked)return toast('Tu dois accepter les conditions SWÉ Tournament pour créer ton compte.');
   if(inviteEmailFromUrl&&email!==inviteEmailFromUrl)return toast('Utilise l’adresse e-mail indiquée dans l’invitation : '+inviteEmailFromUrl);
   const wi=sweWrappedIntent();const wrappedReturn=wi?APP_URL+'?'+new URLSearchParams({start:'player',wrappedPlayer:wi.id,wrappedName:wi.name,wrappedCode:wi.code}):null;
   const redirect=inviteIdFromUrl?APP_URL+'?invite='+encodeURIComponent(inviteIdFromUrl)+'&email='+encodeURIComponent(email):(coolerReturnFromUrl?coolerContinuationUrl('login'):(wrappedReturn||APP_URL));
-  const {data,error}=await sb.auth.signUp({email,password:$('#password').value,options:{emailRedirectTo:redirect,data:S.platformSettings.consent_gate_enabled?{swe_consent_accepted:true,swe_terms_version:'2026-09-05-beta',swe_privacy_version:'2026-09-05-beta'}:{}}});
+  const {data,error}=await sb.auth.signUp({email,password:$('#password').value,options:{emailRedirectTo:redirect,data:{swe_level10:Number($("#level80").value),...(S.platformSettings.consent_gate_enabled?{swe_consent_accepted:true,swe_terms_version:'2026-09-05-beta',swe_privacy_version:'2026-09-05-beta'}:{})}}});
   if(error)return toast(friendlyAuthError(error));
   toast(data.session?'Compte créé. Ton ID SWÉ est rattaché à ton email.':'Compte créé : vérifie ton email puis reconnecte-toi avec la même adresse. Ton ID SWÉ sera retrouvé automatiquement.');
 };
