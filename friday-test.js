@@ -350,6 +350,12 @@ function styleFriday48(demo,refresh,live=false){
  people.before(get('registrationPlayerStats'));
  const guestsFor=pid=>[...new Set(snapshot.tournament_players.filter(r=>r.registered_by_player_id===pid&&r.player_id!==pid&&r.present&&r.registration_status==='confirmed'&&!r.is_substitute&&!r.online_paid&&!r.manual_paid_at&&(!live||(!r.cooler_choice_cents&&r.payment_preference!=='online'))).map(r=>r.player_id))];
  const euros=n=>(n/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+ if(t.cooler_required){
+   const min=Math.min(...revolutChoices(t)),note=document.createElement('p');
+   note.style.cssText='padding:14px;border-radius:13px;background:#fff2bf;color:#553b00;font-weight:750';
+   note.textContent='🧊 Glacière obligatoire · '+euros(t.entry_fee_cents+min)+' minimum par joueur, invités compris ('+euros(t.entry_fee_cents)+' de SWÉ + '+euros(min)+' de glacière).';
+   get('publicRegistrationCard').querySelector('.sectiontitle').after(note);
+ }
  const bar=document.createElement('div');bar.className='bar49';summary.after(bar);bar.append(shortcut);
  const payment=document.createElement('div');payment.className='payment51';
  const pay=document.createElement('button');pay.id='pay49';pay.type='button';
@@ -384,6 +390,7 @@ function styleFriday48(demo,refresh,live=false){
  demo.openPayment=pid=>{syncPayment();if(payment.isConnected&&selected().player?.id===pid){pay.click();return true}return false};
  pay.onclick=async()=>{
    const {player,row}=selected();if(!row||row.is_substitute||get('payDialog53'))return;
+   const required=!!t.cooler_required;
    const ids=guestsFor(player.id),count=1+ids.length,fee=live?demo.tournament.entry_fee_cents:t.entry_fee_cents;
    const d=document.createElement('dialog');d.className='dialog49';d.id='payDialog53';
    d.setAttribute('aria-labelledby','title55');
@@ -418,15 +425,31 @@ function styleFriday48(demo,refresh,live=false){
      save.hidden=!cash;save.disabled=live&&!data;
      if(!data&&!cash){msg.textContent=loaded?'Revolut indisponible. Tu peux choisir « Sur place ».':'Chargement des liens…';return}
      const extras=data?[...new Set(revolutChoices(data))].filter(x=>Number.isSafeInteger(x)&&x>=0):[0];
-     if(!extras.includes(choice))choice=0;
+     const charges=extras.filter(x=>x>0);
+     if(required&&!charges.length){save.disabled=true;share.hidden=true;msg.textContent='Contributions indisponibles. Actualise la feuille.';return}
+     if(!extras.includes(choice)||required&&!choice)choice=required?charges[0]:0;
+     const contribution=value=>required?n*value:value;
+     function heading(text){
+       const h=document.createElement('h3');h.textContent=text;grid.append(h);
+     }
+     if(required)find('.sum53').textContent=n+' × '+euros(fee)+' pour le SWÉ · glacière obligatoire par joueur';
+     if(!required)heading('⚽ SWÉ seul');
+     function updateShare(){
+       share.textContent='Partager le lien individuel · '+euros(fee+(required?choice:0));
+     }
+     updateShare();
      function select(extra){
        choice=extra;
-       [...grid.children].forEach((el,i)=>el.setAttribute('aria-pressed',String(extras[i]===extra)));
-       save.textContent='Confirmer sur place · '+euros(n*fee+extra);
+       grid.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.extra)===extra)));updateShare();
+       save.textContent='Confirmer sur place · '+euros(n*fee+contribution(extra));
      }
      for(const extra of extras){
-       const total=n*fee+extra;
+       if(required&&!extra)continue;
+       if(extra===charges[0])heading(required?'🧊 SWÉ + glacière obligatoire':'🧊 SWÉ + glacière');
+       const total=n*fee+contribution(extra);
        const a=document.createElement(cash?'button':'a');
+       a.dataset.extra=extra;
+       if(!extra)a.className='solo75';
        if(cash){a.type='button';a.onclick=()=>select(extra)}
        else{a.target='_blank';a.rel='noopener noreferrer';a.href=revolutUrl(data.admin_payment_link,total)}
        if(live&&!cash){
@@ -434,7 +457,7 @@ function styleFriday48(demo,refresh,live=false){
          a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();a.click()}};
          a.onclick=async()=>{if(await persist('online',extra))location.assign(url)};
        }
-       a.innerHTML='<b>'+euros(total)+'</b><span>'+(extra?'dont '+euros(extra)+' de glacière':'Sans glacière')+'</span>';
+       a.innerHTML='<b>'+euros(total)+'</b><span>'+(extra?euros(n*fee)+' + '+(required&&n>1?n+' × ':'')+euros(extra)+' de glacière':'Sans glacière')+'</span>';
        grid.append(a);
      }
      if(cash)select(choice);
@@ -443,7 +466,7 @@ function styleFriday48(demo,refresh,live=false){
    online.onclick=()=>{cash=false;render()};onsite.onclick=()=>{cash=true;render()};
    save.onclick=async()=>{
      if(!cash||selected().row!==row)return;
-     const total=n*fee+choice;
+     const total=n*fee+(required?n:1)*choice;
      if(live){if(!await persist('onsite',choice))return}
      else for(const r of snapshot.tournament_players){
        if(r!==row&&!ids.includes(r.player_id))continue;
@@ -453,14 +476,14 @@ function styleFriday48(demo,refresh,live=false){
        }
        Object.assign(r,{payment_preference:'onsite',demoOwner:player.id,demoTotal:r===row?total:fee,demoCount:r===row?n:1,cooler_choice_cents:r===row?choice:0});
      }
-     d.querySelector('.body55').innerHTML='<div class="receipt55"><b>✓ Règlement sur place choisi</b><h2>'+euros(total)+'</h2><p>'+n+(n===1?' place':' places')+(choice?' · Glacière incluse ('+euros(choice)+')':' sans glacière')+'</p><p>À remettre à l’organisateur le jour du SWÉ. Aucun paiement encaissé.</p><button>Terminé</button></div>';
+     d.querySelector('.body55').innerHTML='<div class="receipt55"><b>✓ Règlement sur place choisi</b><h2>'+euros(total)+'</h2><p>'+n+(n===1?' place':' places')+(choice?' · Glacière incluse ('+euros((required?n:1)*choice)+')':' sans glacière')+'</p><p>À remettre à l’organisateur le jour du SWÉ. Aucun paiement encaissé.</p><button>Terminé</button></div>';
      find('.receipt55 button').onclick=()=>d.close();
      await refresh();syncPayment();
    };
    share.textContent='Partager le lien individuel · '+euros(fee);
    share.onclick=async()=>{
-     const individual=revolutUrl(data.admin_payment_link,fee);
-     if(navigator.share)try{await navigator.share({title:'SWÉ',text:'Ta place au SWÉ · '+euros(fee)+' hors glacière. Paiement réel via Revolut.',url:individual});return}catch(e){if(e.name==='AbortError')return}
+     const amount=fee+(required?choice:0),individual=revolutUrl(data.admin_payment_link,amount);
+     if(navigator.share)try{await navigator.share({title:'SWÉ',text:'Ta place au SWÉ · '+euros(amount)+(required?' glacière comprise.':' hors glacière.')+' Paiement réel via Revolut.',url:individual});return}catch(e){if(e.name==='AbortError')return}
      copy.hidden=false;copy.value=individual;copy.select();
      try{await navigator.clipboard.writeText(individual);msg.textContent='Lien individuel copié.'}catch{msg.textContent='Copie le lien pour le transmettre à tes invités.'}
    };

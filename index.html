@@ -600,11 +600,14 @@ div:has(> :is(#sweFinalTotal,#sweRevolutTotal)){flex-direction:column;align-item
         </div>
         <div class="player" style="margin-top:12px;background:#f3f8ff;border:1px solid #c6d9ee">
           <b>💳 Paiement et boutons Revolut</b>
-          <div class="muted" style="margin:5px 0 10px">Indépendant de la Glacière. Il sert à recevoir directement les participations au tournoi.</div>
+          <div class="muted" style="margin:5px 0 10px">Le prix du SWÉ et la contribution à la glacière sont détaillés avant le règlement.</div>
           <div class="grid g2">
             <label><span class="muted">Solution</span><select id="tourAdminPaymentProvider"><option value="">Choisir…</option><option value="Revolut">Revolut</option><option value="PayPal">PayPal</option><option value="Lydia">Lydia</option><option value="Autre">Autre</option></select></label>
             <label><span class="muted">Ton lien HTTPS</span><input id="tourAdminPaymentLink" type="url" maxlength="500" placeholder="https://..."></label>
           </div>
+          <label style="display:block;margin-top:12px"><b>🧊 Participation à la glacière</b>
+          <select id="cooler75"><option value="optional">Facultative · SWÉ seul ou avec glacière</option><option value="required">Obligatoire · par joueur, invités compris</option></select>
+          <small>Pour Revolut et le règlement sur place. En mode obligatoire, chaque joueur choisit parmi les montants ci-dessous.</small></label>
           <label class="row" style="justify-content:flex-start;margin-top:10px"><input id="tourAdminPaymentLinkEnabled" type="checkbox" style="width:auto"><span><b>Afficher ce lien aux inscrits</b><div class="muted">L’argent arrive directement sur ton compte.</div></span></label>
         </div>
         <div id="thirdHalfTournamentCreate" class="player hidden" style="margin-top:12px;background:#fff8ed;border:1px solid #fed7aa">
@@ -1034,7 +1037,7 @@ div:has(> :is(#sweFinalTotal,#sweRevolutTotal)){flex-direction:column;align-item
 <link rel="stylesheet" href="./third-half-contributions-v4427.css?v=4430-compact-donors">
 <script src="./player-merge.js?v=wrapped-transfer" defer></script>
 <script src="./tournament-payment-review.js?v=dashboard26" defer></script>
-<link rel="stylesheet" href="/roster39.css?v=42"><link rel="stylesheet" href="./friday48.css?v=56"><script src="./friday-test.js?v=56" defer></script><script src="./app.js?v=draw74" defer></script>
+<link rel="stylesheet" href="/roster39.css?v=42"><link rel="stylesheet" href="./friday48.css?v=75"><script src="./friday-test.js?v=75" defer></script><script src="./app.js?v=cooler75" defer></script>
 <script src="./assets/generated/swe-runtime-r550-part1.js?v=64" defer></script>
 
 

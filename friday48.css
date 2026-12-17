@@ -202,7 +202,7 @@ body.friday48 #sweThemeToggle{position:static!important;transform:none!important
 .friday48 #payDialog53 .warn53{margin:14px 0;padding:10px 12px;border-left:4px solid #ffc71e;font-size:12px}
 .friday48 #payDialog53 .amounts52{gap:10px}
 .friday48 #payDialog53 .amounts52 :is(a,button){position:relative;display:grid;gap:5px;text-align:left;justify-content:start;padding:15px 11px;border:1px solid var(--line);border-radius:16px;background:var(--pale)!important;color:var(--ink)!important;font:700 12px system-ui;transition:box-shadow .15s}
-.friday48 #payDialog53 .amounts52 a:first-child{background:#ffdf60!important;color:#153d2a!important;border-color:#ffd02a}
+.friday48 #payDialog53 .amounts52 a.solo75{background:#ffdf60!important;color:#153d2a!important;border-color:#ffd02a}
 .friday48 #payDialog53 .amounts52 :is(a,button) b{font:950 23px system-ui;letter-spacing:-.8px}
 #payDialog53 .amounts52 a:after,#payDialog53 .amounts52 button[aria-pressed=true]:after{content:'↗';position:absolute;top:10px;right:9px;background:#00624a;color:white;border-radius:50%;width:23px;height:23px;text-align:center;font:800 15px/23px system-ui}
 .friday48 #payDialog53 .amounts52 button[aria-pressed=true]{background:#005e47!important;color:#fff!important}
@@ -228,3 +228,8 @@ body.friday48 #sweThemeToggle{position:static!important;transform:none!important
 .friday48 #publicView #registrationPlayerStats .sp-player-heading{background:linear-gradient(115deg,var(--pitch56,#04352d),var(--tone56,#006047))!important}
 .friday48 #publicView .sp-body>#registrationTeams,.friday48 #publicView .sp-body>#registrationSeasonRankings{grid-column:1/-1}
 .friday48 .bar49:has(button[hidden]){display:none}
+.friday48 #payDialog53 .amounts52 h3{grid-column:1/-1;font:850 16px system-ui;margin:9px 0 0;color:var(--ink);text-align:left}
+.friday48 #payDialog53 .amounts52 .solo75{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding-right:50px;background:#ffe375!important;color:#16382d!important}
+.friday48 #payDialog53 .amounts52 :is(a,button):not(.solo75){grid-template-columns:1fr;min-width:0;overflow-wrap:anywhere}
+.friday48 #payDialog53 .amounts52 :is(a,button) b{padding-right:26px;font-size:clamp(16px,4vw,21px)}
+@media(max-width:420px){.friday48 #payDialog53 .amounts52{grid-template-columns:1fr}.friday48 #payDialog53 .amounts52 :is(a,button){padding:10px 12px}}
