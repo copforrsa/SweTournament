@@ -10,6 +10,8 @@
  <h1 id="title">Chargement du match…</h1>
  <p id="when"></p><p id="organizer"></p>
 </section>
+<div id="clock76" hidden style="background:#fff1b7;color:#473700;padding:14px 18px;font-weight:800;border-radius:14px;margin-top:12px"></div>
+<a id="review76" hidden style="font-weight:900;color:#006047">Noter mon match →</a>
 <p id="feedback" role="status"></p>
 <div class="columns">
 <section class="card" id="info" hidden><h2>Infos du match</h2><div class="availability" id="availability"><div class="availability-head"><strong id="availabilityText">Places disponibles</strong><span id="availabilityCount"></span></div><progress id="availabilityProgress" max="1" value="0" aria-label="Places occupées"></progress></div><div id="details"></div>
@@ -24,7 +26,7 @@
 <button type="button" id="manageCooler" class="coolerBtn" hidden>Gérer la 3ᵉ mitan</button></section>
 <section id="join" class="card hidden">
  <div class="join-kicker">REJOINDRE LE MATCH</div><h2 id="joinTitle">Tu joues avec nous ?</h2>
- <div id="member" class="hidden"><p id="memberInfo">Confirme ta présence avec ton profil SWÉ.</p><button id="memberJoin" class="primary">Je participe →</button></div>
+ <div id="member" class="hidden"><p id="memberInfo">Confirme ta présence avec ton profil SWÉ.</p><button id="memberJoin" class="primary">Je participe →</button><button type="button" id="decline76" hidden>Refuser l’invitation</button></div>
  <div id="withdraw" hidden>
   <button type="button" id="leave">Je me désinscris</button>
   <form id="leaveForm" hidden>
@@ -44,4 +46,4 @@
  <section id="shareInvitation" hidden aria-labelledby="shareTitle"><h3 id="shareTitle">Partager cette invitation</h3><p>Invite tes amis à rejoindre ce SWÉ.</p><div class="share-grid"><a id="shareWhatsApp" class="share-link whatsapp" target="_blank" rel="noopener noreferrer"><svg class="swe-share-icon" viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a9.9 9.9 0 0 0-8.5 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm0 18.1c-1.5 0-2.9-.4-4.1-1.1l-.4-.2-3 .8.8-2.9-.2-.4A8.1 8.1 0 1 1 12 20.1Zm4.5-6.1c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.6.1l-.8.9c-.1.2-.3.2-.6.1-1.7-.7-2.7-1.7-3.5-3.1-.2-.3 0-.4.1-.6l.6-.7c.1-.2.2-.4.1-.6l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 2 .8 2.6.7 3.2.6.7-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.2-.3-.3-.5-.4Z"/></svg><span>WhatsApp</span></a><a id="shareTelegram" class="share-link telegram" target="_blank" rel="noopener noreferrer"><svg class="swe-share-icon" viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false"><path fill="currentColor" d="m21.6 3.2-19 7.3c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.9 5.9c.2.6.4.7.8.7.4 0 .6-.2.9-.5l2.4-2.3 4.9 3.6c.9.5 1.6.2 1.8-.9L23 4.6c.3-1.4-.5-1.8-1.4-1.4ZM9.1 13.2l9.8-6.1c.5-.3.9-.1.5.2l-8.1 7.3-.3 3.3-1.9-4.7Z"/></svg><span>Telegram</span></a><button type="button" id="shareSignal" class="share-link signal"><svg class="swe-share-icon" viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false"><path d="M4.6 18.2 3 21l4-.8a9.5 9.5 0 1 0-2.4-2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.4 1.7" stroke-linecap="round"/><path fill="currentColor" d="M12 5a7 7 0 0 0-5.8 11l-1 2 2.4-.5A7 7 0 1 0 12 5Z"/></svg><span>Signal</span></button><button type="button" id="shareCopy" class="share-link copy"><svg class="swe-share-icon" viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 13a4 4 0 0 0 6 .5l4-4a4 4 0 0 0-5.7-5.7l-2.2 2.3m1.9 4.9a4 4 0 0 0-6-.5l-4 4a4 4 0 0 0 5.7 5.7l2.2-2.3"/></svg><span>Copier le lien</span></button></div><p id="shareFeedback" role="status" aria-live="polite"></p><input id="shareFallback" hidden readonly aria-label="Lien de l’invitation à copier"></section>
 </section>
 </div>
-</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script><script defer src="/cooler.js?v=21"></script><script src="/swe-public.js?v=cooler62" defer></script></body></html>
+</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script><script defer src="/cooler.js?v=21"></script><script src="/swe-public.js?v=76" defer></script></body></html>

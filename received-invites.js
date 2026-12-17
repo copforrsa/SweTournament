@@ -8,6 +8,14 @@ document.body.append(box);
 const nav=box.querySelector('nav'),status=box.querySelector('[role=status]'),list=box.querySelector('section');
 let rows=[],kind='simple',version=0,busy=false;
 function add(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+function tick76(){
+ for(const el of list.querySelectorAll('[data-expiry76]')){
+  const left=Math.ceil((Date.parse(el.dataset.expiry76)-Date.now())/1000);
+  el.textContent=left>0?'Temps restant · '+Math.floor(left/3600)+' h '+Math.floor(left/60)%60+' min '+left%60+' s':'Invitation expirée';
+  if(left<=0)el.parentNode.querySelector('footer').hidden=true;
+ }
+}
+setInterval(()=>{if(box.open)tick76()},1000);
 function button(parent,text,fn){const b=add(parent,'button',text);b.type='button';b.onclick=fn;return b}
 box.querySelector('header button').onclick=()=>box.close();
 function cleanup(){if(!box.open){version++;rows=[];list.replaceChildren()}}box.onclose=cleanup;
@@ -28,10 +36,12 @@ function draw(){
    add(card,'b',row.title||kinds[kind]);
    const when=row.start_at?new Date(row.start_at).toLocaleString('fr-FR',{timeZone:'America/Martinique',dateStyle:'long',timeStyle:'short'}):'Date à préciser';
    add(card,'p',[row.contact&&(!request?'Invitation de ':'')+row.contact,when].filter(Boolean).join(' · '));
+   if(!request&&row.expires_at)add(card,'small','').dataset.expiry76=row.expires_at;
    const actions=add(card,'footer','');
    for(const yes of [true,false])button(actions,yes?'Accepter':'Refuser',()=>answer(row,yes));
   }
  }
+ tick76();
  if(!visible.length)add(list,'p','Aucune invitation ni demande en attente.');
 }
 async function answer(row,yes){

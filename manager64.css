@@ -167,3 +167,12 @@ html[data-swe-theme=dark] #sheet73 .person73.me73{background:#165548}
 #sheet73 #live74:hover{background:#ffdf60}
 #sheet73 .queue74{margin-top:24px;padding-top:18px;border-top:1px solid #dfece7}
 #sheet73 #num74,#sheet73 #queue74 .sub73{background:#fff0c1;color:#784200}
+#leagueDays .archive76{margin-top:22px;padding:clamp(12px,3vw,22px);border:1px solid #d5e5ee;background:linear-gradient(125deg,#f7fbff,#eaf5fa);border-radius:20px;color:#113753}
+.archive76 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.archive76 header small{font-weight:850;letter-spacing:1.4px;color:#1967ae}
+.archive76 header b{background:#123a5b;color:white;padding:10px 14px;border-radius:14px}
+.archive76 h2{color:#113753;margin:5px 0}
+#leagueDays .archive76 .player{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;background:white;color:#0b2942;border-radius:16px;gap:12px;padding:16px;overflow-wrap:anywhere;margin-top:10px}
+#leagueDays .archive76 .player>strong{color:#00634c;background:#e1f7ed;padding:10px;border-radius:12px}
+#leagueDays .archive76 .player>.row:last-child{grid-column:1/-1}
+@media(max-width:680px){#leagueDays .archive76 .player{grid-template-columns:minmax(0,1fr)}}

@@ -38,6 +38,15 @@ function renderLocation(data){
  $('venueMap').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(destination.query);
  $('venueRoute').href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(destination.query);
 }
+let timer76;
+function tick76(){
+ const left=Math.ceil((Date.parse(event.start_at)-Date.now())/1000);
+ if(left<=0){
+  clearInterval(timer76);$('join').classList.add('hidden');$('clock76').textContent='Inscriptions closes';
+  refresh().catch(()=>message('Recharge la fiche pour voir le statut du match.'));return;
+ }
+ $('clock76').textContent=(event.my_status==='invited'?'Invitation valable encore ':'Clôture des inscriptions dans ')+[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(' : ');
+}
 async function refresh(){
  if(!client||!id||!/^[0-9a-f-]{36}$/i.test(id)){message('Lien de match invalide.',true);return}
  let token=null;
@@ -47,7 +56,18 @@ async function refresh(){
  event=data;$('details').replaceChildren();
  $('info').hidden=!data?.available;
  $('organizer').textContent='';$('format').textContent='';$('when').textContent='';
- if(!data?.available){$('title').textContent='Match indisponible';message('Ce SWÉ est terminé, privé ou n’accepte plus d’inscriptions.',true);$('join').classList.add('hidden');return}
+ clearInterval(timer76);$('clock76').hidden=true;$('review76').hidden=true;
+ if(!data?.available){
+  $('join').classList.add('hidden');
+  $('title').textContent=data?.title||'Invitation SWÉ';
+  if(data?.closed){
+   $('when').textContent=dateText(data.start_at);
+   message(data.finished?'Match terminé · Inscriptions closes':'Inscriptions closes · L’heure du coup d’envoi est passée.');
+   if(data.review){$('review76').href='/bilan.html?id='+encodeURIComponent(data.review);$('review76').hidden=false}
+  }else message('Lien privé ou inaccessible. Connecte-toi au compte invité pour retrouver le match.',true);
+  return;
+ }
+ $('clock76').hidden=false;timer76=setInterval(tick76,1000);tick76();
  $('title').textContent=data.title||'SWÉ public';
  $('when').textContent=dateText(data.start_at);
  $('format').textContent=' · '+(Number(data.max_players)===10?'5V5':Number(data.max_players)===22?'11V11':data.max_players+' joueurs');
@@ -184,6 +204,8 @@ async function refresh(){
  $('withdraw').hidden=!registered;
  setShare(data,registered);
  $('leaveForm').hidden=true;
+ $('decline76').hidden=data.my_status!=='invited';
+ $('memberJoin').textContent=data.my_status==='invited'?'Accepter l’invitation':'Je participe →';
  $('memberJoin').hidden=data.remaining<=0||pending;
  $('memberInfo').textContent=pending?'Ta demande est en attente.':data.remaining<=0?'Ce match est complet.':'Confirme ta présence avec ton profil SWÉ.';
  $('joinTitle').textContent=registered?'Ta place est réservée':data.remaining<=0?'Match complet':'Tu joues avec nous ?';
@@ -217,7 +239,9 @@ $('guestForm').onsubmit=e=>{
   return 'Inscription confirmée. Pour te désinscrire, reviens sur ce navigateur.';
  });
 };
+$('decline76').onclick=e=>action(e.currentTarget,async()=>{await call('respond_community_swe_invite',{p_accept:false});return 'Invitation refusée.'});
 $('memberJoin').onclick=e=>action(e.currentTarget,async()=>{
+ if(event.my_status==='invited'){await call('respond_community_swe_invite',{p_accept:true});return 'Participation confirmée !'}
  const status=await call('public_join_community_swe_member_v1',{});
  return status==='already_pending'?'Demande en attente.':'Inscription confirmée !';
 });
