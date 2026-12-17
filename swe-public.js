@@ -10,7 +10,7 @@ function detail(label,value){const p=document.createElement('div');const b=docum
 function invitationUrl(){const url=new URL('/swe-public.html',location.origin);url.searchParams.set('swe',id);return url.href}
 function shareText(){return '⚽ Rejoins notre SWÉ : '+(event?.title||'SWÉ public')+' !'}
 function setShare(data,registered){
- const section=$('shareInvitation');section.hidden=!data?.available;
+ const section=$('shareInvitation');section.hidden=!data?.available||!!data.private_only;
  if(section.hidden)return;
  $('shareTitle').textContent=registered?'Invite tes amis à jouer':'Partager cette invitation';
  const url=invitationUrl(),text=shareText();
@@ -56,6 +56,7 @@ async function refresh(){
  event=data;$('details').replaceChildren();
  $('info').hidden=!data?.available;
  $('organizer').textContent='';$('format').textContent='';$('when').textContent='';
+ $('shareInvitation').hidden=true;$('access77').hidden=true;
  clearInterval(timer76);$('clock76').hidden=true;$('review76').hidden=true;
  if(!data?.available){
   $('join').classList.add('hidden');
@@ -64,13 +65,17 @@ async function refresh(){
    $('when').textContent=dateText(data.start_at);
    message(data.finished?'Match terminé · Inscriptions closes':'Inscriptions closes · L’heure du coup d’envoi est passée.');
    if(data.review){$('review76').href='/bilan.html?id='+encodeURIComponent(data.review);$('review76').hidden=false}
-  }else message('Lien privé ou inaccessible. Connecte-toi au compte invité pour retrouver le match.',true);
+  }else if(data?.private_only){
+   $('title').textContent='SWÉ privé';
+   message('Ce match est sur invitation. Le lien seul ne permet pas de s’inscrire. Connecte-toi avec le compte invité ou demande à l’organisateur de t’inviter avec ton ID SWÉ.');
+   $('access77').hidden=false;
+  }else message('Ce lien est invalide ou le match n’est plus disponible.',true);
   return;
  }
  $('clock76').hidden=false;timer76=setInterval(tick76,1000);tick76();
  $('title').textContent=data.title||'SWÉ public';
  $('when').textContent=dateText(data.start_at);
- $('format').textContent=' · '+(Number(data.max_players)===10?'5V5':Number(data.max_players)===22?'11V11':data.max_players+' joueurs');
+ $('format').textContent=(data.private_only?' · PRIVÉ · Sur invitation':'')+' · '+(Number(data.max_players)===10?'5V5':Number(data.max_players)===22?'11V11':data.max_players+' joueurs');
  detail(data.venue_kind==='complex'?'Complexe':'Lieu',data.venue_name||'À préciser');
  if(data.terrain_label)detail('Terrain',data.terrain_label);
  if(data.venue_address)detail('Adresse',data.venue_address);
