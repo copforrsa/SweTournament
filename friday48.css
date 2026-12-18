@@ -239,3 +239,30 @@ body.friday48 #sweThemeToggle{position:static!important;transform:none!important
 .friday48 #publicView #registrationMeta span:last-child svg{display:none}
 .friday48 #publicView #registrationMeta span:last-child b{font-size:10px;letter-spacing:.7px;color:#ffdf60!important;-webkit-text-fill-color:#ffdf60!important;margin:0}
 @media(max-width:700px){.friday48 #publicView #registrationMeta span:last-child{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box}}
+
+/* Récapitulatif du dernier SWÉ, y compris les tournois interrompus. */
+html[data-swe-theme] #publicView #sweLastSweTeaser4270 {
+  --recap-text:#132e29; --recap-accent:#075b45; --recap-muted:#41564f;
+  --recap-note:#fff; --recap-edge:#b2cfc3;
+  color:var(--recap-text)!important;
+  overflow-wrap:anywhere;
+}
+html[data-swe-theme=dark] #publicView #sweLastSweTeaser4270 {
+  --recap-text:#f2fff9; --recap-accent:#ffdb58; --recap-muted:#c6e4da;
+  --recap-note:#20483e; --recap-edge:#407568;
+  background:linear-gradient(125deg,#163d34,#102b29 80%)!important;
+  border-color:var(--recap-edge)!important;
+  box-shadow:none;
+  color-scheme:dark;
+}
+html[data-swe-theme] #publicView #sweLastSweTeaser4270 :is(h3,.muted,.teaser-line,.teaser-foot,.teaser-note,.teaser-outcome,strong) {
+  color:var(--recap-color,var(--recap-text))!important;
+  -webkit-text-fill-color:currentColor!important;
+  opacity:1!important;
+  line-height:1.5;
+}
+#publicView #sweLastSweTeaser4270 h3 {--recap-color:var(--recap-accent)}
+#publicView #sweLastSweTeaser4270 :is(.muted,.teaser-foot) {--recap-color:var(--recap-muted)}
+#publicView #sweLastSweTeaser4270 .teaser-line {font-size:14px;margin-top:8px}
+#publicView #sweLastSweTeaser4270 .teaser-foot {font-size:12px;border-top:1px solid var(--recap-edge);padding-top:10px;margin-top:12px}
+#publicView #sweLastSweTeaser4270 .teaser-note {background:var(--recap-note)!important;border-color:var(--recap-accent)}
