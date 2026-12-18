@@ -3623,6 +3623,49 @@ function renderTournaments(){
     const open=document.createElement('button');open.textContent=t.id===S.activeTour?'Actif':'Ouvrir';if(t.id===S.activeTour)open.className='green';
     open.onclick=async()=>{S.activeTour=t.id;await loadTournament();renderAll();toast('Tournoi sélectionné')};
     top.appendChild(open);
+    if(hasAdminOps()){
+      const rename=document.createElement('button');
+      rename.type='button';
+      rename.textContent='✎ Renommer';
+      rename.onclick=()=>{
+        const dialog=document.createElement('dialog');
+        dialog.className='modal81';
+        dialog.setAttribute('aria-labelledby','title85');
+        dialog.innerHTML='<form><small>SWÉ · TOURNOI</small><h2 id="title85">Renommer le tournoi</h2><label>Nom du tournoi<input required maxlength="120" autocomplete="off" placeholder="Ex. SWÉ de Noël"></label><p>Le lien et les inscriptions restent identiques.</p><p role="alert"></p><div class="ops81"><button type="button">Annuler</button><button type="submit" class="primary">Enregistrer</button></div></form>';
+        const input=dialog.querySelector('input'),submit=dialog.querySelector('[type=submit]'),cancel=dialog.querySelector('[type=button]');
+        input.value=t.name||'';
+        cancel.onclick=()=>dialog.close();
+        dialog.oncancel=e=>{if(submit.disabled)e.preventDefault()};
+        dialog.onclose=()=>dialog.remove();
+        dialog.querySelector('form').onsubmit=async e=>{
+          e.preventDefault();
+          if(submit.disabled)return;
+          const name=input.value.trim();
+          const msg=dialog.querySelector('[role=alert]');
+          if(!name){msg.textContent='Indique un nom pour le tournoi.';input.focus();return}
+          if(name===t.name){dialog.close();return}
+          submit.disabled=cancel.disabled=input.disabled=true;
+          try{
+            let query=sb.from('tournaments').update({name}).eq('id',t.id).neq('format','league').neq('status','finished');
+            query=t.name==null?query.is('name',null):query.eq('name',t.name);
+            const {data,error}=await query.select('id,name').maybeSingle();
+            if(error)throw error;
+            if(!data)throw Error('Modification impossible. Actualise la page et vérifie tes droits.');
+            t.name=data.name;
+            dialog.close();
+            renderAll();
+            toast('Nom du tournoi enregistré');
+          }catch(err){
+            msg.textContent=err.message;
+            submit.disabled=cancel.disabled=input.disabled=false;
+          }
+        };
+        document.body.append(dialog);
+        dialog.showModal();
+        input.select();
+      };
+      top.append(rename);
+    }
     const waShare=document.createElement('button');waShare.textContent='🟢 Partager WhatsApp';waShare.onclick=()=>{const front='https://swetournament.fr/?swe='+encodeURIComponent(t.id);const mode=t.discovery_mode==='public'?'inscriptions directes':t.discovery_mode==='request'?'participation sur demande':'accès par lien';const msg='⚽ '+(t.name||'Nouveau Swé')+' • '+t.tournament_date+(t.start_time?' à '+String(t.start_time).slice(0,5):'')+'\n📍 '+(t.venue||'Lieu à confirmer')+'\n'+mode+'\n👉 '+front;window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener');};top.appendChild(waShare);
     if(S.organizerSettings?.whatsapp_group_url){const wg=document.createElement('button');wg.textContent='💬 Groupe WhatsApp';wg.onclick=()=>window.open(S.organizerSettings.whatsapp_group_url,'_blank','noopener');top.appendChild(wg);}
     d.appendChild(top);
