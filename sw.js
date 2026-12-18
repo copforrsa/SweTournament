@@ -1,4 +1,4 @@
-const SW_BUILD='attendance87';
+const SW_BUILD='attendance88';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
 const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png'];
 

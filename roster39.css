@@ -34,3 +34,6 @@ dialog.zoom39 img{display:block;width:100%;max-height:68dvh;object-fit:contain;b
 .rosterTag39.regular87{color:#174a76!important;background:#daedff!important}
 .rosterTag39.habitual87{color:#754500!important;background:#ffedab!important}
 .rosterTag39.occasional87{color:#3f4754!important;background:#e8ebef!important}
+
+/* La prochaine inscription est distincte des présences comptabilisées. */
+body .plannedParticipation88{display:block;font:600 12px/1.45 system-ui;margin:2px 0 4px;white-space:normal;overflow-wrap:anywhere;opacity:.86}

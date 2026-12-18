@@ -116,9 +116,10 @@ function rosterTag39(n){
 function attendanceLevel87(story){
  const n=Number(story?.n)||0,total=Number(story?.recent_total)||0,played=Number(story?.recent_played)||0;
  if(!n)return ['first','Nouveau'];
- if(total<=0)return story?.sporadic?['occasional87','Occasionnel']:n<3?['new','De retour']:['regular','Habitué'];
- if(100*played>=90*total)return ['pillar87','Pilier du groupe'];
- if(100*played>=70*total)return ['regular87','Régulier'];
+ if(n<3)return ['new','De retour'];
+ if(total<=0)return story?.sporadic?['occasional87','Occasionnel']:['habitual87','Habitué'];
+ if(n>=10&&100*played>=90*total)return ['pillar87','Pilier du groupe'];
+ if(n>=5&&100*played>=70*total)return ['regular87','Régulier'];
  if(100*played>=40*total)return ['habitual87','Habitué'];
  return ['occasional87','Occasionnel'];
 }
@@ -128,12 +129,24 @@ function attendanceTag87(story){
  const detail=total>0?' · '+played+'/'+total:'';
  return '<span class="rosterTag39 '+style+'" title="'+esc(title+detail+(total?' SWÉ':''))+'">'+title+detail+'</span>';
 }
+// Une inscription ne devient une présence historique qu'après la clôture du SWÉ.
+function isPlannedParticipation88(t,r){
+ return !!(t&&t.status!=='finished'&&t.status!=='cancelled'&&r?.present&&!r.is_substitute&&(r.registration_status||'confirmed')==='confirmed');
+}
+function plannedParticipation88(story,planned){
+ if(!planned)return '';
+ const next=Math.max(0,Math.floor(Number(story?.n)||0))+1;
+ return '<span class="plannedParticipation88">'+next+(next===1?'ʳᵉ':'ᵉ')+' participation prévue</span>';
+}
+function attendanceSummary88(story,planned){
+ return attendanceTag87(story)+plannedParticipation88(story,planned);
+}
 const rosterCache39=new Map();
-function adminTag39(pl,tid){
+function adminTag39(pl,tid,planned=false){
  if(!pl||!tid)return '';
  const revision=(S.tournaments||[]).filter(t=>t.status==='finished').map(t=>t.id).sort().join(',');
  let cached=rosterCache39.get(tid);
- if(cached?.revision===revision&&Date.now()-cached.at<120000&&cached.data)return attendanceTag87(cached.data[pl.id]||{n:0});
+ if(cached?.revision===revision&&Date.now()-cached.at<120000&&cached.data)return attendanceSummary88(cached.data[pl.id]||{n:0},planned);
  if(!cached||cached.revision!==revision||Date.now()-cached.at>=120000){
   const pending={revision,at:Date.now(),data:null};
   rosterCache39.set(tid,pending);
@@ -142,11 +155,11 @@ function adminTag39(pl,tid){
    if(error||!data){rosterCache39.delete(tid);return}
    pending.data=data;
    document.querySelectorAll('[data-roster-tid]').forEach(node=>{
-    if(node.dataset.rosterTid===String(tid))node.outerHTML=attendanceTag87(data[node.dataset.pid]||{n:0});
+    if(node.dataset.rosterTid===String(tid))node.outerHTML=attendanceSummary88(data[node.dataset.pid]||{n:0},node.dataset.planned==='1');
    });
   }).catch(()=>{if(rosterCache39.get(tid)===pending)rosterCache39.delete(tid)});
  }
- return '<span data-roster-tid="'+esc(tid)+'" data-pid="'+esc(pl.id)+'"></span>';
+ return '<span data-roster-tid="'+esc(tid)+'" data-pid="'+esc(pl.id)+'" data-planned="'+(planned?'1':'0')+'"></span>';
 }
 function rosterDialog39(title,body,photo=false){
  const dialog=document.createElement('dialog');dialog.className=photo?'roster39 zoom39':'roster39';
@@ -2308,7 +2321,7 @@ async function renderRegisteredPlayersAdmin(){
   rows.filter(r=>r.present).forEach((r,i)=>{
     const pl=(S.players||[]).find(p=>String(p.id)===String(r.player_id));
     const d=document.createElement('div');d.className='player row';d.style.marginBottom='8px';
-    d.innerHTML='<b style="min-width:28px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(r.player_name)+adminTag39(pl,t.id)+(r.is_group_member===false?' <span class="guest-badge">Guest</span>':'')+'</span><span class="guest-badge">'+(r.registration_status==='waitlist'?'En attente':r.is_substitute?'Remplaçant':'Confirmé')+'</span>';
+    d.innerHTML='<b style="min-width:28px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(r.player_name)+adminTag39(pl,t.id,isPlannedParticipation88(t,r))+(r.is_group_member===false?' <span class="guest-badge">Guest</span>':'')+'</span><span class="guest-badge">'+(r.registration_status==='waitlist'?'En attente':r.is_substitute?'Remplaçant':'Confirmé')+'</span>';
     const remove=document.createElement('button');remove.className='danger';remove.textContent='Retirer';remove.onclick=async()=>{
       if(!confirm('Retirer '+r.player_name+' de cette inscription ?'))return;
       const {error}=await sb.rpc('remove_registered_member_from_tournament',{p_tournament_id:t.id,p_player_id:r.player_id});
@@ -3425,7 +3438,7 @@ function registrationSummaryHtml(tournamentId){
     ? freeRegs.map(r=>{
         const pl=playerMap.get(r.player_id);
         const guest=registrationGuestText(r,playerMap);
-        return '<div class="player row">'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl?.name||'Joueur')+adminTag39(pl,tournamentId)+
+        return '<div class="player row">'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl?.name||'Joueur')+adminTag39(pl,tournamentId,isPlannedParticipation88(tournament,r))+
           (guest?' <span class="guest-badge">'+esc(guest)+'</span>':'')+
           '</span><span class="muted">'+(r.is_substitute?'🟠 Remplaçant commun':'Équipe aléatoire')+'</span></div>';
       }).join('')
@@ -3438,7 +3451,7 @@ function registrationSummaryHtml(tournamentId){
         const membersHtml=memberRows.length?memberRows.map(tp=>{
           const pl=playerMap.get(tp.player_id);
           const guest=registrationGuestText(regMap.get(tp.player_id),playerMap);
-          return '<div class="row" style="margin-top:4px">'+rosterPhoto39(pl)+esc(pl?.name||'Joueur')+adminTag39(pl,tournamentId)+(guest?' <span class="guest-badge">'+esc(guest)+'</span>':'')+'</div>';
+          return '<div class="row" style="margin-top:4px">'+rosterPhoto39(pl)+esc(pl?.name||'Joueur')+adminTag39(pl,tournamentId,isPlannedParticipation88(tournament,regMap.get(tp.player_id)))+(guest?' <span class="guest-badge">'+esc(guest)+'</span>':'')+'</div>';
         }).join(''):'<div class="muted" style="margin-top:5px">Aucun joueur</div>';
         return '<div class="player" style="margin-top:8px">'+
           '<div class="row"><span style="width:18px;height:18px;border-radius:50%;background:'+esc(color.hex)+';border:1px solid #cbd5e1;flex:0 0 auto"></span>'+
@@ -4506,7 +4519,7 @@ function renderTeams(){
     att.innerHTML+='<div class="muted" style="margin:10px 0 6px">'+(t.format==='league'
       ?'<b>Important :</b> cette liste contient uniquement les inscrits à ce Swé, pas tous les membres de la Ligue.'
       :'Liste des inscrits à ce tournoi.')+'</div>'+
-      (registeredPlayers.map(x=>'<div class="player row">'+rosterPhoto39(x)+'<span style="flex:1">'+esc(playerDisplayName(x))+adminTag39(x,t.id)+'</span><span class="guest-badge">'+((()=>{const z=S.tPlayers.find(tp=>tp.player_id===x.id);return z&&(z.registration_status==='waitlist'||z.is_substitute)})()?'Remplaçant':'Inscrit au Swé')+'</span></div>').join('')||'<p class="muted">Aucun inscrit à cette compétition.</p>');
+      (registeredPlayers.map(x=>'<div class="player row">'+rosterPhoto39(x)+'<span style="flex:1">'+esc(playerDisplayName(x))+adminTag39(x,t.id,isPlannedParticipation88(t,S.tPlayers.find(tp=>tp.player_id===x.id)))+'</span><span class="guest-badge">'+((()=>{const z=S.tPlayers.find(tp=>tp.player_id===x.id);return z&&(z.registration_status==='waitlist'||z.is_substitute)})()?'Remplaçant':'Inscrit au Swé')+'</span></div>').join('')||'<p class="muted">Aucun inscrit à cette compétition.</p>');
   }else{
     const prs=presentIds();
     if(t.format==='league'){
@@ -4514,7 +4527,7 @@ function renderTeams(){
       att.innerHTML='<div class="readonly-note"><b>🏁 Inscrits à CE Swé de Ligue uniquement</b><div style="margin-top:5px">Être membre de la Ligue ne signifie pas participer automatiquement à ce Swé. Les membres de la Ligue qui ne se sont pas inscrits à ce Swé ne sont pas affichés ici.</div></div>'+
         (sessionRows.map(tp=>{
           const x=p(tp.player_id);if(!x)return '';
-          return '<div class="player row">'+rosterPhoto39(x)+'<span style="flex:1">'+esc(playerDisplayName(x))+adminTag39(x,t.id)+'</span><span class="guest-badge">'+((tp.registration_status==='waitlist'||tp.is_substitute)?'Remplaçant':'Inscrit au Swé')+'</span></div>';
+          return '<div class="player row">'+rosterPhoto39(x)+'<span style="flex:1">'+esc(playerDisplayName(x))+adminTag39(x,t.id,isPlannedParticipation88(t,tp))+'</span><span class="guest-badge">'+((tp.registration_status==='waitlist'||tp.is_substitute)?'Remplaçant':'Inscrit au Swé')+'</span></div>';
         }).join('')||'<p class="muted">Aucun joueur inscrit à ce Swé pour le moment.</p>');
     }else{
       S.players.filter(x=>x.active).forEach(x=>{
@@ -6904,7 +6917,7 @@ async function loadPublicPage(token,bootState){
   function legend42(){
     const mine=context42.rows?.[context42.mine];
     return '<details id="legend42"'+($('#legend42')?.open?' open':'')+'><summary>Comprendre les badges</summary>'+
-      '<div><b>Nouveau</b> · Première participation<br><b>Pilier du groupe</b> · 90 % et plus<br><b>Régulier</b> · De 70 % à moins de 90 %<br><b>Habitué</b> · De 40 % à moins de 70 %<br><b>Occasionnel</b> · Moins de 40 %<br>Présences sur les 10 derniers SWÉ terminés depuis la première participation. Le compteur se recalcule automatiquement.<br><b>Longue absence</b> · Retour après 60 jours ou plus<br><b>Retour de blessure</b> · Affiché au choix du joueur<br><b>Pionnier</b> · Présent au premier SWÉ enregistré du groupe<br><b>Légende</b> · Plus de 50 matchs joués avec le groupe</div></details>'+
+      '<div><b>Nouveau</b> · Aucun SWÉ terminé<br><b>De retour</b> · 1 ou 2 participations terminées<br><b>Pilier du groupe</b> · Au moins 10 participations et 90 % de présence<br><b>Régulier</b> · Au moins 5 participations et 70 % de présence<br><b>Habitué</b> · Au moins 3 participations et 40 % de présence<br><b>Occasionnel</b> · Au moins 3 participations et moins de 40 % de présence<br>Le badge le plus élevé dont les conditions sont remplies est attribué automatiquement. Le ratio compte les 10 derniers SWÉ terminés depuis la première participation. Une inscription confirmée indique séparément la participation prévue ; elle ne compte pas encore dans le ratio.<br><b>Longue absence</b> · Retour après 60 jours ou plus<br><b>Retour de blessure</b> · Affiché au choix du joueur<br><b>Pionnier</b> · Présent au premier SWÉ enregistré du groupe<br><b>Légende</b> · Plus de 50 matchs joués avec le groupe</div></details>'+
       (mine?'<button type="button" class="soft" id="back42">'+(mine.back?'Retirer mon badge':'Afficher publiquement « Retour de blessure »')+' sur cette feuille</button>':'');
   }
   // Chaque feuille partage la même réserve entre titulaires et liste d’attente.
@@ -7006,9 +7019,9 @@ async function loadPublicPage(token,bootState){
     }
     return rows;
   }
-  function badges42(pl,used,special,fallback){
+  function badges42(pl,used,special,fallback,planned=false){
     const s=testing?pl.story||{n:pl.n||0}:context42.rows?.[pl.id]||fallback()?.get(pl.id);
-    if(!s)return attendanceTag87({n:0});
+    if(!s)return attendanceSummary88({n:0},planned);
     const gap=s.last?(Date.parse(regTour.tournament_date)-Date.parse(s.last))/86400000:0;
     const chips=[attendanceTag87(s)];
     function add(label,color){chips.push('<span class="rosterTag39 '+color+'">'+label+'</span>')}
@@ -7024,7 +7037,7 @@ async function loadPublicPage(token,bootState){
     const custom=Array.isArray(s.monthly);
     const line=special?draw43(s,gap,regTour.id+pl.id,used,!custom&&president,custom?{lines:s.monthly}:portrait):s.portrait??profile?.[1]??'';
     const story=[s.last?'Dernier SWÉ le '+esc(s.last.split('-').reverse().join('/')):'',line?'<i>'+esc(line)+'</i>':''].filter(Boolean).join(' · ');
-    return '<span class="chips42">'+chips.join('')+'</span><span class="story42">'+
+    return '<span class="chips42">'+chips.join('')+'</span>'+plannedParticipation88(s,planned)+'<span class="story42">'+
       story+'</span>';
   }
   function renderPublicRegistrationList(){
@@ -7045,7 +7058,7 @@ async function loadPublicPage(token,bootState){
       const team=playerTeam.get(String(r.player_id));
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
-      const tag=badges42(pl,used43,special,fallback);
+      const tag=badges42(pl,used43,special,fallback,isPlannedParticipation88(regTour,r));
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
       return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(testing?pl.name.replace(/ · démo$/, ''):pl.name)+publicRegistrationPaidBadge(r,team)+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(team?'<div class="muted" style="margin-top:3px;font-size:12px;font-weight:800;color:#145b9b">⚽ Équipe '+esc(team.name||'sans nom')+'</div>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:'+(r.is_substitute?'#b45309':'#15803d')+'">'+(r.is_substitute?'Remplaçant':'Confirmé')+'</span></div>';
     }).filter(Boolean);
