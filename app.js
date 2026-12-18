@@ -2854,7 +2854,7 @@ $('#copyPublicLink').onclick=async()=>{
 function guestLabel(pl){
   if(!pl||pl.is_group_member!==false)return '';
   const host=pl.guest_of_player_id?p(pl.guest_of_player_id):null;
-  return host?'Guest de '+host.name:'Guest';
+  return host?'Invité de '+host.name:'Invité';
 }
 function playerDisplayName(pl){
   if(!pl)return '';
@@ -3385,7 +3385,7 @@ function registrationGuestText(reg,playerMap){
   if(pl?.is_group_member!==false)return 'Membre du groupe';
   const hostId=reg?.registered_by_player_id||pl?.guest_of_player_id||null;
   const host=hostId?playerMap.get(hostId):null;
-  return host?'Guest de '+host.name:'Guest';
+  return host?'Invité de '+host.name:'Invité';
 }
 function registrationSummaryHtml(tournamentId){
   const tournament=S.tournaments.find(t=>t.id===tournamentId);
@@ -5758,7 +5758,7 @@ async function renderRanking(){
     const box=$('#playerTrophyRank');
     if(box)box.innerHTML=visible.map((x,i)=>{
       const pos=trophyRows.indexOf(x)+1;
-      return '<div class="rank '+(x.is_group_member===false?'guest-row':'')+'"><b>'+(pos===1?'👑':pos)+'</b><span><b>'+esc(x.name)+'</b><div class="muted">'+x.matchWins+' victoire'+(x.matchWins>1?'s':'')+' de match • ⚽ '+x.g+' • 🎯 '+x.a+(x.ratingMatches?' • ⭐ '+x.avg.toFixed(1):'')+'</div></span><b class="right">🏆 '+x.trophies+'</b></div>';
+      return '<div class="rank '+(x.is_group_member===false?'guest-row':'')+'"><b>'+(pos===1?'👑':pos)+'</b><span><b>'+esc(x.name)+'</b>'+(x.is_group_member===false?' <span class="guest-badge">Invité</span>':'')+'<div class="muted">'+x.matchWins+' victoire'+(x.matchWins>1?'s':'')+' de match • ⚽ '+x.g+' • 🎯 '+x.a+(x.ratingMatches?' • ⭐ '+x.avg.toFixed(1):'')+'</div></span><b class="right">🏆 '+x.trophies+'</b></div>';
     }).join('')||'<p class="muted">Aucun trophée enregistré.</p>';
     const b=$('#togglePlayerTrophyRank');if(b){b.classList.toggle('hidden',trophyRows.length<=10);b.textContent=trophyExpanded?'Réduire':'Développer';}
   };
@@ -5767,7 +5767,7 @@ async function renderRanking(){
     const box=$('#adminTopPlayerRank');
     if(box)box.innerHTML=visible.map((x,i)=>{
       const pos=topPlayerRows.indexOf(x)+1;
-      return '<div class="rank '+(x.is_group_member===false?'guest-row':'')+'"><b>'+(pos===1?'👑':pos)+'</b><span><b>'+esc(x.name)+'</b><div class="muted">'+x.ratingMatches+' match'+(x.ratingMatches>1?'s':'')+' • 🏆 '+x.trophies+' • ⚽ '+x.g+' • 🎯 '+x.a+'</div></span><b class="right">⭐ '+x.avg.toFixed(1)+'</b></div>';
+      return '<div class="rank '+(x.is_group_member===false?'guest-row':'')+'"><b>'+(pos===1?'👑':pos)+'</b><span><b>'+esc(x.name)+'</b>'+(x.is_group_member===false?' <span class="guest-badge">Invité</span>':'')+'<div class="muted">'+x.ratingMatches+' match'+(x.ratingMatches>1?'s':'')+' • 🏆 '+x.trophies+' • ⚽ '+x.g+' • 🎯 '+x.a+'</div></span><b class="right">⭐ '+x.avg.toFixed(1)+'</b></div>';
     }).join('')||'<p class="muted">Aucune note disponible.</p>';
     const b=$('#toggleAdminTopPlayerRank');if(b){b.classList.toggle('hidden',topPlayerRows.length<=10);b.textContent=adminTopExpanded?'Réduire':'Développer';}
   };
@@ -6546,7 +6546,7 @@ async function loadPublicPage(token,bootState){
         const right=type==='g'?(x.g+' but'+(x.g>1?'s':'')):type==='a'?(x.a+' passe'+(x.a>1?'s':'')):('⭐ '+x.avg.toFixed(1));
         const pos=type==='top'?(i===0?'👑':(i+1)):x.rank;
         const extra=type==='top'?'<div class="muted">'+x.matches+' match'+(x.matches>1?'s':'')+' • ⚽ '+x.g+' • 🎯 '+x.a+'</div>':'';
-        return '<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+pos+'</b><span><b>'+esc(x.name)+'</b>'+extra+'</span><b class="right">'+right+'</b></div>';
+        return '<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+pos+'</b><span><b>'+esc(x.name)+'</b>'+(x.guest?' <span class="guest-badge">Invité</span>':'')+''+extra+'</span><b class="right">'+right+'</b></div>';
       }).join('');
     };
     const histTop=publicPlayerRatingsEnabled?topPlayersFromData(tmatches,tgoals,matchAssignments,players,new Set([ht.id])):[];
@@ -6700,7 +6700,7 @@ async function loadPublicPage(token,bootState){
     if(!pl)return '';
     if(pl.is_group_member!==false)return 'Membre du groupe';
     const host=players.find(x=>x.id===pl.guest_of_player_id);
-    return host?'Guest de '+host.name:'Guest';
+    return host?'Invité de '+host.name:'Invité';
   }
   function isFirstTimePublicPlayer(playerId,tournamentId){
     if(regTour?.format!=='league')return false;
@@ -6726,7 +6726,7 @@ async function loadPublicPage(token,bootState){
       if(pl?.is_group_member!==false)return 'Membre du groupe';
       const hostId=r?.registered_by_player_id||pl?.guest_of_player_id||null;
       const host=hostId?pmap.get(hostId):null;
-      return host?'Guest de '+host.name:'Guest';
+      return host?'Invité de '+host.name:'Invité';
     };
     const colorInfo=team=>{
       const hex=String(team?.color||'#64748b').toLowerCase();
@@ -8608,7 +8608,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
   let publicScorersExpanded=false;
   const renderPublicSeasonScorers=()=>{
     const visible=publicScorersExpanded?scor:scor.slice(0,10);
-    $('#publicSeasonScorers').innerHTML=visible.map(x=>'<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+x.rank+'</b><span>'+esc(x.name)+(x.guest?' <span class="guest-badge">Guest</span>':'')+'</span><b class="right">'+x.g+' but'+(x.g>1?'s':'')+'</b></div>').join('')||'<p class="muted">Aucun but enregistré.</p>';
+    $('#publicSeasonScorers').innerHTML=visible.map(x=>'<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+x.rank+'</b><span>'+esc(x.name)+(x.guest?' <span class="guest-badge">Invité</span>':'')+'</span><b class="right">'+x.g+' but'+(x.g>1?'s':'')+'</b></div>').join('')||'<p class="muted">Aucun but enregistré.</p>';
     const b=$('#togglePublicSeasonScorers');if(b){b.classList.toggle('hidden',scor.length<=10);b.textContent=publicScorersExpanded?'Réduire':'Développer';}
   };
   renderPublicSeasonScorers();
@@ -8617,7 +8617,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
   let publicAssistsExpanded=false;
   const renderPublicSeasonAssists=()=>{
     const visible=publicAssistsExpanded?seasonAss:seasonAss.slice(0,10);
-    $('#publicSeasonAssists').innerHTML=visible.map(x=>'<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+x.rank+'</b><span>'+esc(x.name)+(x.guest?' <span class="guest-badge">Guest</span>':'')+'</span><b class="right">'+x.a+' passe'+(x.a>1?'s':'')+'</b></div>').join('')||'<p class="muted">Aucune passe enregistrée.</p>';
+    $('#publicSeasonAssists').innerHTML=visible.map(x=>'<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+x.rank+'</b><span>'+esc(x.name)+(x.guest?' <span class="guest-badge">Invité</span>':'')+'</span><b class="right">'+x.a+' passe'+(x.a>1?'s':'')+'</b></div>').join('')||'<p class="muted">Aucune passe enregistrée.</p>';
     const b=$('#togglePublicSeasonAssists');if(b){b.classList.toggle('hidden',seasonAss.length<=10);b.textContent=publicAssistsExpanded?'Réduire':'Développer';}
   };
   renderPublicSeasonAssists();
@@ -8680,7 +8680,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
   const renderPublicSeasonWins=()=>{
     const visible=publicWinsExpanded?winRows:winRows.slice(0,5);
     $('#publicSeasonWins').innerHTML=visible.map((x,i)=>
-      '<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+(winRows.indexOf(x)+1)+'</b><span><b>'+esc(x.name)+'</b>'+(x.guest?' <span class="guest-badge">Guest</span>':'')+
+      '<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+(winRows.indexOf(x)+1)+'</b><span><b>'+esc(x.name)+'</b>'+(x.guest?' <span class="guest-badge">Invité</span>':'')+
       '<div class="muted">'+x.matchWins+' victoire'+(x.matchWins>1?'s':'')+' • ⚽ '+x.g+' • 🎯 '+x.a+(publicPlayerRatingsEnabled&&x.ratingMatches?' • ⭐ '+x.avg.toFixed(1)+'/10':'')+'</div></span>'+
       '<b class="right">🏆 '+x.tournamentWins+'</b></div>'
     ).join('')||'<p class="muted">Aucune victoire enregistrée pour cette saison.</p>';
@@ -8693,7 +8693,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     const topWrap=$('#publicTopPlayerSeasonWrap'),topBox=$('#publicSeasonTopPlayers');
     if(topWrap)topWrap.classList.remove('hidden');
     const top=topPlayersFromData(seasonMatchesForWins,goals,matchAssignments,players,seasonTourIdsForWins).slice(0,10);
-    if(topBox)topBox.innerHTML=top.map((x,i)=>'<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+(i===0?'👑':(i+1))+'</b><span><b>'+esc(x.name)+'</b><div class="muted">'+x.matches+' match'+(x.matches>1?'s':'')+' • ⚽ '+x.g+' • 🎯 '+x.a+'</div></span><b class="right">⭐ '+x.avg.toFixed(1)+'</b></div>').join('')||'<p class="muted">Aucune note disponible.</p>';
+    if(topBox)topBox.innerHTML=top.map((x,i)=>'<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+(i===0?'👑':(i+1))+'</b><span><b>'+esc(x.name)+'</b>'+(x.guest?' <span class="guest-badge">Invité</span>':'')+'<div class="muted">'+x.matches+' match'+(x.matches>1?'s':'')+' • ⚽ '+x.g+' • 🎯 '+x.a+'</div></span><b class="right">⭐ '+x.avg.toFixed(1)+'</b></div>').join('')||'<p class="muted">Aucune note disponible.</p>';
   }
 
   const historySeason=regTour?.season_id||seasons.find(s=>s.is_active)?.id||null;
@@ -8721,7 +8721,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     const renderTournamentScorers=()=>{
       const visible=publicTournamentScorersExpanded?tournamentScorers:tournamentScorers.slice(0,10);
       $('#publicTournamentScorers').innerHTML=visible.map(x=>
-        '<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+x.rank+'</b><span>'+esc(x.name)+(x.guest?' <span class="guest-badge">Guest</span>':'')+'</span><b class="right">'+x.g+' but'+(x.g>1?'s':'')+'</b></div>'
+        '<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+x.rank+'</b><span>'+esc(x.name)+(x.guest?' <span class="guest-badge">Invité</span>':'')+'</span><b class="right">'+x.g+' but'+(x.g>1?'s':'')+'</b></div>'
       ).join('')||'<p class="muted">Aucun but enregistré.</p>';
     };
     renderTournamentScorers();
@@ -8737,7 +8737,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     const renderTournamentAssists=()=>{
       const visible=publicTournamentAssistsExpanded?tournamentAss:tournamentAss.slice(0,10);
       $('#publicTournamentAssists').innerHTML=visible.map(x=>
-        '<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+x.rank+'</b><span>'+esc(x.name)+(x.guest?' <span class="guest-badge">Guest</span>':'')+'</span><b class="right">'+x.a+' passe'+(x.a>1?'s':'')+'</b></div>'
+        '<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+x.rank+'</b><span>'+esc(x.name)+(x.guest?' <span class="guest-badge">Invité</span>':'')+'</span><b class="right">'+x.a+' passe'+(x.a>1?'s':'')+'</b></div>'
       ).join('')||'<p class="muted">Aucune passe enregistrée.</p>';
     };
     renderTournamentAssists();
@@ -8760,7 +8760,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
         const visible=publicTournamentTopExpanded?topTournament:topTournament.slice(0,10);
         if(boxTop)boxTop.innerHTML=visible.map((x,i)=>{
           const pos=topTournament.indexOf(x)+1;
-          return '<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+(pos===1?'👑':pos)+'</b><span><b>'+esc(x.name)+'</b><div class="muted">'+x.matches+' match'+(x.matches>1?'s':'')+' • ⚽ '+x.g+' • 🎯 '+x.a+'</div></span><b class="right">⭐ '+x.avg.toFixed(1)+'</b></div>';
+          return '<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+(pos===1?'👑':pos)+'</b><span><b>'+esc(x.name)+'</b>'+(x.guest?' <span class="guest-badge">Invité</span>':'')+'<div class="muted">'+x.matches+' match'+(x.matches>1?'s':'')+' • ⚽ '+x.g+' • 🎯 '+x.a+'</div></span><b class="right">⭐ '+x.avg.toFixed(1)+'</b></div>';
         }).join('')||'<p class="muted">Aucune note disponible.</p>';
         if(btnTop){btnTop.classList.toggle('hidden',topTournament.length<=10);btnTop.textContent=publicTournamentTopExpanded?'Réduire':'Développer';}
       };
