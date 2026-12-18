@@ -1,4 +1,4 @@
-const SW_BUILD='name85';
+const SW_BUILD='donors86';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
 const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png'];
 

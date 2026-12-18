@@ -348,6 +348,8 @@ function styleFriday48(demo,refresh,live=false){
  const toggleShortcut=()=>{shortcut.hidden=people.hidden};toggleShortcut();new MutationObserver(toggleShortcut).observe(people,{attributes:true,attributeFilter:["hidden"]});
  const {snapshot,t,load}=live?{snapshot:demo,t:demo.tournament,load:()=>({data:demo.tournament})}:notice.paymentDemo;
  people.before(get('registrationPlayerStats'));
+ const donors=get('publicThirdHalfDonorCard');
+ if(donors)people.before(donors);
  const guestsFor=pid=>[...new Set(snapshot.tournament_players.filter(r=>r.registered_by_player_id===pid&&r.player_id!==pid&&r.present&&r.registration_status==='confirmed'&&!r.is_substitute&&!r.online_paid&&!r.manual_paid_at&&(!live||(!r.cooler_choice_cents&&r.payment_preference!=='online'))).map(r=>r.player_id))];
  const euros=n=>(n/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
  if(t.cooler_required){

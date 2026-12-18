@@ -268,3 +268,11 @@ html[data-swe-theme] #publicView #sweLastSweTeaser4270 :is(h3,.muted,.teaser-lin
 #publicView #sweLastSweTeaser4270 .teaser-note {background:var(--recap-note)!important;border-color:var(--recap-accent)}
 
 .friday48 #publicView .top-five-heading h2{color:#fff!important;-webkit-text-fill-color:currentColor!important}
+
+.friday48 #publicView .sp-aside>#publicThirdHalfDonorCard{order:1;margin:0;min-width:0;overflow-wrap:anywhere}
+@media(max-width:780px){
+ .friday48 #publicView .sp-aside>#publicThirdHalfDonorCard{order:3}
+}
+@media(max-width:380px){
+ .friday48 #publicView #publicThirdHalfDonorCard [data-donor-summary]{grid-template-columns:1fr!important}
+}
