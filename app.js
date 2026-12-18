@@ -5207,7 +5207,7 @@ async function renderLeague(){
     }
   }
   shareBox.textContent='Retrouve les joueurs déjà classés dans la sélection du prochain SWÉ.';
-  const [results,history76]=await Promise.all(['league_table66','league_results76'].map(fn=>sb.rpc(fn,{lid:league.id})));
+  const [results,history76,counts81]=await Promise.all(['league_table66','league_results76','league_counts81'].map(fn=>sb.rpc(fn,{lid:league.id})));
   if(version!==leagueVersion66)return;
   const previous66=new Set((results.data||[]).map(r=>r.pid));
   $('#stand66').innerHTML=results.error?'Classement momentanément indisponible.':table66(results.data);
@@ -5233,7 +5233,7 @@ async function renderLeague(){
     d.innerHTML='<div class="row"><span style="flex:1"><b>'+esc(t.name||('Swé Ligue '+t.tournament_date))+'</b><div class="muted">'+new Date(t.tournament_date+'T12:00:00').toLocaleDateString('fr-FR')+' • '+(done?'Terminé':'À jouer')+'</div>'+
       '<div class="muted" style="margin-top:3px">📍 '+esc(pitchLabels.length?(complexLabel(t.complex_id)+' • '+pitchLabels.join(', ')):(t.venue||'Terrain non renseigné'))+(t.start_time?' • 🕘 '+esc(String(t.start_time).slice(0,5)):'')+' • 💶 '+(Number(t.entry_fee_cents||0)/100).toLocaleString('fr-FR')+' €</div>'+
       (t.reservation_reference?'<div class="muted">Réservation : '+esc(t.reservation_reference)+'</div>':'')+
-      (!done&&t.registration_deadline?'<div data-registration-deadline="'+esc(t.registration_deadline)+'" style="margin-top:6px"></div><div class="muted">Fin des inscriptions : '+new Date(t.registration_deadline).toLocaleString('fr-FR',{timeZone:'America/Martinique',dateStyle:'short',timeStyle:'short'})+'</div>':'')+
+      (!done&&!t.expired81&&t.registration_deadline?'<div data-registration-deadline="'+esc(t.registration_deadline)+'" style="margin-top:6px"></div><div class="muted">Fin des inscriptions : '+new Date(t.registration_deadline).toLocaleString('fr-FR',{timeZone:'America/Martinique',dateStyle:'short',timeStyle:'short'})+'</div>':'')+
       '</span></div>';
     if(done&&scores76.get(t.id)){
       const score=document.createElement('strong');score.textContent=scores76.get(t.id);d.append(score);
@@ -5269,13 +5269,17 @@ async function renderLeague(){
         document.body.append(dialog);dialog.showModal();
       }finally{open.disabled=false}
     };
-    if(!done&&t.registration_open&&S.workspace?.public_token){
+    if(t.expired81){open.remove();const tag=document.createElement('strong');tag.textContent='Expiré · Effectif incomplet';tag.style.color='#964200';d.prepend(tag)}
+    if(isAdmin()&&league.status!=='finished'){
+      const copy=document.createElement('button');copy.textContent='Dupliquer';copy.onclick=()=>events81.copy(t,true);row.append(copy);
+    }
+    if(!done&&!t.expired81&&t.registration_open&&S.workspace?.public_token){
       const share=document.createElement('button');share.textContent='🔗 Lien de ce Swé';
       const url=registrationLink(t);
       share.onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Lien du Swé copié ✅')}catch(e){}};
       row.appendChild(share);
     }
-    if(isAdmin()){
+    if(isAdmin()&&!done&&counts81.data?.[t.id]===false){
       const del=document.createElement('button');
       del.className='danger';
       del.textContent='🗑️ Supprimer le Swé';
@@ -5301,7 +5305,7 @@ async function renderLeague(){
   box.append(archive);updateTournamentCountdowns();
   const current=currentTour();
   const gen=$('#generateLeagueTeams');
-  const currentIsLeagueSession=current?.format==='league'&&current?.league_id===league.id;
+  const currentIsLeagueSession=!current?.expired81&&current?.format==='league'&&current?.league_id===league.id;
   if(gen){
     gen.disabled=!(currentIsLeagueSession&&hasAdminOps());
     gen.title=currentIsLeagueSession?'Créer 2 équipes avec les inscrits confirmés':'Sélectionne un Swé de cette Ligue';
@@ -5336,6 +5340,7 @@ async function renderLeague(){
         }
         if(group.children.length)manualSel.append(group);
       }
+      $('#all81').onclick=()=>{const linked=new Set(available.filter(p=>p.global_player_id).map(p=>p.id));for(const o of manualSel.options)o.selected=linked.has(o.value)};
       $('#veterans66').onclick=()=>{for(const o of manualSel.options)o.selected=previous66.has(o.value)};
       const action66=async(act,ids=null)=>{
         if(currentTour()?.id!==current.id||S.activeLeague!==league.id)return;
@@ -5434,8 +5439,8 @@ async function renderLeague(){
             '<div class="player" style="background:#eef8f2;border:1px solid #b7dfc4">'+
               '<div class="muted">'+(m.pitch?'📍 '+esc(m.pitch)+' • ':'')+'1 Swé = 1 match d’environ 60 min</div>'+
               '<div class="grid g2" style="margin-top:10px">'+
-                '<label><span class="muted">'+esc(home.name)+'</span><input id="leagueHomeScore" type="number" min="0" value="'+Number(m.home_score||0)+'"></label>'+
-                '<label><span class="muted">'+esc(away.name)+'</span><input id="leagueAwayScore" type="number" min="0" value="'+Number(m.away_score||0)+'"></label>'+
+                '<label><span class="muted">'+esc(home.name)+'</span><input id="leagueHomeScore" type="number" min="0" required value="'+(m.status==='finished'?Number(m.home_score):'')+'"></label>'+
+                '<label><span class="muted">'+esc(away.name)+'</span><input id="leagueAwayScore" type="number" min="0" required value="'+(m.status==='finished'?Number(m.away_score):'')+'"></label>'+
               '</div>'+
               '<button id="leagueSaveScore" class="primary" style="margin-top:10px">💾 Enregistrer le score</button>'+
             '</div>'+

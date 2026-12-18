@@ -19,7 +19,7 @@ function linkTournaments(){
 }
 function renderLinks(){
   if(typeof S==='undefined'||!S?.workspace)return;
-  const view=document.getElementById('view-tournaments'),items=linkTournaments();if(!view||!items.length)return;
+  const view=document.getElementById('view-tournaments'),items=linkTournaments();if(!view||!items.length){document.getElementById('sweTournamentLinksCard')?.remove();renderedKey='';return}
   if(!items.some(t=>String(t.id)===String(selectedTournamentId)))selectedTournamentId=currentTour?.()?.id||items[0].id;
   const t=items.find(x=>String(x.id)===String(selectedTournamentId))||items[0],urls=makeUrls(t);
   const key=[t.id,urls.reg,urls.live,urls.pay,items.map(x=>x.id+':'+x.name).join('|'),typeof isAdmin==='function'&&isAdmin()].join('|');

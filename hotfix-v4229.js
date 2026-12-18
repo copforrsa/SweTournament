@@ -5,7 +5,7 @@ function liveUrl(){try{const t=typeof currentTour==='function'?currentTour():nul
 function ensureLiveCard(){
   if(typeof S==='undefined'||!S?.workspace||typeof currentTour!=='function')return;
   const t=currentTour(),view=document.getElementById('view-tournaments');
-  if(!view||!t)return;
+  if(!view||!t||t.format==='league'||t.league_id||t.status==='finished'){document.getElementById('sweLiveShareCard')?.remove();return}
   let card=document.getElementById('sweLiveShareCard');
   if(!card){card=document.createElement('div');card.id='sweLiveShareCard';card.className='card';card.style.border='2px solid #79b7ff';card.style.background='#f4f9ff';card.style.marginBottom='12px';view.insertAdjacentElement('afterbegin',card)}
   const url=liveUrl();

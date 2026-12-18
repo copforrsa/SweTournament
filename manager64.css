@@ -194,3 +194,18 @@ html[data-swe-theme=dark] #sheet73 .person73.me73{background:#165548}
 .manage78 [data-key78=copy]{background:#005947!important;color:white!important}
 .manage78 small:empty{display:none}
 @media(max-width:720px){#view-simple-swe .access78{grid-template-columns:1fr;gap:9px}#view-simple-swe .access78 button{grid-template-columns:36px minmax(0,1fr) 20px;gap:9px;padding:11px!important}#view-simple-swe .access78 svg{width:36px;height:36px;padding:7px}#view-simple-swe .access78 b{font-size:15px}}
+
+.ops81{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.ops81 strong{width:100%;background:#fff1cf;color:#824100;padding:9px 14px;border-radius:12px}
+.ops81 button,.modal81 button{min-height:44px}
+.modal81{box-sizing:border-box;width:min(94vw,465px);max-height:90dvh;padding:22px;border:none;border-radius:22px;background:white;color:#0a2c31}
+.modal81::backdrop{background:#031728ac;backdrop-filter:blur(4px)}
+.modal81 small{font-weight:900;color:#00664c;letter-spacing:1px}
+.modal81 label{display:grid;font-weight:bold;gap:5px;margin:10px 0;min-width:0;flex:1}
+.modal81 input{width:100%;min-width:0;box-sizing:border-box;font-size:16px}
+.modal81 fieldset{border:1px solid #cae4da;border-radius:14px;min-width:0}
+.modal81 fieldset div{max-height:24dvh;overflow:auto}
+.modal81 fieldset label{display:flex;align-items:center;min-height:44px;margin:0;gap:10px}
+.modal81 input[type=checkbox]{width:20px;height:20px;accent-color:#007456}
+.modal81 [role=alert]{color:#a12727}
+.modal81 .primary{background:#006348;color:white;flex:1}

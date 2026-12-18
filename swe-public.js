@@ -65,7 +65,7 @@ async function refresh(){
   $('title').textContent=data?.title||'Invitation SWÉ';
   if(data?.closed){
    $('when').textContent=dateText(data.start_at);
-   message(data.finished?'Match terminé · Inscriptions closes':'Inscriptions closes · L’heure du coup d’envoi est passée.');
+   message(data.expired?'SWÉ expiré · Effectif incomplet':data.finished?'Match terminé · '+(data.score81||'Inscriptions closes'):'Inscriptions closes · L’heure du coup d’envoi est passée.');
    if(data.review){$('review76').href='/bilan.html?id='+encodeURIComponent(data.review);$('review76').hidden=false}
   }else if(data?.private_only){
    $('title').textContent='SWÉ privé';

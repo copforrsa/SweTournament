@@ -938,15 +938,16 @@ function organizerRoster(x){
  const manage=x.status==='open'?'<button type="button" class="coolerBtn" data-manage-cooler="'+esc(x.id)+'">Gérer la 3ᵉ mitan</button>':'';
  return sent63(x)+invite+manage+(rows.length?'<details class="hostRoster"><summary>Joueurs et fiabilité</summary><ul>'+rows.join('')+'</ul></details>':'');
 }
+document.addEventListener('refresh81',()=>loadCommunity(true));
 function renderCommunity(){
  drawHome();group(E('personal61'),'home discover mine',selected==='home'?-1:4);draw61();
  const out=E('swePlayerMineRows');if(!out)return;
  if(!community){E('swePlayerCommunityRegistrations')?.replaceChildren();out.innerHTML=loadError?'<p class="muted" role="status">Tes SWÉs ne sont pas disponibles pour le moment. Tu peux réessayer.</p>':'<p class="muted" role="status">Chargement de tes SWÉs…</p>';return}
  const all=Array.isArray(community.created)?community.created:[];
- const ordered=[...all].sort((a,b)=>(a.status==='finished')-(b.status==='finished')||String(a.start_at).localeCompare(String(b.start_at)));
+ const ordered=[...all].sort((a,b)=>(a.status!=='open')-(b.status!=='open')||String(a.start_at).localeCompare(String(b.start_at)));
  const rows=selected==='home'?ordered.slice(0,2):ordered;
  E('mineTools').hidden=!rows.length;
- out.innerHTML=rows.length?rows.map(x=>'<article class="swe-player-match"><div class="host63"><span class="format63">'+format63(x)+'</span><b>'+((x.key78||x.visibility==='public')&&x.status==='open'&&new Date(x.start_at)>new Date()?'<a href="'+esc(access78.url(x.id,x.key78))+'">'+esc(x.title||'SWÉ rapide')+' ↗</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div>'+access78.manage(x)+organizerRoster(x)+'</div><span class="swe-player-pill">'+(x.status==='finished'?'Terminé':esc(Number(x.confirmed||0))+' / '+esc(Number(x.max_players||10))+' joueurs')+'</span></article>').join(''):'<p class="muted">Tu n’as pas encore créé de SWÉ rapide. Lance ton premier match !</p>';
+ out.innerHTML=rows.length?rows.map(x=>'<article class="swe-player-match"><div class="host63"><span class="format63">'+format63(x)+'</span><b>'+((x.key78||x.visibility==='public')&&x.status==='open'&&new Date(x.start_at)>new Date()?'<a href="'+esc(access78.url(x.id,x.key78))+'">'+esc(x.title||'SWÉ rapide')+' ↗</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div>'+events81.buttons(x)+(x.status==='expired'?'':access78.manage(x)+organizerRoster(x))+'</div><span class="swe-player-pill">'+(x.status==='finished'?'Terminé '+esc(x.score81||''):esc(Number(x.confirmed||0))+' / '+esc(Number(x.max_players||10))+' joueurs')+'</span></article>').join(''):'<p class="muted">Tu n’as pas encore créé de SWÉ rapide. Lance ton premier match !</p>';
  const regs=E('swePlayerCommunityRegistrations');if(regs){const joins=(Array.isArray(community.participations)?community.participations:[]).filter(x=>!all.some(c=>c.id===x.id)&&!games61().some(g=>g.id===x.id)&&x.status!=='invited');const visible=selected==='home'?joins.slice(0,2):joins;regs.innerHTML=visible.length?'<h3 class="swe-player-small-title">Historique de mes SWÉ</h3>'+visible.map(x=>'<article class="swe-player-match"><div><b>'+((x.visibility==='public'||['confirmed','invited','waiting','requested'].includes(x.status))?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">'+esc(x.title||'SWÉ rapide')+'</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div></div><span class="swe-player-pill">'+esc(({confirmed:'Inscrit',invited:'Invité',waiting:'Liste d’attente',requested:'En attente',declined:'Refusé',cancelled:'Annulé',withdrawn:'Désinscrit'})[x.status]||x.status||'À confirmer')+'</span></article>').join(''):''}
 }
 function formatDate(date){if(!date)return 'Date à préciser';const d=new Date(date);return Number.isFinite(d.getTime())?d.toLocaleString('fr-FR',{timeZone:'America/Martinique',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Date à préciser'}
@@ -1562,7 +1563,7 @@ function liveUrl(){try{const t=typeof currentTour==='function'?currentTour():nul
 function ensureLiveCard(){
   if(typeof S==='undefined'||!S?.workspace||typeof currentTour!=='function')return;
   const t=currentTour(),view=document.getElementById('view-tournaments');
-  if(!view||!t)return;
+  if(!view||!t||t.format==='league'||t.league_id||t.status==='finished'){document.getElementById('sweLiveShareCard')?.remove();return}
   let card=document.getElementById('sweLiveShareCard');
   if(!card){card=document.createElement('div');card.id='sweLiveShareCard';card.className='card';card.style.border='2px solid #79b7ff';card.style.background='#f4f9ff';card.style.marginBottom='12px';view.insertAdjacentElement('afterbegin',card)}
   const url=liveUrl();
@@ -1602,7 +1603,7 @@ function linkTournaments(){
 }
 function renderLinks(){
   if(typeof S==='undefined'||!S?.workspace)return;
-  const view=document.getElementById('view-tournaments'),items=linkTournaments();if(!view||!items.length)return;
+  const view=document.getElementById('view-tournaments'),items=linkTournaments();if(!view||!items.length){document.getElementById('sweTournamentLinksCard')?.remove();renderedKey='';return}
   if(!items.some(t=>String(t.id)===String(selectedTournamentId)))selectedTournamentId=currentTour?.()?.id||items[0].id;
   const t=items.find(x=>String(x.id)===String(selectedTournamentId))||items[0],urls=makeUrls(t);
   const key=[t.id,urls.reg,urls.live,urls.pay,items.map(x=>x.id+':'+x.name).join('|'),typeof isAdmin==='function'&&isAdmin()].join('|');
