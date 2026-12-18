@@ -266,3 +266,5 @@ html[data-swe-theme] #publicView #sweLastSweTeaser4270 :is(h3,.muted,.teaser-lin
 #publicView #sweLastSweTeaser4270 .teaser-line {font-size:14px;margin-top:8px}
 #publicView #sweLastSweTeaser4270 .teaser-foot {font-size:12px;border-top:1px solid var(--recap-edge);padding-top:10px;margin-top:12px}
 #publicView #sweLastSweTeaser4270 .teaser-note {background:var(--recap-note)!important;border-color:var(--recap-accent)}
+
+.friday48 #publicView .top-five-heading h2{color:#fff!important;-webkit-text-fill-color:currentColor!important}
