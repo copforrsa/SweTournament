@@ -1,0 +1,30 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'..','app.js'),'utf8');
+const fn=src.slice(src.indexOf('function attendanceLevel87('),src.indexOf('const rosterCache39='));
+const context=vm.createContext({esc:String});
+vm.runInContext(fn,context);
+const level=(n,played,total)=>context.attendanceLevel87({n,recent_played:played,recent_total:total})[1];
+test('thresholds on exact fractions and first participation',()=>{
+ assert.equal(level(0,0,0),'Nouveau');
+ assert.equal(level(11,9,10),'Pilier du groupe');
+ assert.equal(level(8,8,10),'Régulier');
+ assert.equal(level(7,7,10),'Régulier');
+ assert.equal(level(5,6,10),'Habitué');
+ assert.equal(level(7,4,10),'Habitué');
+ assert.equal(level(3,3,10),'Occasionnel');
+ assert.equal(level(10,0,10),'Occasionnel');
+ assert.equal(level(2,2,2),'Pilier du groupe');
+ assert.equal(level(8,8,9),'Régulier');
+});
+test('badge shows participation ratio; next SWÉ can move player up or down',()=>{
+ assert.match(context.attendanceTag87({n:11,recent_played:9,recent_total:10}),/Pilier du groupe · 9\/10/);
+ assert.equal(level(11,8,10),'Régulier');
+ assert.equal(level(12,9,10),'Pilier du groupe');
+ assert.match(src,/completed:ordered\(/);
+ assert.match(src,/swe_roster_attendance87/);
+ assert.doesNotMatch(src,/Au moins deux retours après avoir manqué/);
+});

@@ -112,20 +112,39 @@ function rosterTag39(n){
  const [style,title]=n===0?['first','Nouveau']:n<3?['new','De retour']:['regular','Habitué'];
  return '<span class="rosterTag39 '+style+'">'+title+'</span>';
 }
+// Les seuils utilisent la fraction exacte, et non un pourcentage arrondi.
+function attendanceLevel87(story){
+ const n=Number(story?.n)||0,total=Number(story?.recent_total)||0,played=Number(story?.recent_played)||0;
+ if(!n)return ['first','Nouveau'];
+ if(total<=0)return story?.sporadic?['occasional87','Occasionnel']:n<3?['new','De retour']:['regular','Habitué'];
+ if(100*played>=90*total)return ['pillar87','Pilier du groupe'];
+ if(100*played>=70*total)return ['regular87','Régulier'];
+ if(100*played>=40*total)return ['habitual87','Habitué'];
+ return ['occasional87','Occasionnel'];
+}
+function attendanceTag87(story){
+ const [style,title]=attendanceLevel87(story);
+ const total=Number(story?.recent_total)||0,played=Number(story?.recent_played)||0;
+ const detail=total>0?' · '+played+'/'+total:'';
+ return '<span class="rosterTag39 '+style+'" title="'+esc(title+detail+(total?' SWÉ':''))+'">'+title+detail+'</span>';
+}
 const rosterCache39=new Map();
 function adminTag39(pl,tid){
  if(!pl||!tid)return '';
- const counts=rosterCache39.get(tid);
- if(counts)return rosterTag39(counts[pl.id]||0);
- if(!rosterCache39.has(tid)){
-  rosterCache39.set(tid,null);
-  Promise.resolve(sb.rpc('swe_roster_history_v1',{p_tournament:tid})).then(({data,error})=>{
+ const revision=(S.tournaments||[]).filter(t=>t.status==='finished').map(t=>t.id).sort().join(',');
+ let cached=rosterCache39.get(tid);
+ if(cached?.revision===revision&&Date.now()-cached.at<120000&&cached.data)return attendanceTag87(cached.data[pl.id]||{n:0});
+ if(!cached||cached.revision!==revision||Date.now()-cached.at>=120000){
+  const pending={revision,at:Date.now(),data:null};
+  rosterCache39.set(tid,pending);
+  Promise.resolve(sb.rpc('swe_roster_attendance87',{p_tournament:tid})).then(({data,error})=>{
+   if(rosterCache39.get(tid)!==pending)return;
    if(error||!data){rosterCache39.delete(tid);return}
-   rosterCache39.set(tid,data);
+   pending.data=data;
    document.querySelectorAll('[data-roster-tid]').forEach(node=>{
-    if(node.dataset.rosterTid===tid)node.outerHTML=rosterTag39(data[node.dataset.pid]||0);
+    if(node.dataset.rosterTid===String(tid))node.outerHTML=attendanceTag87(data[node.dataset.pid]||{n:0});
    });
-  }).catch(()=>rosterCache39.delete(tid));
+  }).catch(()=>{if(rosterCache39.get(tid)===pending)rosterCache39.delete(tid)});
  }
  return '<span data-roster-tid="'+esc(tid)+'" data-pid="'+esc(pl.id)+'"></span>';
 }
@@ -153,9 +172,11 @@ async function previewRoster39(){
  const {data,error}=await sb.rpc('swe_roster_preview_v1',{p_workspace:id});
  if(S.workspace?.id!==id||!isAdmin())return;
  if(error||!data){previewTried39=false;return toast('Aperçu indisponible dans ce groupe.')}
+ const {data:attendance}=await sb.rpc('swe_roster42',{p_tournament:null,p_token:id,p_show:null});
+ if(S.workspace?.id!==id||!isAdmin())return;
  const rows=data.entrants.map(({id,n},i)=>{
   const pl=S.players.find(p=>p.id===id);
-  return '<div class="player row rosterRow39"><b>'+(i+1)+'</b>'+rosterPhoto39(pl)+'<div><strong>'+esc(pl?.name||'Profil indisponible')+'</strong>'+rosterTag39(n)+'</div><small>Confirmé</small></div>';
+  return '<div class="player row rosterRow39"><b>'+(i+1)+'</b>'+rosterPhoto39(pl)+'<div><strong>'+esc(pl?.name||'Profil indisponible')+'</strong>'+attendanceTag87(attendance?.rows?.[id]||{n})+'</div><small>Confirmé</small></div>';
  });
  const dialog=rosterDialog39(data.title,'<section><p>Aperçu privé · Aucune inscription réelle</p><p>Touche une photo pour l’agrandir.</p>'+rows.join('')+'</section>');
  dialog.addEventListener('close',()=>{const u=new URL(location.href);u.searchParams.delete('testRoster');history.replaceState(history.state,'',u)});
@@ -6864,7 +6885,7 @@ async function loadPublicPage(token,bootState){
     return ' <span class="guest-badge" style="background:#dcfce7;color:#166534">✓ Payé</span>';
   }
 
-  let context42={},request42=0;
+  let context42={},request42=0,lastRosterRefresh42=0;
   async function refresh42(show=null){
     if(testing)return;
     const seq=++request42;
@@ -6872,6 +6893,8 @@ async function loadPublicPage(token,bootState){
       const {data,error}=await sb.rpc('swe_roster42',{p_tournament:regTour.id,p_token:token,p_show:show});
       if(seq!==request42)return;
       if(error||!data)throw Error();
+      lastRosterRefresh42=Date.now();
+      if(JSON.stringify(context42)===JSON.stringify(data))return;
       context42=data;
       renderPublicRegistrationList();
     }catch{
@@ -6881,7 +6904,7 @@ async function loadPublicPage(token,bootState){
   function legend42(){
     const mine=context42.rows?.[context42.mine];
     return '<details id="legend42"'+($('#legend42')?.open?' open':'')+'><summary>Comprendre les badges</summary>'+
-      '<div><b>Nouveau</b> · Première participation<br><b>De retour</b> · 1 ou 2 participations passées<br><b>Habitué</b> · Dès 3 participations passées<br><b>Occasionnel</b> · Au moins deux retours après avoir manqué un ou plusieurs SWÉ<br><b>Longue absence</b> · Retour après 60 jours ou plus<br><b>Retour de blessure</b> · Affiché au choix du joueur<br><b>Pionnier</b> · Présent au premier SWÉ enregistré du groupe<br><b>Légende</b> · Plus de 50 matchs joués avec le groupe</div></details>'+
+      '<div><b>Nouveau</b> · Première participation<br><b>Pilier du groupe</b> · 90 % et plus<br><b>Régulier</b> · De 70 % à moins de 90 %<br><b>Habitué</b> · De 40 % à moins de 70 %<br><b>Occasionnel</b> · Moins de 40 %<br>Présences sur les 10 derniers SWÉ terminés depuis la première participation. Le compteur se recalcule automatiquement.<br><b>Longue absence</b> · Retour après 60 jours ou plus<br><b>Retour de blessure</b> · Affiché au choix du joueur<br><b>Pionnier</b> · Présent au premier SWÉ enregistré du groupe<br><b>Légende</b> · Plus de 50 matchs joués avec le groupe</div></details>'+
       (mine?'<button type="button" class="soft" id="back42">'+(mine.back?'Retirer mon badge':'Afficher publiquement « Retour de blessure »')+' sur cette feuille</button>':'');
   }
   // Chaque feuille partage la même réserve entre titulaires et liste d’attente.
@@ -6930,7 +6953,7 @@ async function loadPublicPage(token,bootState){
     'Lè Forssa ka di « sé an ti bug », gadé bien ki ékip ou yé !'
   ];
   function draw43(s,gap,key,used,president=false,portrait=null){
-    const category=s.games>50?'legend':s.back?'back':!s.n?'first':gap>=60||s.sporadic?'return':'regular';
+    const category=s.games>50?'legend':s.back?'back':!s.n?'first':gap>=60||attendanceLevel87(s)[0]==='occasional87'?'return':'regular';
     const [heads,tails]=messages43[category];
     let hash=2166136261;
     for(const c of key)hash=Math.imul(hash^c.charCodeAt(0),16777619)>>>0;
@@ -6958,7 +6981,9 @@ async function loadPublicPage(token,bootState){
     return best.line;
   }
   function fallback47(){
-    const dates=new Map(tournaments.filter(t=>t.status==='finished'&&t.tournament_date<regTour.tournament_date).map(t=>[t.id,t.tournament_date]));
+    const events=tournaments.filter(t=>t.status==='finished'&&t.tournament_date<regTour.tournament_date).sort((a,b)=>String(a.tournament_date).localeCompare(String(b.tournament_date))||String(a.id).localeCompare(String(b.id)));
+    const dates=new Map(events.map(t=>[t.id,t.tournament_date]));
+    const positions=new Map(events.map((t,i)=>[t.id,i]));
     const rows=new Map(), first=[...dates.values()].sort()[0];
     for(const r of registrations){
       if(!dates.has(r.tournament_id)||!r.present||['waitlist','cancelled'].includes(r.registration_status))continue;
@@ -6969,6 +6994,11 @@ async function loadPublicPage(token,bootState){
       if(!row.last||row.last<date)row.last=date;
       if(date===first)row.pioneer=true;
     }
+    for(const row of rows.values()){
+      const visits=[...row.visits].map(id=>positions.get(id));
+      row.recent_total=Math.min(10,events.length-Math.min(...visits));
+      row.recent_played=visits.filter(i=>i>=events.length-10).length;
+    }
     const games=new Set(matches.filter(m=>dates.has(m.tournament_id)&&m.status==='finished').map(m=>m.id));
     for(const a of matchAssignments){
       const row=rows.get(a.player_id);
@@ -6978,11 +7008,10 @@ async function loadPublicPage(token,bootState){
   }
   function badges42(pl,used,special,fallback){
     const s=testing?pl.story||{n:pl.n||0}:context42.rows?.[pl.id]||fallback()?.get(pl.id);
-    if(!s)return '';
+    if(!s)return attendanceTag87({n:0});
     const gap=s.last?(Date.parse(regTour.tournament_date)-Date.parse(s.last))/86400000:0;
-    const chips=s.sporadic?[]:[rosterTag39(s.n)];
+    const chips=[attendanceTag87(s)];
     function add(label,color){chips.push('<span class="rosterTag39 '+color+'">'+label+'</span>')}
-    if(s.sporadic)add('Occasionnel','blue42');
     if(gap>=60)add('Retour après une longue absence','blue42');
     if(s.back)add('Retour de blessure','rose42');
     if(s.pioneer)add('Pionnier','first');
@@ -7817,6 +7846,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       const matchIds=new Set(currentMatches.map(m=>m.id));
       return JSON.stringify({
       tournament:(snapshot.tournaments||[]).find(t=>String(t.id)===String(regTour?.id))||null,
+      completed:ordered((snapshot.tournaments||[]).filter(t=>t.status==='finished').map(t=>[t.id,t.tournament_date])),
       players:ordered((snapshot.players||[]).map(p=>[p.id,p.name,p.active,p.is_group_member,p.guest_of_player_id,p.photo_url,p.avatar_url])),
       registrations:ordered((snapshot.tournament_players||[]).filter(r=>String(r.tournament_id)===String(regTour?.id))),
       teams:ordered(currentTeams),
@@ -7860,7 +7890,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
           return;
         }
         const data=response.snapshot;
-        if(!data){await refreshPendingCoolerStatus();updateTournamentCountdowns();return;}
+        if(!data){if(Date.now()-lastRosterRefresh42>=300000)refresh42();await refreshPendingCoolerStatus();updateTournamentCountdowns();return;}
         const nextSignature=publicSnapshotFingerprint(data);
         if(regTour.format!=='league')renderRegistrationHistory(data.tournaments||tournaments,data.seasons||seasons);
         registrationRevision=response.revision;
@@ -7868,6 +7898,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
         // Le contrôle périodique ne doit pas refaire bouger toute la page si
         // personne n'a modifié les inscriptions ou l'organisation.
         if(nextSignature===publicSnapshotSignature){
+          if(Date.now()-lastRosterRefresh42>=300000)refresh42();
           await refreshPendingCoolerStatus();updateTournamentCountdowns();
           return;
         }
