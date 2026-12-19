@@ -128,11 +128,11 @@ function mount(ctx){
   const usedGuests=pid?d.registrations.some(r=>r.tournament_id===d.tournament.id&&String(r.registered_by_player_id||'')===String(pid)):false;
   if(usedGuests&&!guestChoices.has(pid))guestChoices.set(pid,true);
   const guestAnswer=guestChoices.get(pid);
-  const assigned=d.teams.find(team=>team.tournament_id===d.tournament.id&&d.teamPlayers.some(tp=>tp.team_id===team.id&&String(tp.player_id)===String(pid)));
+  const assigned=d.tournament.teams_published_at?d.teams.find(team=>team.tournament_id===d.tournament.id&&d.teamPlayers.some(tp=>tp.team_id===team.id&&String(tp.player_id)===String(pid))):null;
   const rosterButton=registeredActions.querySelector('[data-registered-action="roster"]');
   rosterButton.disabled=!assigned;
   rosterButton.style.opacity=assigned?'1':'.48';
-  rosterButton.title=assigned?'Voir les joueurs de ton équipe':'Disponible dès que tu as une équipe';
+  rosterButton.title=assigned?'Voir les joueurs de ton équipe':'Disponible après publication des équipes';
   if(!assigned&&registeredAction.get(pid)==='roster')registeredAction.delete(pid);
   const action=registeredAction.get(pid)||'';
   rosterPanel.hidden=action!=='roster';
@@ -310,10 +310,11 @@ function mount(ctx){
   const tm=d.matches.filter(m=>m.tournament_id===t.id),begun=tm.some(started),finished=t.status==='finished';
   // Once teams exist, keep them visible: the public link remains the reference
   // for the group, including while co-managers discuss the composition.
-  const visibleTeams=d.teams.filter(x=>x.tournament_id===t.id);
+  const teamsPublished=!!t.teams_published_at;
+  const visibleTeams=teamsPublished?d.teams.filter(x=>x.tournament_id===t.id):[];
   const regs=d.registrations.filter(r=>r.tournament_id===t.id&&r.present),confirmed=regs.filter(r=>r.registration_status!=='waitlist'),substitutesEnabled=confirmed.length>10,subs=substitutesEnabled?confirmed.filter(r=>r.is_substitute).length:0,waiting=regs.length-confirmed.length,max=Number(t.max_players||35),isFull=max>0&&regs.length>=max,isClosed=closed(t)||isFull;
-  const stage=finished?3:begun?2:isClosed||t.team_review_status==='pending'||t.team_review_status==='approved'?1:0;
-  const label=finished?'Tournoi terminé':begun?'Matchs en direct':t.team_review_status==='pending'?'Équipes en validation':t.team_review_status==='approved'?'Équipes validées':isFull?'Effectif complet':isClosed?'Inscriptions closes':'Inscriptions ouvertes';
+  const stage=finished?3:begun?2:teamsPublished||isClosed||Number(t.generated_team_count||0)>0||t.team_review_status==='pending'||t.team_review_status==='approved'?1:0;
+  const label=finished?'Tournoi terminé':begun?'Matchs en direct':teamsPublished?'Équipes publiées':t.team_review_status==='pending'?'Équipes en validation':(t.team_review_status==='approved'||Number(t.generated_team_count||0)>0)?'Équipes en préparation':isFull?'Effectif complet':isClosed?'Inscriptions closes':'Inscriptions ouvertes';
   const tone=['green','blue','orange','purple'][stage];root.dataset.stage=tone;
   setHtml(E('registrationState'),'<span class="sp-state '+tone+'">● '+label+'</span>');E('publicWorkspaceName').textContent=t.name||'Tournoi SWÉ';
   if (/no[ëe]l/i.test(t.name || '')) {
@@ -357,7 +358,7 @@ function mount(ctx){
   const score=now?esc(d.teams.find(x=>x.id===now.home_team_id)?.name||'Équipe A')+' '+Number(now.home_score||0)+' – '+Number(now.away_score||0)+' '+esc(d.teams.find(x=>x.id===now.away_team_id)?.name||'Équipe B'):'';
   const salonUrl=ctx.appUrl+'?draw_room='+encodeURIComponent(t.id);
   const proSalon=t.draw_room_first_enabled&&t.team_review_status==='pending'?'<div class="sp-team-draw-access" style="margin-top:12px;padding:12px;border:1px solid rgba(255,255,255,.34);border-radius:14px;background:rgba(255,255,255,.12)"><b>🔒 Accès co-gestionnaires</b><span style="display:block;margin-top:4px;font-size:.9em">Connexion obligatoire : le salon est réservé aux co-gestionnaires sélectionnés pour le vote.</span><a class="sp-team-jump" style="display:inline-block;margin-top:9px" href="'+esc(salonUrl)+'">Ouvrir le salon →</a></div>':'';
-  setHtml(E('registrationPhaseCard'),begun||finished?'<section class="sp-live sp-'+tone+'"><div><div class="sp-eyebrow">'+(finished?'LE BILAN DU TOURNOI':'LE TERRAIN EN DIRECT')+'</div><h2>'+(finished?'Tous les résultats.':'Ne manque aucun but.')+'</h2><p>'+score+'</p></div><a id="registrationLiveLink" href="'+esc(live)+'" target="_blank" rel="noopener">'+(finished?'Voir les résultats ↗':'Suivre le direct ↗')+'</a></section>':isClosed?'<section class="sp-card sp-next sp-team-callout"><div class="sp-team-callout-icon" aria-hidden="true">⚔️</div><div class="sp-eyebrow">LE TIRAGE EST LANCÉ</div><h2>Place aux équipes</h2><p>'+ (t.team_review_status==='pending'?'Les co-gestionnaires autorisés peuvent donner leur avis depuis leur espace.':'Les inscriptions sont closes. Il est temps de découvrir les forces en présence.')+'</p>'+(t.composition_display_mode==='image'&&t.composition_image_url?'<a class="sp-team-jump" href="#swePublicCompositionVisual">Voir les compositions ↓</a>':visibleTeams.length?'<a class="sp-team-jump" href="#registrationTeamGrid">Voir les compositions ↓</a>':'<span class="sp-team-pending">Compositions en préparation…</span>')+proSalon+'</section>':proSalon);
+  setHtml(E('registrationPhaseCard'),begun||finished?'<section class="sp-live sp-'+tone+'"><div><div class="sp-eyebrow">'+(finished?'LE BILAN DU TOURNOI':'LE TERRAIN EN DIRECT')+'</div><h2>'+(finished?'Tous les résultats.':'Ne manque aucun but.')+'</h2><p>'+score+'</p></div><a id="registrationLiveLink" href="'+esc(live)+'" target="_blank" rel="noopener">'+(finished?'Voir les résultats ↗':'Suivre le direct ↗')+'</a></section>':(isClosed||teamsPublished||Number(t.generated_team_count||0)>0)?'<section class="sp-card sp-next sp-team-callout"><div class="sp-team-callout-icon" aria-hidden="true">⚔️</div><div class="sp-eyebrow">'+(teamsPublished?'ÉQUIPES PUBLIÉES':'TIRAGE DES ÉQUIPES')+'</div><h2>'+(teamsPublished?'Place aux équipes':'Compositions en préparation')+'</h2><p>'+ (t.team_review_status==='pending'?'Les co-gestionnaires autorisés peuvent donner leur avis depuis leur espace.':teamsPublished?'Les compositions sont disponibles.':'Les compositions seront affichées dès leur publication par l’administrateur.')+'</p>'+(teamsPublished&&t.composition_display_mode==='image'&&t.composition_image_url?'<a class="sp-team-jump" href="#swePublicCompositionVisual">Voir les compositions ↓</a>':visibleTeams.length?'<a class="sp-team-jump" href="#registrationTeamGrid">Voir les compositions ↓</a>':'<span class="sp-team-pending">Compositions en préparation…</span>')+proSalon+'</section>':proSalon);
   const teamsBox=E('registrationTeams');teamsBox.hidden=!visibleTeams.length;teamsBox.className='sp-card sp-teams';
   const startValue=t.tournament_date?(t.tournament_date+'T'+(t.start_time?String(t.start_time).slice(0,5):'00:00')+':00'):'';
   const assignedIds=new Set(d.teamPlayers.filter(tp=>visibleTeams.some(team=>team.id===tp.team_id)).map(tp=>String(tp.player_id)));

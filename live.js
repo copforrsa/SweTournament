@@ -92,7 +92,7 @@ function render(data){
  const tour=(data.tournaments||[]).find(t=>String(t.id)===String(tournamentId));if(!tour)throw new Error('Ce tournoi est introuvable.');
  interrupted=!data.is_test&&tour.rotation_state?.completion_reason==='interrupted_no_winner';
  tournamentFinished=!data.is_test&&(tour.status==='finished'||interrupted);
- publicCheckInterval=tournamentFinished?300000:tour.status==='draft'&&!data.matches?.some(m=>m.tournament_id===tour.id)?120000:30000;
+ publicCheckInterval=tournamentFinished?300000:30000;
  if(!data.is_test){
   document.body.classList.add('swe-results-page');
   document.body.classList.toggle('is-interrupted',interrupted);
@@ -100,7 +100,7 @@ function render(data){
   document.title=(interrupted?'Tournoi interrompu':tournamentFinished?'Résultats du tournoi':'SWÉ LIVE')+' • '+(tour.name||'SWÉ Tournament');
  }
  $('#liveTitle').textContent=(data.is_test?'🧪 TEST — ':'')+(tour.name||'Tournoi SWÉ')+(tour.tournament_date?' • '+tour.tournament_date:'')+(tour.format==='conquest'?' • ⚔️ Conquête du terrain':'');
- const teams=(data.teams||[]).filter(t=>String(t.tournament_id)===String(tournamentId));
+ const teams=(data.is_test||tour.teams_published_at?data.teams||[]:[]).filter(t=>String(t.tournament_id)===String(tournamentId));
  const teamIds=new Set(teams.map(t=>String(t.id)));
  const teamPlayers=(data.is_test?data.match_player_assignments||[]:data.team_players||[]).filter(tp=>teamIds.has(String(tp.team_id)));
  const regs=(data.tournament_players||[]).filter(r=>String(r.tournament_id)===String(tournamentId));
@@ -108,7 +108,7 @@ function render(data){
  const teamMap=new Map(teams.map(t=>[String(t.id),t]));
  const assigned=new Set(teamPlayers.map(tp=>String(tp.player_id)));
  $('#liveTeams').innerHTML=teams.length?teams.map(t=>{const bg=teamColor(t),members=teamPlayers.filter(tp=>String(tp.team_id)===String(t.id)).map(tp=>players.get(String(tp.player_id))).filter(Boolean),guests=members.filter(p=>p.is_group_member===false).length,note=guests>2?null:teamNote(t);return '<article class="live-team"><div class="live-team-head" style="background:'+bg+';color:'+teamFg(bg)+'">'+esc(t.name)+'</div><div class="live-team-body">'+(guests>2?'<div class="live-note">🐶⚽ <b>Note équipe évaluée par Chien Boul Academy : ??</b> • Trop de Guests pour une note fiable</div>':(note?'<div class="live-note">🐶⚽ <b>Note équipe évaluée par Chien Boul Academy : '+(note*2).toFixed(1)+'/10</b>'+(t.mention?' • '+esc(t.mention):'')+'</div>':''))+(guests?'<div class="muted" style="margin-bottom:8px">'+funComment(guests)+'</div>':'')+members.map(p=>'<div class="live-player">'+esc(p.name)+(p.is_group_member===false?' <span class="guest-tag">Guest</span>':'')+'</div>').join('')+'</div></article>'}).join(''):'<p class="muted">Les équipes ne sont pas encore publiées.</p>';
- const subs=regs.filter(r=>r.present&&(data.is_test||r.is_substitute)&&r.registration_status!=='waitlist'&&!assigned.has(String(r.player_id))).map(r=>players.get(String(r.player_id))).filter(Boolean);$('#liveSubs').innerHTML=subs.length?'<details class="live-subs" style="margin-top:12px"><summary>🟠 Remplaçants communs • '+subs.length+'</summary><div style="margin-top:8px">'+subs.map(p=>'<span class="guest-badge" style="margin:3px">'+esc(p.name)+'</span>').join('')+'</div></details>':'';
+ const subs=(data.is_test||tour.teams_published_at?regs:[]).filter(r=>r.present&&(data.is_test||r.is_substitute)&&r.registration_status!=='waitlist'&&!assigned.has(String(r.player_id))).map(r=>players.get(String(r.player_id))).filter(Boolean);$('#liveSubs').innerHTML=subs.length?'<details class="live-subs" style="margin-top:12px"><summary>🟠 Remplaçants communs • '+subs.length+'</summary><div style="margin-top:8px">'+subs.map(p=>'<span class="guest-badge" style="margin:3px">'+esc(p.name)+'</span>').join('')+'</div></details>':'';
  const scheduled=(data.matches||[]).filter(m=>String(m.tournament_id)===String(tournamentId));
  const matches=scheduled.filter(m=>!interrupted||m.status==='finished').sort((a,b)=>Number(a.match_order||0)-Number(b.match_order||0));
  const matchIds=new Set(matches.map(m=>String(m.id)));

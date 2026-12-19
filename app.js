@@ -1904,6 +1904,7 @@ async function readWorkspace(w,user){
 }
 async function loadTournament(){
   const t=currentTour();if(!t){S.tPlayers=[];S.teams=[];S.teamPlayers=[];S.matchAssignments=[];S.matches=[];S.goals=[];S.teamBalanceScores=[];S.teamReviewState=null;return}let r;
+  r=await sb.from('tournaments').select('teams_published_at').eq('id',t.id).single();if(!r.error&&r.data)t.teams_published_at=r.data.teams_published_at;
   r=await sb.from('tournament_players').select('*').eq('tournament_id',t.id);S.tPlayers=r.data||[];
   r=await sb.from('teams').select('*').eq('tournament_id',t.id).order('created_at');S.teams=r.data||[];
   const tids=S.teams.map(x=>x.id);if(tids.length){r=await sb.from('team_players').select('*').in('team_id',tids);S.teamPlayers=r.data||[]}else S.teamPlayers=[];
@@ -4448,7 +4449,7 @@ function renderTeamReviewPanel(t){
   const deadlineText=deadline&&!Number.isNaN(deadline.getTime())?deadline.toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
   const remaining=Math.max(0,Number(r.redraws_remaining ?? (Number(r.max_redraws||0)-Number(r.redraws_used||0))));
   const statusClass=String(r.status||'not_started').replace(/_/g,'-');
-  let html='<div class="team-review-head"><div><b>🗳️ Validation collaborative du tirage</b><div class="muted">Les co-gestionnaires inscrits à ce Swé disposent d’une heure pour donner leur avis. Les équipes restent masquées sur le lien public jusqu’à validation.</div></div><span class="team-review-status '+statusClass+'">'+esc(teamReviewStatusLabel(r.status))+'</span></div>'+
+  let html='<div class="team-review-head"><div><b>🗳️ Validation collaborative du tirage</b><div class="muted">Les co-gestionnaires inscrits à ce Swé disposent d’une heure pour donner leur avis. Les équipes restent masquées sur le lien public jusqu’à leur publication par l’administrateur.</div></div><span class="team-review-status '+statusClass+'">'+esc(teamReviewStatusLabel(r.status))+'</span></div>'+
     '<div class="team-review-stats"><span>👥 '+Number(r.eligible_count||0)+' co-gestionnaire(s) concerné(s)</span><span>✅ '+Number(r.validate_votes||0)+' valider</span><span>🔄 '+Number(r.redraw_votes||0)+' refaire</span><span>♻️ '+Number(r.redraws_used||0)+' / '+Number(r.max_redraws||0)+' nouveau(x) tirage(s)</span></div>';
   if(r.status==='pending')html+='<div class="team-review-deadline">⏳ Avis possibles jusqu’au <b>'+esc(deadlineText)+'</b>.</div>';
   if(isAdmin()){
@@ -4464,10 +4465,10 @@ function renderTeamReviewPanel(t){
     }
   }
   if(r.status==='redraw_requested')html+='<div class="readonly-note"><b>🔄 La majorité demande un nouveau tirage.</b> L’administrateur peut appliquer le prochain tirage dans la limite autorisée.</div>';
-  if(r.status==='approved')html+='<div class="readonly-note success-note"><b>✅ Composition validée.</b> Les équipes peuvent maintenant apparaître sur le lien d’invitation.</div>';
+  if(r.status==='approved')html+='<div class="readonly-note success-note"><b>✅ Composition validée.</b> '+(t.teams_published_at?'Les équipes sont publiées.':'Clique sur Publier les équipes lorsque les compositions sont définitives.')+'</div>';
   box.innerHTML=html;box.classList.remove('hidden');
   const save=$('#saveTeamReviewLimit');if(save)save.onclick=async()=>{const max=Math.max(0,Math.min(4,Number($('#teamReviewMaxRedraws').value)||0));save.disabled=true;const {error}=await sb.rpc('admin_configure_tournament_team_review',{p_tournament_id:t.id,p_max_redraws:max,p_requested:true,p_duration_minutes:60});save.disabled=false;if(error)return toast(error.message);await loadTournament();renderTeams();toast('Limite de nouveaux tirages enregistrée ✅');};
-  const approve=$('#approveTeamsNow');if(approve)approve.onclick=async()=>{if(!confirm('Valider cette composition maintenant ? Elle deviendra visible sur le lien public.'))return;approve.disabled=true;const {error}=await sb.rpc('admin_approve_tournament_team_review',{p_tournament_id:t.id});approve.disabled=false;if(error)return toast(error.message);await loadTournament();renderTeams();toast('Composition validée ✅');};
+  const approve=$('#approveTeamsNow');if(approve)approve.onclick=async()=>{if(!confirm('Valider cette composition maintenant ? Elle restera privée jusqu’à sa publication.'))return;approve.disabled=true;const {error}=await sb.rpc('admin_approve_tournament_team_review',{p_tournament_id:t.id});approve.disabled=false;if(error)return toast(error.message);await loadTournament();renderTeams();toast('Composition validée ✅');};
   const redraw=$('#applyTeamRedraw');if(redraw)redraw.onclick=()=>runSmartTeamGeneration(true);
   const cancel=$('#cancelTeamGeneration');if(cancel)cancel.onclick=async()=>{if(!confirm('Annuler la création des équipes ?\n\nLes équipes générées, les matchs associés et la phase de validation seront supprimés. Les équipes préformées restent conservées.'))return;cancel.disabled=true;const {error}=await sb.rpc('admin_cancel_tournament_team_generation',{p_tournament_id:t.id});cancel.disabled=false;if(error)return toast(error.message);await loadAll();S.activeTour=t.id;await loadTournament();renderAll();toast('Création des équipes annulée.');};
   const vote=async decision=>{const {error}=await sb.rpc('vote_tournament_team_review',{p_tournament_id:t.id,p_decision:decision});if(error)return toast(error.message);await loadTournament();renderTeams();toast(decision==='validate'?'Avis enregistré : valider ✅':'Avis enregistré : refaire le tirage 🔄');};
@@ -4575,21 +4576,38 @@ function renderTeams(){
   if(controls)controls.classList.toggle('hidden',!canGenerate);
   const genBtn=$('#smartAutoTeams');if(genBtn&&t.format!=='league'&&S.workspaceFeatures.team_review_enabled&&hasGeneratedTournamentTeams()){genBtn.disabled=true;genBtn.title='Le tirage initial existe déjà. Utilise la validation collaborative ou annule la création.';}else if(genBtn){genBtn.disabled=false;genBtn.title='';}
   if(genBtn)genBtn.textContent=t.format==='league'?'Tirer les équipes au sort':'⚡ Générer équipes équilibrées';
-  const publishBtn=$('#publishTeamsOnline');
+  const publishBtn=$('#publishTeamsOnline'),withdrawBtn=$('#withdrawTeamsOnline94'),publicationState=$('#teamPublicationState94');
+  const published=!!t.teams_published_at;
+  const started=t.status==='finished'||(S.matches||[]).some(m=>m.started_at||m.finished_at||['started','live','in_progress','finished'].includes(m.status)||Number(m.home_score||0)!==0||Number(m.away_score||0)!==0);
+  const reviewPending=['pending','redraw_requested'].includes(S.teamReviewState?.status||t.team_review_status);
+  const canPublish=isAdmin()&&!published&&!reviewPending&&(S.teams||[]).length>0&&(S.teamPlayers||[]).length>0;
+  if(publicationState){
+    publicationState.textContent=published?'✅ Équipes publiées · visibles par les joueurs':'🔒 Brouillon · compositions privées jusqu’à la publication';
+    publicationState.classList.toggle('success-note',published);
+  }
+  const setPublication=async(publish)=>{
+    if(!isAdmin()||(publish?!canPublish:!published||started))return;
+    if(!confirm(publish?'Publier les compositions actuelles ? Les joueurs pourront les consulter sur la feuille d’inscription et le suivi Live.':'Retirer la publication ? Les compositions resteront disponibles dans l’espace admin pour les réajustements.'))return;
+    if(publishBtn)publishBtn.disabled=true;if(withdrawBtn)withdrawBtn.disabled=true;
+    try{
+      const {data,error}=await sb.rpc('admin_set_tournament_teams_publication_v94',{p_tournament_id:t.id,p_publish:publish});
+      if(error)throw error;
+      t.teams_published_at=data?.published_at||null;
+      if(currentTour()?.id===t.id){await loadTournament();renderTeams();}
+      toast(publish?'Équipes publiées ✅':'Publication retirée · équipes en brouillon');
+    }catch(error){toast(error.message||'Modification impossible.');if(currentTour()?.id===t.id)renderTeams();}
+  };
   if(publishBtn){
-    const canPublish=canFullEdit&&t.format!=='league'&&(S.teams||[]).length>0;
+    publishBtn.classList.toggle('hidden',!isAdmin());
+    publishBtn.textContent=published?'✅ Équipes publiées':'📣 Publier les équipes';
     publishBtn.disabled=!canPublish;
-    publishBtn.title=canPublish?'Rendre la composition actuelle visible immédiatement sur le lien d’inscription.':'Crée d’abord au moins une équipe pour cette compétition.';
-    publishBtn.onclick=async()=>{
-      if(!canPublish)return;
-      if(!confirm('Publier la composition actuelle sur le lien d’inscription ?\\n\\nLes joueurs verront immédiatement les équipes ci-dessous.'))return;
-      publishBtn.disabled=true;
-      const {data,error}=await sb.rpc('admin_set_tournament_composition_visual_v1',{p_tournament_id:t.id,p_mode:'site',p_image_url:null});
-      if(error){publishBtn.disabled=false;return toast(error.message||'Publication impossible.');}
-      t.composition_display_mode=data?.mode||'site';
-      await loadTournament();renderTeams();
-      toast('Équipes publiées sur le lien d’inscription ✅');
-    };
+    publishBtn.title=published?'Les joueurs ont accès aux équipes.':reviewPending?'Valide d’abord la composition.':'Publier les compositions définitives.';
+    publishBtn.onclick=()=>setPublication(true);
+  }
+  if(withdrawBtn){
+    withdrawBtn.classList.toggle('hidden',!isAdmin()||!published||started);
+    withdrawBtn.disabled=!isAdmin()||!published||started;
+    withdrawBtn.onclick=()=>setPublication(false);
   }
 
   if(!canFullEdit){
@@ -8913,7 +8931,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
   // Sur un lien d’inscription, la composition à afficher est celle du tournoi ouvert, jamais celle d’un ancien tournoi terminé.
   const latest=regTour||finishedHistory[0]||null;
   if(latest){
-    const lteams=teams.filter(x=>x.tournament_id===latest.id);
+    const lteams=latest.teams_published_at?teams.filter(x=>x.tournament_id===latest.id):[];
     const lm=matches.filter(m=>m.tournament_id===latest.id).sort((a,b)=>(a.match_order||0)-(b.match_order||0));
     const latestMatchIds=new Set(lm.map(m=>m.id));
 
@@ -9005,10 +9023,10 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       const crown=team.id===championTeamId?'👑 ':'';
       const champ=team.id===championTeamId?'<div class="public-team-shirt">🏆 Équipe victorieuse</div>':'';
       const avg=Number(team.team_score||0)>0?'<div class="public-team-average">🐶⚽ <b>Note équipe évaluée par Chien Boul Academy : '+(Number(team.team_score)*2).toFixed(1)+'/10</b>'+(team.mention?' • '+esc(team.mention):'')+'</div>':'';return '<div class="public-team-card"><div class="public-team-head" style="background:'+bg+';color:'+fg+'"><div>'+crown+esc(team.name)+'</div>'+champ+'<div class="public-team-shirt">👕 Maillots : '+esc(label)+'</div></div>'+avg+'<div class="public-team-players">'+(playersHtml||'<div class="muted">Aucun joueur</div>')+'</div></div>';
-    }).join('')||(publicTeamReviewEnabled&&['pending','redraw_requested'].includes(publicTeamReviewStates.find(x=>String(x.tournament_id)===String(latest.id))?.status)?'<div class="public-review-wait"><b>🗳️ Composition en validation</b><div>Les co-gestionnaires présents disposent d’une heure pour donner leur avis. Les équipes seront publiées dès validation.</div></div>':'<p class="muted">Aucune équipe.</p>');
+    }).join('')||(publicTeamReviewEnabled&&['pending','redraw_requested'].includes(publicTeamReviewStates.find(x=>String(x.tournament_id)===String(latest.id))?.status)?'<div class="public-review-wait"><b>🗳️ Composition en validation</b><div>Les co-gestionnaires présents disposent d’une heure pour donner leur avis. Les équipes seront visibles après publication par l’administrateur.</div></div>':'<p class="muted">Les compositions seront affichées après publication par l’administrateur.</p>');
     const publicAssigned=new Set(teamPlayers.map(x=>String(x.player_id)));
     const publicSubs=registrations.filter(r=>r.tournament_id===latest.id&&r.present&&r.is_substitute&&r.registration_status!=='waitlist'&&!publicAssigned.has(String(r.player_id))).map(r=>pmap.get(r.player_id)).filter(Boolean);
-    if(publicSubs.length)$('#publicTeams').insertAdjacentHTML('beforeend','<div class="public-common-subs"><b>🟠 Remplaçants communs</b><div class="muted">Ils peuvent jouer pour n’importe quelle équipe.</div><div>'+publicSubs.map(pl=>'<span>'+esc(pl.name)+'</span>').join('')+'</div></div>');
+    if(latest.teams_published_at&&publicSubs.length)$('#publicTeams').insertAdjacentHTML('beforeend','<div class="public-common-subs"><b>🟠 Remplaçants communs</b><div class="muted">Ils peuvent jouer pour n’importe quelle équipe.</div><div>'+publicSubs.map(pl=>'<span>'+esc(pl.name)+'</span>').join('')+'</div></div>');
     $('#publicResults').innerHTML=lm.map((m,i)=>{
       const mg=goals.filter(g=>g.match_id===m.id);
       const goalBlock=(teamId)=>{
