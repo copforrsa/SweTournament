@@ -780,6 +780,7 @@ function showRecoveryForm(){
   $('#publicView').classList.add('hidden');
   $('#loginCard').classList.add('hidden');
   $('#resetPasswordCard').classList.remove('hidden');
+  window.SWEBoot?.finish();
 }
 function friendlyAuthError(error){
   const m=(error?.message||String(error||'')).toLowerCase();
@@ -887,8 +888,10 @@ async function authState(){
       if(inviteEmailFromUrl&&!$('#email').value)$('#email').value=inviteEmailFromUrl;
     }
   }
+  if(S.session&&$('#main').classList.contains('hidden')&&$('#consentGate')?.classList.contains('hidden'))window.SWEBoot?.begin();
   $('#auth').classList.toggle('hidden',!!S.session);
   $('#main').classList.toggle('hidden',!S.session);
+  if(!S.session)window.SWEBoot?.finish();
   if(S.session){
     try{
       const consent=consentEnabled?await sb.rpc('get_my_swe_consent_status'):{error:null,data:{accepted:true}};
@@ -896,6 +899,7 @@ async function authState(){
         $('#main').classList.add('hidden');
         $('#auth').classList.add('hidden');
         $('#consentGate')?.classList.remove('hidden');
+        window.SWEBoot?.finish();
         return;
       }
       await boot();
@@ -965,6 +969,7 @@ $('#acceptLegacyConsent').onclick=async()=>{
   const b=$('#acceptLegacyConsent');b.disabled=true;
   const {error}=await sb.rpc('accept_current_swe_terms');
   b.disabled=false;if(error)return toast(error.message);
+  window.SWEBoot?.begin();
   $('#consentGate')?.classList.add('hidden');$('#main').classList.remove('hidden');
   await boot();toast('Conditions acceptées ✅');
 };
@@ -1636,7 +1641,10 @@ function renderCoorgOrganizerCta(){
 
 async function boot(){
   await loadInvites();
-  if(await initSuperAdmin())return;
+  if(await initSuperAdmin()){
+    if(S.isSuperAdmin&&!$('#superAdminPanel').classList.contains('hidden'))window.SWEBoot?.finish();
+    return;
+  }
   const currentUserId=S.session?.user?.id;
   if(!currentUserId)return toast('Session utilisateur introuvable.');
   const playerAccess=await sb.rpc('get_my_player_account_access_v1');

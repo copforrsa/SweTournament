@@ -169,7 +169,11 @@ function update(){
  const s=typeof S==='undefined'?null:S;
  const active=!!(s?.session&&s.spacesReady&&!s.publicMode&&!s.isSuperAdmin&&document.body.classList.contains('swe-management-space')&&['admin','coorganizer'].includes(s.workspace?.role)&&!main.classList.contains('hidden'));
  root.classList.toggle('mnReady',active);
- if(!active){by('mnChoice').hidden=true;placesMode=false;syncPlaces();key='';menu(false);if(s?.spacesReady||s?.publicMode||s?.isSuperAdmin)root.classList.remove('mnLoad');return}
+ if(!active){by('mnChoice').hidden=true;placesMode=false;syncPlaces();key='';menu(false);
+  // The legacy shell stays hidden until the actual player layout has been mounted.
+  if(s?.session&&s.spacesReady&&document.body.classList.contains('swe-player-space')&&root.classList.contains('swe-player-home-active')&&by('view-myplayer')?.classList.contains('active')&&by('swePlayerHeader'))window.SWEBoot?.finish();
+  return
+ }
  configureOptions(s);
  avatar(s);
  const wrapped=by('sweWrappedPreviewButton'),ranking=by('view-ranking');
@@ -237,7 +241,8 @@ function update(){
   alerts.setAttribute('aria-label',unread?'Notifications · '+unread:'Notifications');
   if(unread){const count=document.createElement('span');count.textContent=unread;alerts.append(count)}
  }
- root.classList.remove('mnLoad');
+ // Navigation and its modern styling are ready in the same rendering turn.
+ window.SWEBoot?.finish();
 }
 by('mnProfile').onclick=()=>menu(by('mnAccount').hidden);
 by('mnAlerts').onclick=()=>go('notifications');
@@ -257,6 +262,7 @@ if(by('adminPhotoPreview'))watch.observe(by('adminPhotoPreview'),{attributes:tru
 document.addEventListener('swe:player-profile-updated',update);
 if(by('view-home'))watch.observe(by('view-home'),{childList:true});
 for(const el of [document.body,main,...document.querySelectorAll('.view,.tabs .tab,#newTournamentToggle')])watch.observe(el,{attributes:true,attributeFilter:['class','style','disabled']});
+if(by('view-myplayer'))watch.observe(by('view-myplayer'),{childList:true,attributes:true,attributeFilter:['class','style','disabled']});
 if(document.querySelector('nav.tabs'))watch.observe(document.querySelector('nav.tabs'),{childList:true});
 for(const id of ['sweNotificationsUnreadBadge','coorgAcceptedBadge'])if(by(id))watch.observe(by(id),{childList:true,subtree:true,attributes:true,characterData:true});
 for(const type of ['swe:page-view','swe:rendered','DOMContentLoaded'])document.addEventListener(type,update);
