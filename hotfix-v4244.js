@@ -42,7 +42,7 @@ async function boot(){
  queue('/football-avatar-picker-v4404.js?v=4405','football-avatar-picker-v4405');
  queue('/player-profile-fixes-v4404.js?v=4404b','player-profile-fixes-v4404');
  queue('/superadmin-rating-correction-v4400.js?v=manager-reads-1','superadmin-rating-correction-v4400');
- queue('/navigation-ranking-r9.js?v=4405','navigation-ranking-r12');
+ queue('/navigation-ranking-r9.js?v=91','navigation-ranking-r12');
  queue('/ranking-premium-visuals-v4405.js?v=4405','ranking-premium-visuals-v4405');
  queue('/substitute-fair-play-rules-v4406.js?v=4406','substitute-fair-play-rules-v4406');
  queue('/player-rating-progress-v4462.js?v=guest-academy-history','player-rating-progress-v4462');

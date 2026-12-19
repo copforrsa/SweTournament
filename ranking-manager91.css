@@ -1,0 +1,17 @@
+/* Classements : période et lignes homogènes */
+#rankingPeriod91 .rankingPeriodModes91{gap:8px;margin-bottom:14px;flex-wrap:wrap}
+#rankSeasonField91{display:grid;gap:6px;max-width:450px;margin:0 0 12px;font-weight:800;color:inherit}
+#rankSeasonField91[hidden]{display:none!important}
+#rankingSeason91{width:100%;min-height:46px;border-radius:13px;font-weight:750;background:#f5faf8;border:1px solid #cbe0d8;color:#123a30}
+#rankingStatus91:empty{display:none}
+#view-ranking .rankingPair91{align-items:start}
+#view-ranking .rankingList91 .rank{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:70px;box-sizing:border-box;padding:10px 6px;border-bottom:1px solid #edf2ef}
+#view-ranking .rankingList91 .rank[hidden],#view-ranking .rankingList91 .swe-ranking-more[hidden]{display:none!important}
+#view-ranking .rankingList91 .rank>.right{min-width:0;white-space:nowrap;text-align:right}
+#view-ranking .rankingList91 .rank>span{min-width:0;overflow-wrap:anywhere}
+#view-ranking .rankingParticipation91{font-size:.87rem;line-height:1.45;margin-top:3px}
+#view-ranking .rankingDelta91{display:block;color:#087849;font-size:11px;font-weight:800}
+@media(max-width:650px){#rankSeasonField91{max-width:none}#view-ranking .rankingList91 .rank{grid-template-columns:32px minmax(0,1fr) auto;gap:8px;padding:9px 2px;min-height:66px}}
+html[data-swe-theme="dark"] #rankingSeason91{background:#0b1525;border-color:#30445e;color:var(--text)}
+html[data-swe-theme="dark"] #view-ranking .rankingList91 .rank{border-color:#263950}
+html[data-swe-theme="dark"] #view-ranking .rankingDelta91{color:#76e3ac}

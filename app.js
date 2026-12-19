@@ -31,7 +31,7 @@ window.addEventListener('error', (e) => {
   console.error('[SWÉ] Erreur JavaScript ou ressource', e.error || e.message || e);
 });
 
-const S={session:null,adminProfile:null,isSuperAdmin:false,superWorkspaces:[],workspace:null,members:[],coorgs:[],coorgCount:0,workspaceFeatures:{max_coorganizers:3,max_coorganizers_cap:100,rankings_enabled:true,league_enabled:true,tournaments_enabled:true,third_half_enabled:false,player_ratings_enabled:false,max_players_cap:35,payments_enabled:true,top_player_enabled:false,match_ratings_enabled:false,team_review_enabled:false},commercialAccess:{subscription_plan:'free',special_access_enabled:false,upgrade_requested_at:null},billingStatus:null,coorgPurchaseConfirming:false,myPermissions:{can_invite_coorganizers:false,can_enter_scores:false,can_add_members:false,can_delete_members:false,can_create_tournaments:false,can_view_players:true,can_generate_teams:false,temporary_admin_until:null},myRatings:[],lastCreatedInvite:null,invites:[],players:[],playerAliases:{},playerParticipations:null,contacts:[],skillReviews:[],skillAggregates:[],teamCodes:[],seasons:[],leagues:[],leaguePlayers:[],activeLeague:null,tournaments:[],activeTour:null,tPlayers:[],teams:[],teamPlayers:[],matchAssignments:[],matches:[],goals:[],teamBalanceScores:[],rankMode:'season',channel:null,goalTeamSelections:{},sportsComplexes:[],sportsPitches:[],publicMode:false,publicToken:null,tournamentCreateOpen:false,seasonAdminOpen:false,editingTournamentId:null,teamCompetitionId:null,lastView:null,coorgQuotaRequest:null,superCoorgQuotaRequests:[],myLinkedPlayerId:null,playerDashboard:null,playerDirectory:[],organizerSettings:null,playerRequests:[],identityLinkRequests:[],platformSettings:{consent_gate_enabled:false},thirdHalfFunds:[],thirdHalfPackages:[],thirdHalfAssignments:[],teamReviewState:null,onboardingStatus:null,memberships:[],organizerAccess:null,playerAccountAccess:false,superPlayerAccountAccess:[]};
+const S={session:null,adminProfile:null,isSuperAdmin:false,superWorkspaces:[],workspace:null,members:[],coorgs:[],coorgCount:0,workspaceFeatures:{max_coorganizers:3,max_coorganizers_cap:100,rankings_enabled:true,league_enabled:true,tournaments_enabled:true,third_half_enabled:false,player_ratings_enabled:false,max_players_cap:35,payments_enabled:true,top_player_enabled:false,match_ratings_enabled:false,team_review_enabled:false},commercialAccess:{subscription_plan:'free',special_access_enabled:false,upgrade_requested_at:null},billingStatus:null,coorgPurchaseConfirming:false,myPermissions:{can_invite_coorganizers:false,can_enter_scores:false,can_add_members:false,can_delete_members:false,can_create_tournaments:false,can_view_players:true,can_generate_teams:false,temporary_admin_until:null},myRatings:[],lastCreatedInvite:null,invites:[],players:[],playerAliases:{},playerParticipations:null,contacts:[],skillReviews:[],skillAggregates:[],teamCodes:[],seasons:[],leagues:[],leaguePlayers:[],activeLeague:null,tournaments:[],activeTour:null,tPlayers:[],teams:[],teamPlayers:[],matchAssignments:[],matches:[],goals:[],teamBalanceScores:[],rankMode:'season',rankingSeasonId:null,rankingSeasonWorkspace:null,channel:null,goalTeamSelections:{},sportsComplexes:[],sportsPitches:[],publicMode:false,publicToken:null,tournamentCreateOpen:false,seasonAdminOpen:false,editingTournamentId:null,teamCompetitionId:null,lastView:null,coorgQuotaRequest:null,superCoorgQuotaRequests:[],myLinkedPlayerId:null,playerDashboard:null,playerDirectory:[],organizerSettings:null,playerRequests:[],identityLinkRequests:[],platformSettings:{consent_gate_enabled:false},thirdHalfFunds:[],thirdHalfPackages:[],thirdHalfAssignments:[],teamReviewState:null,onboardingStatus:null,memberships:[],organizerAccess:null,playerAccountAccess:false,superPlayerAccountAccess:[]};
 
 function workspaceTournamentPlayerCap(){
   const raw=Number(S.workspaceFeatures?.max_players_cap);
@@ -653,9 +653,18 @@ function leagueRegistrationLink(l){
   if(!l||!S.workspace?.public_token)return '';
   return APP_URL+'?public='+encodeURIComponent(S.workspace.public_token)+'&view=league&league='+encodeURIComponent(l.id);
 }
+function selectedRankingSeason91(){
+  const workspace=String(S.workspace?.id||'');
+  if(S.rankingSeasonWorkspace!==workspace){S.rankingSeasonWorkspace=workspace;S.rankingSeasonId=null;}
+  const seasons=S.seasons||[];
+  const season=seasons.find(x=>String(x.id)===String(S.rankingSeasonId))||seasons.find(x=>x.is_active)||seasons[0]||null;
+  S.rankingSeasonId=season?.id||null;
+  return season;
+}
 function seasonPublicRankingLink(){
   if(!S.workspace?.public_token)return '';
-  const season=S.seasons.find(x=>x.is_active)||S.seasons[0];
+  const season=selectedRankingSeason91();
+  if(!season)return '';
   const linked=S.tournaments.find(x=>x.season_id===season?.id&&x.format!=='league'&&x.short_code);
   if(linked?.short_code)return APP_URL+'saison/?s='+encodeURIComponent(String(linked.short_code).toUpperCase());
   const q=new URLSearchParams({public:S.workspace.public_token});
@@ -5701,11 +5710,7 @@ async function rankingDataset(){
   if(S.rankMode==='day'){
     const ms=excludeUnplayedFixtures(S.matches||[],t?[t]:[]).filter(m=>m.competition_type!=='fast_conquest'||m.status==='finished'),ids=new Set(ms.map(m=>m.id));return {goals:(S.goals||[]).filter(g=>ids.has(g.match_id)),matches:ms,tournaments:t?[t]:[]};
   }
-  let seasonId=t?.season_id||null;
-  if(!seasonId){
-    const activeSeason=S.seasons.find(s=>s.is_active)||S.seasons[0];
-    seasonId=activeSeason?.id||null;
-  }
+  const seasonId=selectedRankingSeason91()?.id||null;
   if(!seasonId)return {goals:[],matches:[],tournaments:[]};
   let tournaments=S.tournaments.filter(x=>x.season_id===seasonId&&x.format!=='league');
   tournaments=tournaments.filter(x=>x.status==='finished'||x.id===S.activeTour);
@@ -5723,11 +5728,57 @@ async function rankingDataset(){
 
 function competitionRanks(arr,key){let prev=null,rank=0;return arr.map((x,i)=>{if(x[key]!==prev){rank=i+1;prev=x[key]}return {...x,rank}})}
 
+function syncRankingSeason91(){
+  const season=selectedRankingSeason91(),select=$('#rankingSeason91'),field=$('#rankSeasonField91');
+  if(field)field.hidden=S.rankMode!=='season';
+  if(select){
+    const seasons=S.seasons||[];
+    const signature=JSON.stringify(seasons.map(x=>[x.id,x.name,!!x.is_active]));
+    if(select.dataset.seasons!==signature){
+      select.replaceChildren();
+      for(const item of seasons){
+        const opt=document.createElement('option');opt.value=item.id;opt.textContent=(item.name||'Saison')+(item.is_active?' · En cours':'');select.appendChild(opt);
+      }
+      if(!seasons.length){const opt=document.createElement('option');opt.value='';opt.textContent='Aucune saison disponible';select.appendChild(opt);}
+      select.dataset.seasons=signature;
+    }
+    select.value=season?.id||'';select.disabled=!seasons.length;
+  }
+  document.querySelectorAll('.rankMode').forEach(b=>{
+    const active=b.dataset.mode===S.rankMode;b.classList.toggle('primary',active);b.setAttribute('aria-pressed',String(active));
+  });
+  $('#rankingTeamCard91')?.classList.toggle('hidden',S.rankMode!=='day');
+  return season;
+}
+function rankingPlayerRow91(x,key){
+  const goals=key==='g',value=x[key],today=goals?x.todayG:x.todayA,unit=goals?'but':'passe';
+  return '<div class="rank '+(x.is_group_member===false?'guest-row':'')+'"><b>'+x.rank+'</b><span><b>'+esc(x.name)+'</b>'+
+    (x.is_group_member===false?' <span class="guest-badge">'+esc(guestLabel(p(x.id)))+'</span>':'')+
+    '<div class="muted rankingParticipation91">'+x.tournamentIds.size+' tournoi'+(x.tournamentIds.size>1?'s':'')+' • '+x.matchIds.size+' match'+(x.matchIds.size>1?'s':'')+'</div></span>'+
+    '<b class="right">'+value+' '+unit+(value>1?'s':'')+(today?' <small class="rankingDelta91">+'+today+' aujourd’hui</small>':'')+'</b></div>';
+}
+let rankingRequest91=0,rankingContext91='';
 async function renderRanking(){
-  const ds=await rankingDataset(),goals=ds.goals,matches=ds.matches,tournaments=ds.tournaments;
+  const request=++rankingRequest91,season=syncRankingSeason91(),mode=S.rankMode;
+  const context=[S.workspace?.id,mode,mode==='season'?season?.id:(S.rankingTournamentId||S.activeTour)].join('|');
+  const status=$('#rankingStatus91');
   const seasonShareCard=$('#seasonPublicShareCard'),seasonShareInput=$('#seasonPublicShareLink');
   if(seasonShareCard)seasonShareCard.classList.toggle('hidden',!isAdmin());
   if(seasonShareInput)seasonShareInput.value=seasonPublicRankingLink();
+  if(context!==rankingContext91){
+    rankingContext91=context;
+    for(const id of ['scorerRank','assistRank','playerTrophyRank','adminTopPlayerRank','teamRank']){
+      const box=$('#'+id);if(box)box.innerHTML='<p class="muted">Chargement…</p>';
+    }
+    for(const id of ['togglePlayerTrophyRank','toggleAdminTopPlayerRank'])$('#'+id)?.classList.add('hidden');
+    if($('#shareText'))$('#shareText').value='';
+    if($('#rankTabs64'))$('#rankTabs64').replaceChildren();
+    window.SWEApplyRankLimits?.();
+    if(status)status.textContent='Chargement du classement…';
+  }
+  try{
+  const ds=await rankingDataset(),goals=ds.goals,matches=ds.matches,tournaments=ds.tournaments;
+  if(request!==rankingRequest91)return;
   // Daily contribution is based on the tournament's local date, not the goal's
   // insertion timestamp (a goal can be corrected after the tournament).
   const now=new Date();
@@ -5753,6 +5804,7 @@ async function renderRanking(){
     if(error)throw error;
     seasonTeams=data||[];
   }
+  if(request!==rankingRequest91)return;
   for(const tour of tournaments){
     const tp=seasonTeams.filter(x=>x.tournament_id===tour.id).flatMap(x=>x.team_players||[]);
     const playerTeam=new Map(tp.map(x=>[canonicalPlayerId(x.player_id),x.team_id]));
@@ -5773,6 +5825,7 @@ async function renderRanking(){
     const {data:ma,error:maError}=await sb.from('match_player_assignments').select('*').in('match_id',allMatchIds);
     if(!maError)rankingAssignments=ma||[];
   }
+  if(request!==rankingRequest91)return;
 
   const playerSeasonStats=new Map(S.players.map(x=>[x.id,{
     id:x.id,name:x.name,is_group_member:x.is_group_member,
@@ -5864,17 +5917,11 @@ async function renderRanking(){
     .sort((a,b)=>b.a-a.a||b.g-a.g||a.name.localeCompare(b.name));
   scor=competitionRanks(scor,'g');ass=competitionRanks(ass,'a');
 
-  $('#scorerRank').innerHTML=scor.map(x=>
-    '<div class="rank '+(x.is_group_member===false?'guest-row':'')+'"><b>'+x.rank+'</b><span><b>'+esc(x.name)+'</b>'+(x.is_group_member===false?'<span class="guest-badge">'+esc(guestLabel(p(x.id)))+'</span>':'')+'<div class="muted">'+x.tournamentIds.size+' tournoi'+(x.tournamentIds.size>1?'s':'')+' • '+x.matchIds.size+' match'+(x.matchIds.size>1?'s':'')+'</div></span><b class="right">'+x.g+' but'+(x.g>1?'s':'')+(x.todayG?' <small style="display:block;color:#087849;font-size:11px;font-weight:800">+'+x.todayG+' aujourd’hui</small>':'')+'</b></div>'
-  ).join('')||'<p class="muted">Aucune donnée</p>';
+  $('#scorerRank').innerHTML=scor.map(x=>rankingPlayerRow91(x,'g')).join('')||'<p class="muted">Aucune donnée</p>';
+  $('#assistRank').innerHTML=ass.map(x=>rankingPlayerRow91(x,'a')).join('')||'<p class="muted">Aucune donnée</p>';
+  window.SWEApplyRankLimits?.();
 
-  $('#assistRank').innerHTML=ass.map(x=>
-    '<div class="rank"><b>'+x.rank+'</b><span>'+esc(x.name)+'</span><b class="right">'+x.a+' passe'+(x.a>1?'s':'')+(x.todayA?' <small style="display:block;color:#087849;font-size:11px;font-weight:800">+'+x.todayA+' aujourd’hui</small>':'')+'</b></div>'
-  ).join('')||'<p class="muted">Aucune donnée</p>';
-
-
-
-  let txt='⚽ '+(S.rankMode==='season'?'CLASSEMENT BUTEURS DE LA SAISON':'CLASSEMENT BUTEURS DU TOURNOI')+'\n\n';
+  let txt='⚽ '+(mode==='season'?'CLASSEMENT BUTEURS — '+(season?.name||'Saison'):'CLASSEMENT BUTEURS DU TOURNOI')+'\n\n';
   scor.forEach(x=>txt+=x.rank+'. '+x.name+' — '+x.g+' but'+(x.g>1?'s':'')+' • '+x.tournamentIds.size+' tournoi'+(x.tournamentIds.size>1?'s':'')+' • '+x.matchIds.size+' match'+(x.matchIds.size>1?'s':'')+'\n');
   txt+='\n🎯 PASSEURS\n';
   ass.forEach(x=>txt+=x.rank+'. '+x.name+' — '+x.a+' passe'+(x.a>1?'s':'')+'\n');
@@ -5886,6 +5933,12 @@ async function renderRanking(){
   }
   $('#shareText').value=txt;
   });
+  if(status)status.textContent='';
+  }catch(error){
+    if(request!==rankingRequest91)return;
+    if(status)status.textContent='Impossible de charger le classement. Réessaie dans un instant.';
+    throw error;
+  }
 }
 
 function renderTeamRanking(){
@@ -5916,10 +5969,11 @@ function renderTeamRanking(){
  rows.sort((a,b)=>b.pts-a.pts||(b.bp-b.bc)-(a.bp-a.bc)||b.bp-a.bp||a.name.localeCompare(b.name,'fr'));
  $('#teamRank').innerHTML=rows.map((x,i)=>'<div class="rank"><b>'+(i+1)+'</b><span>'+esc(x.name)+' <span class="muted">('+x.mj+' MJ)</span></span><b class="right">'+x.pts+' pts</b></div>').join('')||'<p class="muted">Aucune équipe</p>';
 }
-document.querySelectorAll('.rankMode').forEach(b=>b.onclick=()=>{S.rankMode=b.dataset.mode;document.querySelectorAll('.rankMode').forEach(x=>x.classList.toggle('primary',x===b));renderRanking()});
+document.querySelectorAll('.rankMode').forEach(b=>b.onclick=()=>{S.rankMode=b.dataset.mode;renderRanking().catch(()=>toast('Impossible de charger le classement.'))});
+if($('#rankingSeason91'))$('#rankingSeason91').onchange=()=>{S.rankingSeasonId=$('#rankingSeason91').value;S.rankMode='season';renderRanking().catch(()=>toast('Impossible de charger le classement.'))};
 $('#shareWhatsapp').onclick=async()=>{const text=$('#shareText').value;if(navigator.share){try{await navigator.share({title:'Classement du tournoi',text});return}catch{}}await navigator.clipboard.writeText(text);toast('Résumé copié')};
 if($('#copySeasonPublicShareLink'))$('#copySeasonPublicShareLink').onclick=async()=>{const link=$('#seasonPublicShareLink').value;if(!link)return toast('Aucune saison active.');try{await navigator.clipboard.writeText(link);toast('Lien de la saison copié ✅')}catch(e){$('#seasonPublicShareLink').select();document.execCommand('copy');toast('Lien de la saison copié ✅')}};
-if($('#shareSeasonPublicShareLink'))$('#shareSeasonPublicShareLink').onclick=async()=>{const link=$('#seasonPublicShareLink').value;if(!link)return toast('Aucune saison active.');const season=S.seasons.find(x=>x.is_active)||S.seasons[0],seasonName=String(season?.name||'en cours').replace(/^saison\s+/i,''),message='Voici les résultats de la saison '+seasonName;if(navigator.share){try{await navigator.share({title:'Résultats de la saison SWÉ',text:message,url:link});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(message+'\n'+link);toast('Message et lien copiés ✅')}catch(e){toast('Partage indisponible')}};
+if($('#shareSeasonPublicShareLink'))$('#shareSeasonPublicShareLink').onclick=async()=>{const link=$('#seasonPublicShareLink').value;if(!link)return toast('Aucune saison active.');const season=selectedRankingSeason91(),seasonName=String(season?.name||'en cours').replace(/^saison\s+/i,''),message='Voici les résultats de la saison '+seasonName;if(navigator.share){try{await navigator.share({title:'Résultats de la saison SWÉ',text:message,url:link});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(message+'\n'+link);toast('Message et lien copiés ✅')}catch(e){toast('Partage indisponible')}};
 if($('#openSeasonPublicShareLink'))$('#openSeasonPublicShareLink').onclick=()=>{const link=$('#seasonPublicShareLink').value;if(link)window.open(link,'_blank','noopener')};
 
 function subscribeRealtime(){if(S.channel)sb.removeChannel(S.channel);let timer;const reload=()=>{clearTimeout(timer);timer=setTimeout(async()=>await loadAll(),250)};S.channel=sb.channel('tournoi-manager').on('postgres_changes',{event:'*',schema:'public',table:'players'},reload).on('postgres_changes',{event:'*',schema:'public',table:'seasons'},reload).on('postgres_changes',{event:'*',schema:'public',table:'tournaments'},reload).on('postgres_changes',{event:'*',schema:'public',table:'tournament_players'},reload).on('postgres_changes',{event:'*',schema:'public',table:'workspace_members'},reload).on('postgres_changes',{event:'*',schema:'public',table:'workspace_invites'},reload).on('postgres_changes',{event:'*',schema:'public',table:'teams'},reload).on('postgres_changes',{event:'*',schema:'public',table:'team_players'},reload).on('postgres_changes',{event:'*',schema:'public',table:'matches'},reload).on('postgres_changes',{event:'*',schema:'public',table:'goals'},reload).on('postgres_changes',{event:'*',schema:'public',table:'match_player_assignments'},reload).subscribe()}
