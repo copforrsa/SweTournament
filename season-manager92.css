@@ -1,0 +1,20 @@
+/* Gestion des saisons : même palette que le tableau de bord. */
+#seasonManagementList{margin-top:20px}
+#seasonManagementList .season-manager-heading92{margin:0 0 6px;font-size:18px}
+#seasonManagementList .season-manager-intro92{margin:0 0 12px}
+#seasonManagementList .season-manager-row92{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:15px 14px;border:1px solid var(--tour-edge,#e0e9e4);background:var(--tour-wash,#f5f9f7);border-radius:13px;margin-top:10px}
+#seasonManagementList .season-manager-info92{min-width:0}
+#seasonManagementList .season-manager-title92{display:block;overflow-wrap:anywhere;font-size:16px;line-height:1.4;margin-bottom:5px}
+#seasonManagementList .season-manager-tag92{display:inline-flex;padding:3px 8px;background:var(--tour-edge,#e0e9e4);border-radius:999px;font-size:11px;font-weight:800;color:var(--tour-muted,#46615a)}
+#seasonManagementList .season-manager-tag92.active{background:var(--tour-mint,#e6f6ed);color:var(--tour-green,#087040)}
+#seasonManagementList .season-manager-meta92{margin:6px 0 0;font-size:13px}
+#seasonManagementList .season-manager-actions92{display:flex;gap:8px;flex-wrap:wrap}
+#seasonManagementList .season-manager-actions92 button{min-height:42px;white-space:nowrap}
+#seasonManagementList .season-manager-editor92{grid-column:1/-1;border-top:1px solid var(--tour-edge,#e0e9e4);padding-top:12px;margin-top:2px;display:grid;gap:10px}
+#seasonManagementList .season-manager-editor92 label{display:grid;gap:6px;font-size:13px;font-weight:800}
+#seasonManagementList .season-manager-editor92 input{width:100%;min-height:46px}
+#seasonManagementList .season-manager-error92{font-size:13px;margin:0;color:var(--tour-danger,#bf2434)}
+#seasonManagementList .season-manager-error92:empty{display:none}
+#seasonAdminCard .season-manager-create92{flex-wrap:wrap;gap:8px}
+#seasonAdminCard .season-manager-create92 select{min-width:min(200px,100%)}
+@media(max-width:650px){#seasonManagementList .season-manager-row92{grid-template-columns:1fr;padding:13px 12px}#seasonManagementList .season-manager-actions92 button{flex:1}#seasonAdminCard .season-manager-create92>*{width:100%;flex:1 1 100%!important}}

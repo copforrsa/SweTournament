@@ -3518,23 +3518,94 @@ function appendTournamentSeasonControl(container,t){
 }
 
 
+// Edition des saisons : le nom change, jamais l'identifiant ni les tournois.
+let seasonEdit92=null;
+const seasonBusy92=new Set();
+function seasonNameConflict92(name,seasonId,seasons){
+ const normalize=value=>String(value||'').trim().replace(/\s+/g,' ').normalize('NFC').toLocaleLowerCase('fr');
+ return seasons.some(s=>s.id!==seasonId&&normalize(s.name)===normalize(name));
+}
 function renderSeasonManagement(){
  const card=$('#seasonAdminCard');if(!card)return;
- let list=$('#seasonManagementList');if(!list){list=document.createElement('div');list.id='seasonManagementList';list.style.marginTop='12px';card.append(list);}
+ let list=$('#seasonManagementList');
+ if(!list){list=document.createElement('div');list.id='seasonManagementList';card.append(list);}
  list.replaceChildren();
- if(!isAdmin())return;
- for(const season of S.seasons){
-  const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:12px;justify-content:space-between;margin:8px 0;';
-  const label=document.createElement('span');label.textContent=season.name+(season.is_active?' • active':'');label.style.cssText='min-width:0;overflow-wrap:anywhere;';
-  const button=document.createElement('button');button.type='button';button.className='danger';button.textContent='Supprimer la saison';button.style.flexShrink='0';
-  button.onclick=async()=>{
-   const count=S.tournaments.filter(t=>t.season_id===season.id).length;
-   if(!confirm('Supprimer la saison « '+season.name+' » ?\n\n'+count+' tournoi(s) seront conservés avec leurs résultats et passeront hors saison.'))return;
-   button.disabled=true;
-   try{const {data,error}=await sb.from('seasons').delete().eq('id',season.id).eq('workspace_id',S.workspace.id).select('id');if(error)throw error;if(!data?.length)throw new Error('Suppression refusée : droit administrateur requis.');await loadAll();toast('Saison supprimée. Les tournois et résultats sont conservés.');}
-   catch(e){button.disabled=false;toast(e.message||'Impossible de supprimer la saison.');}
+ if(!isAdmin()){seasonEdit92=null;return;}
+ const workspaceId=S.workspace?.id;
+ if(!workspaceId)return;
+ const seasons=S.seasons||[];
+ if(seasonEdit92&&(seasonEdit92.workspaceId!==workspaceId||!seasons.some(s=>s.id===seasonEdit92.seasonId)))seasonEdit92=null;
+ const heading=document.createElement('h3');heading.className='season-manager-heading92';heading.textContent='Saisons du groupe';list.append(heading);
+ const intro=document.createElement('p');intro.className='muted season-manager-intro92';intro.textContent='Renomme une saison sans modifier ses résultats. La suppression conserve les tournois, mais les retire du classement de cette saison.';list.append(intro);
+ if(!seasons.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Aucune saison. Crée ta première saison.';list.append(empty);return;}
+ const dateLabel=value=>{if(!value)return '';const parts=String(value).slice(0,10).split('-');return parts.length===3?parts.reverse().join('/'):String(value);};
+ const action=(label,cls)=>{const b=document.createElement('button');b.type='button';b.className=cls||'';b.textContent=label;return b;};
+ for(const season of seasons){
+  const key=workspaceId+'|'+season.id,pending=seasonBusy92.has(key);
+  const count=(S.tournaments||[]).filter(t=>String(t.season_id)===String(season.id)).length;
+  const row=document.createElement('article');row.className='season-manager-row92';
+  const info=document.createElement('div');info.className='season-manager-info92';
+  const label=document.createElement('b');label.className='season-manager-title92';label.textContent=season.name;
+  const tag=document.createElement('span');tag.className='season-manager-tag92'+(season.is_active?' active':'');tag.textContent=season.is_active?'En cours':'Archivée';
+  const dates=[dateLabel(season.starts_on),dateLabel(season.ends_on)].filter(Boolean).join(' → ');
+  const details=document.createElement('p');details.className='muted season-manager-meta92';details.textContent=count+' tournoi'+(count>1?'s':'')+(dates?' · '+dates:'');
+  info.append(label,tag,details);row.append(info);
+  const controls=document.createElement('div');controls.className='season-manager-actions92';
+  const edit=action('✏️ Renommer'),del=action('Supprimer','danger');
+  edit.disabled=pending;del.disabled=pending;
+  edit.onclick=()=>{
+   if(!isAdmin()||S.workspace?.id!==workspaceId||seasonBusy92.has(key))return;
+   seasonEdit92={workspaceId,seasonId:season.id,originalName:season.name,draft:season.name,error:''};
+   renderSeasonManagement();
+   const input=$('#seasonRenameInput92');input?.focus();input?.select();
   };
-  row.append(label,button);list.append(row);
+  del.onclick=async()=>{
+   if(!isAdmin()||S.workspace?.id!==workspaceId||seasonBusy92.has(key))return;
+   const note=count?count+' tournoi(s) seront conservés, avec leurs matchs et résultats. Ils passeront hors saison.':'Aucun tournoi associé.';
+   const activeNote=season.is_active?'\n\nAttention : cette saison est en cours.':'';
+   if(!confirm('Supprimer définitivement la saison « '+season.name+' » ?\n\n'+note+activeNote))return;
+   seasonBusy92.add(key);renderSeasonManagement();
+   try{
+    const {data,error}=await sb.from('seasons').delete().eq('id',season.id).eq('workspace_id',workspaceId).eq('name',season.name).select('id');
+    if(error)throw error;if(!data?.length)throw new Error('Suppression refusée ou saison modifiée. Actualise la page.');
+    if(seasonEdit92?.workspaceId===workspaceId&&seasonEdit92?.seasonId===season.id)seasonEdit92=null;
+    if(S.workspace?.id===workspaceId){toast('Saison supprimée. Les tournois et résultats sont conservés.');await loadAll();}
+   }catch(e){toast(e.message||'Impossible de supprimer la saison.');}
+   finally{seasonBusy92.delete(key);if(S.workspace?.id===workspaceId)renderSeasonManagement();}
+  };
+  controls.append(edit,del);row.append(controls);
+  if(seasonEdit92?.seasonId===season.id&&seasonEdit92.workspaceId===workspaceId){
+   const state=seasonEdit92;
+   const editor=document.createElement('form');editor.className='season-manager-editor92';
+   const field=document.createElement('label');field.htmlFor='seasonRenameInput92';field.textContent='Nouveau nom de la saison';
+   const input=document.createElement('input');input.id='seasonRenameInput92';input.type='text';input.value=state.draft;input.required=true;input.autocomplete='off';input.disabled=pending;
+   const errorEl=document.createElement('p');errorEl.className='season-manager-error92';errorEl.setAttribute('role','alert');errorEl.textContent=state.error||'';
+   input.oninput=()=>{state.draft=input.value;state.error='';errorEl.textContent='';};
+   const buttons=document.createElement('div');buttons.className='season-manager-actions92';
+   const save=action(pending?'Enregistrement…':'Enregistrer','primary');save.type='submit';save.disabled=pending;
+   const cancel=action('Annuler');cancel.disabled=pending;cancel.onclick=()=>{seasonEdit92=null;renderSeasonManagement();};
+   buttons.append(save,cancel);field.append(input);editor.append(field,errorEl,buttons);row.append(editor);
+   edit.disabled=true;del.disabled=true;
+   editor.onsubmit=async event=>{
+    event.preventDefault();
+    if(!isAdmin()||S.workspace?.id!==workspaceId||seasonBusy92.has(key)||seasonEdit92!==state)return;
+    const name=input.value.trim();
+    const showError=message=>{state.error=message;errorEl.textContent=message;};
+    if(!name){showError('Indique un nom de saison.');input.focus();return;}
+    if(seasonNameConflict92(name,season.id,S.seasons||[])){showError('Une saison porte déjà ce nom.');input.focus();return;}
+    if(name===state.originalName){seasonEdit92=null;renderSeasonManagement();return;}
+    seasonBusy92.add(key);state.draft=name;state.error='';renderSeasonManagement();
+    try{
+     const {data,error}=await sb.from('seasons').update({name}).eq('id',season.id).eq('workspace_id',workspaceId).eq('name',state.originalName).select('id,name');
+     if(error)throw error;
+     if(!data?.length)throw new Error('Modification refusée ou saison modifiée entre-temps. Annule puis réessaie.');
+     if(seasonEdit92===state)seasonEdit92=null;
+     if(S.workspace?.id===workspaceId){toast('Nom de la saison enregistré.');await loadAll();}
+    }catch(e){state.error=e.message||'Impossible de renommer la saison.';}
+    finally{seasonBusy92.delete(key);if(S.workspace?.id===workspaceId)renderSeasonManagement();}
+   };
+  }
+  list.append(row);
  }
 }
 

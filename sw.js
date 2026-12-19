@@ -1,4 +1,4 @@
-const SW_BUILD='ranking-season91';
+const SW_BUILD='season-management92';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
 const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png'];
 
