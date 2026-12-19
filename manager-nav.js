@@ -196,7 +196,7 @@ function update(){
   for(const name of options)if(allowed(name))button(sub,labels[name],()=>['teams','matches'].includes(name)?competition(name,section==='league'):go(name),name===v);
   if(['tournaments','league','teams','matches'].includes(v)&&allowed(v)){
    const current=s.tournaments.find(t=>t.id===s.activeTour&&(t.format==='league')===(section==='league'));
-   const change=button(sub,current?'Changer de SWÉ ▾':'Choisir un SWÉ ▾',()=>{
+   const change=button(sub,section==='league'?(current?'Changer de ligue ▾':'Choisir une ligue ▾'):(current?'Changer de tournoi ▾':'Choisir un tournoi ▾'),()=>{
     if(!by('mnChoice').hidden){by('mnChoice').hidden=true;return}
     competition(v,section==='league',true);
    });
