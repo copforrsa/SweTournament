@@ -1,0 +1,195 @@
+/* SWÉ Manager 90 — Tournament page uses the same visual system as the home overview.
+   Layout only: no state, roles, permissions or action handlers are changed. */
+#main #view-tournaments{
+  --tour-paper:#fff;--tour-ink:#091522;--tour-green:#087040;--tour-primary:#006044;
+  --tour-mint:#e6f6ed;--tour-edge:#e0e9e4;--tour-muted:#46615a;
+  --tour-wash:#f5f9f7;--tour-field:#fff;--tour-caution:#fff3cb;--tour-caution-ink:#714800;
+  --tour-danger:#bf2434;--tour-danger-bg:#fff0f1;--tour-danger-edge:#f5cbd0;
+  color:var(--tour-ink);
+}
+html[data-swe-theme="dark"] #main #view-tournaments{
+  --tour-paper:#132a29;--tour-ink:#f2faf6;--tour-green:#76e3ac;--tour-primary:#006044;
+  --tour-mint:#204539;--tour-edge:#39534a;--tour-muted:#bed1c8;
+  --tour-wash:#102421;--tour-field:#091918;--tour-caution:#473b20;--tour-caution-ink:#ffe28a;
+  --tour-danger:#ff9fa9;--tour-danger-bg:#412328;--tour-danger-edge:#75404a;
+}
+#main #view-tournaments *{box-sizing:border-box;min-width:0}
+#main #view-tournaments.view.active{gap:16px}
+#main #view-tournaments>.card:not(#tours64,#sweTournamentLinksCard){
+  background:var(--tour-paper)!important;color:var(--tour-ink);
+  border:1px solid var(--tour-edge)!important;border-radius:18px!important;
+  padding:clamp(16px,2.5vw,24px);box-shadow:0 4px 16px #042c2106!important;
+}
+#main #view-tournaments>.card:not(#tours64,#sweTournamentLinksCard) :is(h2,h3,.sectiontitle){
+  font-weight:850;color:var(--tour-ink);letter-spacing:-.35px;overflow-wrap:anywhere;
+}
+#main #view-tournaments>.card:not(#tours64,#sweTournamentLinksCard)>.sectiontitle{margin:0 0 12px;font-size:clamp(21px,2.3vw,27px)}
+#main #view-tournaments>.card:not(#tours64,#sweTournamentLinksCard) :is(.muted,small){color:var(--tour-muted);line-height:1.5}
+#main #view-tournaments .sa-eyebrow{color:var(--tour-green)!important}
+#main #view-tournaments :is(button,input,select,textarea,a):focus-visible{outline:3px solid var(--tour-green);outline-offset:3px}
+
+/* Title banner: the pitch photo and yellow action from the manager homepage. */
+#main #view-tournaments #tours64{background:var(--tour-paper)!important;border-color:var(--tour-edge)!important;box-shadow:0 4px 16px #042c2106!important}
+#main #view-tournaments #tours64 .hero64{min-height:clamp(205px,23vw,290px);background-position:center 42%}
+#main #view-tournaments #tours64 .hero64>div:first-child{max-width:650px}
+#main #view-tournaments #tours64 .tournament-home-buttons{display:grid;flex:0 1 215px;gap:9px}
+#main #view-tournaments .formats64{gap:11px;padding:clamp(13px,2vw,20px)}
+#main #view-tournaments .formats64>div{border:1px solid var(--tour-edge);border-radius:14px;box-shadow:none}
+#main #view-tournaments .formats64>div:first-child{background:var(--tour-mint);color:var(--tour-green)}
+#main #view-tournaments .formats64>div:nth-child(2){background:var(--tour-paper);border-top:3px solid #1769e0;color:var(--tour-ink)}
+#main #view-tournaments .formats64>div:nth-child(3){background:var(--tour-paper);border-top:3px solid #a23049;color:var(--tour-ink)}
+#main #view-tournaments .formats64>div:nth-child(4){background:var(--tour-paper);border-top:3px solid #f28c28;color:var(--tour-ink)}
+#main #view-tournaments .formats64 span{color:var(--tour-muted)}
+
+/* Shared controls, excluding the already redesigned link cards and banner controls. */
+#main #view-tournaments button:not(#tours64 button,#sweTournamentLinksCard button){
+  border:1px solid transparent;border-radius:11px;min-height:44px;
+  padding:10px 13px;box-shadow:none;font-weight:750;line-height:1.3;
+  white-space:normal;overflow-wrap:anywhere;
+}
+#main #view-tournaments button:not(.primary,.danger,.green,[aria-current],.active,#tours64 button,#sweTournamentLinksCard button){background:var(--tour-mint);color:var(--tour-green);border-color:transparent}
+#main #view-tournaments button:is(.primary,.green):not(#tours64 button,#sweTournamentLinksCard button){background:var(--tour-primary)!important;color:#fff!important;border-color:transparent!important}
+#main #view-tournaments button.danger:not(#sweTournamentLinksCard button){background:var(--tour-danger-bg)!important;color:var(--tour-danger)!important;border-color:var(--tour-danger-edge)!important}
+#main #view-tournaments button:not(:disabled):not(#tours64 button,#sweTournamentLinksCard button):hover{filter:brightness(.95)}
+#main #view-tournaments button:disabled{opacity:.53;cursor:not-allowed}
+#main #view-tournaments :is(input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea):not(#sweTournamentLinksCard *){max-width:100%;min-height:44px;background:var(--tour-field);color:var(--tour-ink);border:1px solid var(--tour-edge);border-radius:11px;padding:10px 12px;box-shadow:none}
+#main #view-tournaments input:is([type=checkbox],[type=radio]){accent-color:var(--tour-primary);flex-shrink:0}
+#main #view-tournaments :is(.grid,.row)>*{min-width:0}
+#main #view-tournaments .row>select{min-width:0!important}
+#main #view-tournaments :is(.readonly-note,.tournament-cooler-rules){background:var(--tour-mint);border:1px solid var(--tour-edge);border-radius:12px;color:var(--tour-ink);padding:12px 14px}
+
+/* Overview / compact navigation if enabled by the tournament configuration. */
+#main #view-tournaments #sweTournamentNavigation5057{background:var(--tour-paper);border:1px solid var(--tour-edge);border-radius:15px;padding:6px;gap:7px}
+#main #view-tournaments #sweTournamentNavigation5057 button{background:transparent;color:var(--tour-green);border:0;box-shadow:none}
+#main #view-tournaments #sweTournamentNavigation5057 button.active{background:var(--tour-primary)!important;color:#fff!important}
+#main #view-tournaments .swe-tournament-chip{background:var(--tour-paper)!important;border:1px solid var(--tour-edge)!important;border-radius:16px;box-shadow:0 4px 16px #042c2106;padding:clamp(15px,2vw,22px);color:var(--tour-ink)}
+#main #view-tournaments .swe-tournament-chip.active{border-color:var(--tour-green)!important;background:var(--tour-mint)!important}
+#main #view-tournaments .swe-tournament-chip .title{color:var(--tour-ink);font-weight:850}
+#main #view-tournaments .swe-tournament-chip :is(.meta,.line){color:var(--tour-muted);border-color:var(--tour-edge)}
+#main #view-tournaments .swe-tournament-chip [data-swe-manage-tour]{background:var(--tour-primary)!important;color:white!important}
+
+/* Tournament creation and season settings. */
+#main #view-tournaments #tournamentAdminCard .tour-create-hero{background:linear-gradient(115deg,#073b30,#006044)!important;color:white;border-radius:15px;box-shadow:none;padding:clamp(16px,2.5vw,24px)}
+#main #view-tournaments #tournamentAdminCard .tour-create-hero :is(h2,p){color:#fff!important}
+#main #view-tournaments #tournamentAdminCard .tour-create-eyebrow{color:#ffcf24;opacity:1}
+#main #view-tournaments #tournamentAdminCard .tour-create-icon{background:#ffffff20;border-radius:12px}
+#main #view-tournaments #tournamentAdminCard .tour-create-guide>div{background:var(--tour-mint);border:1px solid var(--tour-edge);border-radius:14px;color:var(--tour-green)}
+#main #view-tournaments #tournamentAdminCard .tour-create-guide b{color:var(--tour-ink)}
+#main #view-tournaments #tournamentAdminCard :is(.player,.discovery-settings){background:var(--tour-paper)!important;border:1px solid var(--tour-edge)!important;border-radius:14px;color:var(--tour-ink);box-shadow:none}
+#main #view-tournaments #tournamentAdminCard>.player{padding:clamp(14px,2vw,19px)}
+#main #view-tournaments #tournamentAdminCard .player .player{background:var(--tour-wash)!important}
+#main #view-tournaments #tournamentAdminCard label:has(#tourRegistrationDeadline){background:var(--tour-mint)!important}
+#main #view-tournaments #tournamentAdminCard #tourFormat{border-inline-start:4px solid var(--swe-format-bg,var(--tour-green))}
+#main #view-tournaments #tournamentAdminCard #tourTeamCompositionMode>label{padding:12px;border:1px solid var(--tour-edge);border-radius:11px;background:var(--tour-wash)}
+#main #view-tournaments #tournamentAdminCard #tourTeamCompositionMode>label:has(input:checked){border-color:var(--tour-green);background:var(--tour-mint)}
+#main #view-tournaments #tourPitchChoices{overflow-wrap:anywhere}
+
+/* Active tournament: white information cards, mint metrics, format accent intact. */
+#main #view-tournaments>.tournament-list-shell{padding:0}
+#main #view-tournaments .tournament-list-intro{background:var(--tour-paper);border-bottom:1px solid var(--tour-edge);padding:clamp(16px,2.5vw,24px)}
+#main #view-tournaments .tournament-list-intro>span{color:var(--tour-green)}
+#main #view-tournaments .tournament-list-intro :is(h2,p){color:var(--tour-ink)}
+#main #view-tournaments .tournament-list-shell #tournamentList{padding:clamp(12px,2vw,20px)}
+#main #view-tournaments .tournament-current-card{
+  background:var(--tour-paper)!important;color:var(--tour-ink);
+  border:1px solid var(--tour-edge)!important;border-radius:17px!important;
+  padding:0 0 15px!important;box-shadow:0 4px 16px #042c2106!important;overflow:hidden;
+}
+#main #view-tournaments .tournament-current-card[data-swe-format]{border-left:4px solid var(--card-format-bg,var(--tour-green))!important}
+#main #view-tournaments .tournament-current-head{
+  background:var(--tour-paper)!important;color:var(--tour-ink)!important;
+  border-bottom:1px solid var(--tour-edge);padding:clamp(16px,2.5vw,24px);gap:9px;
+}
+#main #view-tournaments .tournament-current-head .tournament-current-name{color:var(--tour-ink)!important;font:850 clamp(22px,2.9vw,31px)/1.18 system-ui;letter-spacing:-.7px;overflow-wrap:anywhere}
+#main #view-tournaments .tournament-current-head .tournament-badges{margin:12px 0;gap:7px}
+#main #view-tournaments .tournament-current-head .tournament-badge{background:var(--tour-mint);color:var(--tour-green);border:1px solid var(--tour-edge);border-radius:8px;padding:6px 9px}
+#main #view-tournaments .tournament-current-card[data-swe-format] .tournament-badge:nth-child(2){border-left:4px solid var(--card-format-bg,var(--tour-green))}
+#main #view-tournaments .tournament-current-head .tournament-info-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin:0;gap:10px}
+#main #view-tournaments .tournament-current-head .tournament-info-item{background:var(--tour-wash)!important;border:1px solid var(--tour-edge)!important;border-radius:13px;padding:12px 14px}
+#main #view-tournaments .tournament-current-head .tournament-info-label{color:var(--tour-muted)!important;font-size:12px;letter-spacing:.015em}
+#main #view-tournaments .tournament-current-head .tournament-info-value{color:var(--tour-ink)!important;font-weight:800;overflow-wrap:anywhere}
+#main #view-tournaments .tournament-current-head [data-registration-deadline]{color:var(--tour-ink)}
+#main #view-tournaments .tournament-current-head button:not(.green,.primary,.danger){background:var(--tour-mint);color:var(--tour-green);border-color:transparent}
+#main #view-tournaments .tournament-current-card>.tournament-admin-block{margin:16px!important;padding:16px;background:var(--tour-paper)!important;border:1px solid var(--tour-edge)!important;border-radius:14px;box-shadow:none}
+#main #view-tournaments .tournament-action-section{background:var(--tour-wash);border:1px solid var(--tour-edge);border-radius:14px;padding:clamp(14px,2vw,18px)}
+#main #view-tournaments .tournament-action-heading{gap:10px;margin-bottom:13px}
+#main #view-tournaments .tournament-step-number{background:var(--tour-mint);color:var(--tour-green);width:36px;height:36px;border-radius:10px}
+#main #view-tournaments .tournament-action-heading h3{margin:0;color:var(--tour-ink);font:850 18px/1.25 system-ui}
+#main #view-tournaments .tournament-action-heading p{color:var(--tour-muted)}
+#main #view-tournaments .tournament-admin-block .player,#main #view-tournaments .tournament-discovery-admin,#main #view-tournaments .tournament-cooler-role-grid label{background:var(--tour-paper)!important;color:var(--tour-ink);border:1px solid var(--tour-edge)!important;border-radius:12px;box-shadow:none}
+#main #view-tournaments .tournament-discovery-admin label{color:var(--tour-ink)}
+#main #view-tournaments .tournament-discovery-admin select{flex:1 1 175px}
+#main #view-tournaments .payment-link-card{background:var(--tour-paper)!important;border-color:var(--tour-edge)!important;color:var(--tour-ink)}
+#main #view-tournaments .payment-link-head :is(b,small){color:var(--tour-ink)}
+#main #view-tournaments .short-code-badge,#main #view-tournaments .payment-link-head em{background:var(--tour-mint);color:var(--tour-green);border-color:var(--tour-edge)}
+#main #view-tournaments .tournament-post-actions{margin:14px 16px 0;background:var(--tour-wash);border:1px solid var(--tour-edge);border-radius:13px}
+#main #view-tournaments .tournament-post-actions summary{color:var(--tour-ink);padding:13px 14px;align-items:center}
+#main #view-tournaments .tournament-post-actions summary small{color:var(--tour-muted)}
+#main #view-tournaments .tournament-post-actions summary:after{content:'＋';color:var(--tour-green);font-size:17px;font-weight:750;margin-left:auto}
+#main #view-tournaments .tournament-post-actions[open] summary:after{content:'−'}
+#main #view-tournaments .tournament-current-card>button{margin:12px 16px 0!important}
+#main #view-tournaments .tournament-current-card>div:not(.tournament-current-head,.tournament-admin-block){max-width:100%;padding-inline:16px}
+#main #view-tournaments .tournament-current-card>div:not(.tournament-current-head,.tournament-admin-block) .player{background:var(--tour-paper);border-color:var(--tour-edge)}
+
+/* Add player, reports, rankings and archives. */
+#main #view-tournaments #sweLateAddPlayer>b:first-child{display:block;font-size:clamp(19px,2vw,23px);font-weight:850;color:var(--tour-ink);letter-spacing:-.4px}
+#main #view-tournaments #sweLateAddPlayer>.row{gap:10px}
+#main #view-tournaments #sweLatePlayerSelect{min-width:0!important;flex:1 1 220px!important}
+#main #view-tournaments :is(#sweRatingReportsCard,#sweRatingReports4276) summary{color:var(--tour-ink);font:850 19px/1.3 system-ui;cursor:pointer}
+#main #view-tournaments .swe-admin-report-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--tour-wash);color:var(--tour-ink);border:1px solid var(--tour-edge);border-radius:12px;padding:12px;margin-top:10px}
+#main #view-tournaments .swe-admin-report-item>span:first-child{flex:1}
+#main #view-tournaments #seasonScorerSummary>.grid>.player{background:var(--tour-paper)!important;border:1px solid var(--tour-edge)!important;border-radius:14px;color:var(--tour-ink);padding:16px;box-shadow:none}
+#main #view-tournaments #seasonScorerSummary>.grid>.player>b:first-child{display:block;color:var(--tour-green);font-size:17px;margin-bottom:12px}
+#main #view-tournaments #seasonScorerSummary .rank{border-color:var(--tour-edge);gap:8px;padding:10px 0}
+#main #view-tournaments #seasonScorerSummary .rank:not(.guest-row){color:var(--tour-ink)}
+#main #view-tournaments #seasonScorerSummary .rank .right{color:var(--tour-green)}
+#main #view-tournaments .tournament-archives-section{background:var(--tour-wash);border:1px solid var(--tour-edge);border-radius:16px;margin-top:18px;padding:clamp(14px,2vw,20px)}
+#main #view-tournaments .tournament-archives-heading :is(span,p){color:var(--tour-muted)}
+#main #view-tournaments .tournament-archives-heading h2{color:var(--tour-ink);font-size:clamp(20px,2.3vw,24px)}
+#main #view-tournaments .tournament-archives-heading>b{background:var(--tour-mint);color:var(--tour-green);border:1px solid var(--tour-edge);border-radius:10px;min-width:0}
+#main #view-tournaments .tournament-archive-card{background:var(--tour-paper);color:var(--tour-ink);border:1px solid var(--tour-edge);border-radius:14px;box-shadow:0 4px 16px #042c2106;padding:14px}
+#main #view-tournaments .tournament-archive-mark{background:var(--tour-caution);color:var(--tour-caution-ink);border-radius:12px}
+#main #view-tournaments .tournament-archive-card h3{color:var(--tour-ink);font-size:17px;font-weight:850;overflow-wrap:anywhere}
+#main #view-tournaments .tournament-archive-kicker{color:var(--tour-green)}
+#main #view-tournaments .tournament-archive-date,#main #view-tournaments .tournament-archive-meta span{background:var(--tour-mint);color:var(--tour-green);border-radius:8px;white-space:normal;overflow-wrap:anywhere}
+#main #view-tournaments .tournament-archive-actions button{min-height:42px}
+
+/* Responsive without changing show/hide rules or forcing inactive panels visible. */
+@media(max-width:900px){
+  #main #view-tournaments .tournament-archive-card{grid-template-columns:auto minmax(0,1fr)}
+  #main #view-tournaments .tournament-archive-actions{grid-column:1/-1;justify-content:flex-start}
+  #main #view-tournaments .tournament-archive-top{align-items:flex-start;flex-wrap:wrap}
+}
+@media(max-width:650px){
+  #main #view-tournaments.view.active{gap:12px}
+  #main #view-tournaments #tours64 .hero64{min-height:235px;background-position:65% center}
+  #main #view-tournaments #tours64 .tournament-home-buttons{flex:1 0 100%;max-width:none}
+  #main #view-tournaments #tournamentAdminCard :is(.grid.g2,.grid.g3),#main #view-tournaments #seasonScorerSummary>.grid,#main #view-tournaments .tournament-current-head .tournament-info-grid,#main #view-tournaments .tournament-admin-block :is(.grid.g2,.grid.g3){grid-template-columns:minmax(0,1fr)}
+  #main #view-tournaments :is(#tournamentAdminCard,#seasonAdminCard,#sweLateAddPlayer) .row>button:not([type=radio]){flex:1 1 auto}
+  #main #view-tournaments .tournament-current-card>.tournament-admin-block{margin:10px!important;padding:12px}
+  #main #view-tournaments .tournament-post-actions{margin:12px 10px 0}
+  #main #view-tournaments .tournament-post-actions summary{align-items:flex-start}
+  #main #view-tournaments .tournament-current-head>button{flex:1 1 140px;width:auto}
+  #main #view-tournaments .tournament-archive-actions button{flex:1 1 120px}
+  #main #view-tournaments .tournament-archive-card{gap:9px}
+  #main #view-tournaments .tournament-archive-mark{width:39px;height:39px}
+  #main #view-tournaments .tournament-archives-heading>b{align-self:flex-start}
+}
+
+/* Registration briefing remains clearly distinguished as a configuration note. */
+#main #view-tournaments .sp-admin-briefing{background:var(--tour-paper);border:1px solid var(--tour-edge);border-radius:13px;color:var(--tour-ink)}
+#main #view-tournaments .sp-admin-briefing summary{color:var(--tour-green)}
+#main #view-tournaments .sp-admin-briefing p{color:var(--tour-muted)}
+#main #view-tournaments .sp-admin-briefing label{color:var(--tour-ink)}
+#main #view-tournaments .tournament-list-shell.card:not(#tours64,#sweTournamentLinksCard){padding:0}
+
+#main #view-tournaments .tournament-post-buttons{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 13px}
+#main #view-tournaments .tournament-post-buttons button{margin:0!important}
+#main #view-tournaments .tournament-post-buttons>p{flex:0 0 100%}
+#main #view-tournaments .tournament-action-section .grid+button{margin-top:10px}
+@media(max-width:650px){
+  #main #view-tournaments .tournament-post-actions summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:start}
+  #main #view-tournaments .tournament-post-actions summary :is(span,small){grid-column:1}
+  #main #view-tournaments .tournament-post-actions summary:after{grid-column:2;grid-row:1/3;align-self:center;margin:0}
+  #main #view-tournaments .tournament-post-buttons button{flex:1 1 100%}
+}
