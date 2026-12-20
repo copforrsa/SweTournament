@@ -17,13 +17,13 @@ async function ensureSuper(){if(checking)return ready;checking=true;try{const {d
 async function login(){const email=E('adminEmail').value.trim(),password=E('adminPassword').value;E('adminError').textContent='Connexion…';const {error}=await sb.auth.signInWithPassword({email,password});if(error)return showLogin(error.message);if(!await ensureSuper()){await sb.auth.signOut({scope:'local'});return showLogin('Accès refusé : ce compte n’est pas Super Admin.')}showShell();await refreshAll()}
 function bindAuth(){E('adminLoginBtn').onclick=login;E('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login()});E('adminLogout').onclick=async()=>{await sb.auth.signOut({scope:'local'});showLogin()};sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')showLogin();else if(session&&ready){E('adminLogin').classList.add('hidden');E('adminShell').classList.remove('hidden')}})}
 function nav(){document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.view!==active)route(b.dataset.view)})}
-function route(view){active=view;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));const titles={registrationtests:'Tests inscription',reports:'Rapports',matchtests:'Match test',matches:'Tous les matchs',overview:'Vue d’ensemble',spaces:'Espaces clients',organizers:'Organisateurs',players:'Joueurs SWÉ',subscriptions:'Abonnements & modules',venues:'Complexes & terrains',places:'Lieux de match',visuals:'Visuels publics',payments:'Paiements & suivi',settings:'Paramètres plateforme',security:'Logs & sécurité',support:'Support'};E('pageTitle').textContent=titles[view]||'Super Admin';render(view)}
+function route(view){active=view;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));const titles={registrationtests:'Tests inscription',reports:'Rapports',matchtests:'Match test',matches:'Tous les matchs',roster98:'Compositions terminées',overview:'Vue d’ensemble',spaces:'Espaces clients',organizers:'Organisateurs',players:'Joueurs SWÉ',subscriptions:'Abonnements & modules',venues:'Complexes & terrains',places:'Lieux de match',visuals:'Visuels publics',payments:'Paiements & suivi',settings:'Paramètres plateforme',security:'Logs & sécurité',support:'Support'};E('pageTitle').textContent=titles[view]||'Super Admin';render(view)}
 async function rpc(name,args){const r=await sb.rpc(name,args);if(r.error)throw r.error;return r.data}
 async function safeRpc(name,args,fallback=[]){try{return await rpc(name,args)}catch(e){console.warn(name,e);return fallback}}
 let loadingDirectoryData=false;
 async function refreshAll(){if(loadingDirectoryData)return;loadingDirectoryData=true;E('content').innerHTML='<div class="loading">Chargement des données Super Admin…</div>';try{const results=await Promise.all([rpc('super_admin_get_workspaces_v5'),rpc('super_admin_get_all_group_players_v2'),rpc('super_admin_get_organizer_accounts_v1'),rpc('super_admin_get_payment_overview_v1'),rpc('super_admin_get_complexes_v1'),rpc('super_admin_get_sales_catalog_v1'),rpc('super_admin_get_action_center_v1'),rpc('super_admin_get_platform_settings'),safeRpc('super_admin_get_sports_pitches_v1'),safeRpc('super_admin_get_coorganizer_quota_requests'),safeRpc('super_admin_get_identity_disputes'),safeRpc('super_admin_get_player_signup_requests'),safeRpc('super_admin_get_audit_logs_v1',{p_limit:100}),safeRpc('super_admin_get_coorganizer_billing_v1')]);cache={workspaces:Array.isArray(results[0])?results[0]:[],players:Array.isArray(results[1])?results[1]:[],organizers:Array.isArray(results[2])?results[2]:[],payments:Array.isArray(results[3])?results[3]:[],complexes:Array.isArray(results[4])?results[4]:[],catalog:results[5]||{},actions:results[6]||{},settings:results[7]||{},pitches:Array.isArray(results[8])?results[8]:[],quotaRequests:Array.isArray(results[9])?results[9]:[],disputes:Array.isArray(results[10])?results[10]:[],signupRequests:Array.isArray(results[11])?results[11]:[],audit:Array.isArray(results[12])?results[12]:[],coorganizers:Array.isArray(results[13])?results[13]:[]};loadingDirectoryData=false;await render(active)}catch(e){loadingDirectoryData=false;E('content').innerHTML='<div class="card"><b>Impossible de charger certaines données.</b><div class="muted">'+esc(e.message||e)+'</div></div>'}}
 function head(title,desc,action=''){return `<div class="view-title"><div><h3>${title}</h3><p class="muted">${desc}</p></div>${action}</div>`}
-function render(view){if(!ready||loadingDirectoryData)return;return ({registrationtests:renderRegistrationPreview,reports:renderReports,matchtests:renderMatchTests,matches:renderMatchCenter,overview:renderOverview,spaces:renderSpaces,organizers:renderOrganizers,players:renderPlayers,subscriptions:renderSubscriptions,venues:renderVenues,places:renderPlaces,visuals:renderVisuals,payments:renderPayments,settings:renderSettings,security:renderSecurity,support:renderSupport}[view]||renderOverview)()}
+function render(view){if(!ready||loadingDirectoryData)return;return ({registrationtests:renderRegistrationPreview,reports:renderReports,matchtests:renderMatchTests,matches:renderMatchCenter,roster98:renderRosterCorrections98,overview:renderOverview,spaces:renderSpaces,organizers:renderOrganizers,players:renderPlayers,subscriptions:renderSubscriptions,venues:renderVenues,places:renderPlaces,visuals:renderVisuals,payments:renderPayments,settings:renderSettings,security:renderSecurity,support:renderSupport}[view]||renderOverview)()}
 function actionBtn(label,act,id,cls='ghost'){return `<button class="btn ${cls} mini" data-action="${act}" data-id="${esc(id||'')}">${label}</button>`}
 function confirmAction(message){return window.confirm(message)}
 function modal(title,body,onSave,saveLabel='Enregistrer'){document.getElementById('saModal')?.remove();const wrap=document.createElement('div');wrap.id='saModal';wrap.className='modal-backdrop';wrap.innerHTML=`<div class="modal-card"><div class="modal-head"><h3>${esc(title)}</h3><button type="button" class="btn ghost" data-close>✕</button></div><div class="modal-body">${body}</div><div class="modal-error" id="modalError"></div><div class="modal-actions"><button type="button" class="btn ghost" data-close>Annuler</button><button type="button" class="btn primary" id="modalSave">${esc(saveLabel)}</button></div></div>`;document.body.appendChild(wrap);wrap.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>wrap.remove());if(onSave)E('modalSave').onclick=async()=>{const b=E('modalSave');b.disabled=true;E('modalError').textContent='';try{await onSave(wrap);wrap.remove()}catch(e){E('modalError').textContent=e.message||String(e);b.disabled=false}};return wrap}
@@ -352,6 +352,58 @@ window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.source!==frame?.contentWindow||data?.type!=='swe:test-height'||data.matchId!==frame.dataset.matchId)return;
  if(Number.isFinite(data.height))frame.style.height=Math.max(360,Math.min(2400,data.height))+'px';
 });
+
+let roster98List=null,roster98Selected='',roster98Sequence=0;
+async function renderRosterCorrections98(){
+ const seq=++roster98Sequence;
+ E('content').innerHTML=head('Compositions des tournois terminés','Corrige une participation réelle dans toutes les feuilles du tournoi, sans rouvrir les matchs ni modifier leurs scores.','<button class="btn ghost" id="roster98Refresh">↻ Actualiser</button>')+
+ '<section class="card"><label class="form-field"><span>Rechercher un tournoi ou un groupe</span><input id="roster98Search" type="search" placeholder="Nom, groupe, date…"></label><label class="form-field"><span>Tournoi terminé</span><select id="roster98Tour"><option>Chargement…</option></select></label><div id="roster98Status" class="muted" role="status"></div></section><div id="roster98Teams"></div>';
+ E('roster98Refresh').onclick=()=>{roster98List=null;renderRosterCorrections98()};
+ try{
+  if(!roster98List)roster98List=await rpc('super_admin_finished_rosters98',{p_tournament_id:null});
+  if(active!=='roster98'||seq!==roster98Sequence)return;
+  const input=E('roster98Search'),pick=E('roster98Tour');
+  function filter(){
+   const q=input.value.trim().toLocaleLowerCase('fr');
+   const rows=(roster98List||[]).filter(t=>[t.name,t.workspace_name,t.tournament_date].join(' ').toLocaleLowerCase('fr').includes(q));
+   pick.replaceChildren(...rows.map(t=>new Option(t.name+' · '+String(t.tournament_date).split('-').reverse().join('/')+' · '+t.workspace_name,t.id)));
+   if(rows.some(t=>t.id===roster98Selected))pick.value=roster98Selected;
+   else if(rows.length)roster98Selected=pick.value;
+   else {roster98Sequence++;roster98Selected='';pick.add(new Option('Aucun tournoi correspondant',''));pick.disabled=true;E('roster98Teams').replaceChildren();E('roster98Status').textContent='Aucun résultat.';return}
+   pick.disabled=false;loadRoster98(pick.value);
+  }
+  input.oninput=filter;pick.onchange=()=>{roster98Selected=pick.value;loadRoster98(pick.value)};filter();
+ }catch(e){if(active==='roster98'&&seq===roster98Sequence)E('roster98Status').textContent=e.message||String(e)}
+}
+async function loadRoster98(id,message=''){
+ const seq=++roster98Sequence,box=E('roster98Teams'),status=E('roster98Status');if(!box||!status||!id)return;
+ roster98Selected=id;box.replaceChildren();status.textContent='Chargement des compositions…';
+ try{
+  const d=await rpc('super_admin_finished_rosters98',{p_tournament_id:id});
+  if(active!=='roster98'||seq!==roster98Sequence)return;
+  status.textContent=message||((d.teams||[]).length+' équipes · Tournoi clôturé');
+  box.innerHTML='<div class="roster98-grid">'+(d.teams||[]).map(t=>'<section class="card roster98-team"><h3>'+esc(t.name)+'</h3><div>'+((t.players||[]).map(p=>'<div class="roster98-player"><div><b>'+esc(p.name)+'</b><small class="muted">'+esc(p.matches)+' feuille(s) de match'+(p.events?' · '+esc(p.events)+' but(s)/passe(s) à vérifier':'')+'</small></div><button class="btn ghost mini" data-roster-team="'+esc(t.id)+'" data-roster-player="'+esc(p.id)+'">Remplacer</button></div>').join('')||'<p class="muted">Aucun joueur.</p>')+'</div></section>').join('')+'</div>';
+  box.querySelectorAll('[data-roster-player]').forEach(b=>b.onclick=()=>{
+   const team=d.teams.find(t=>t.id===b.dataset.rosterTeam),player=team?.players.find(p=>p.id===b.dataset.rosterPlayer);if(team&&player)editRoster98(d,team,player);
+  });
+ }catch(e){if(active==='roster98'&&seq===roster98Sequence)status.textContent=e.message||String(e)}
+}
+function editRoster98(d,team,player){
+ if(player.events){
+  modal('Buts et passes à vérifier','<p>'+esc(player.name)+' possède déjà des buts ou passes sur ce tournoi. Corrige leur attribution dans « Tous les matchs » avant de remplacer le joueur. Aucun score ne sera modifié automatiquement.</p>',async()=>{route('matches')},'Ouvrir Tous les matchs');return;
+ }
+ if(!(d.candidates||[]).length){modal('Aucun remplaçant disponible','<p>Aucun autre joueur du groupe ne peut être sélectionné : les joueurs ayant déjà une composition dans ce tournoi sont exclus.</p>',null).querySelector('#modalSave').hidden=true;return}
+ const options=[['','Choisir le joueur qui a réellement participé'],...d.candidates.map(p=>[p.id,p.name+(p.active?'':' · Inactif')])];
+ modal('Remplacer '+player.name+' · '+team.name,
+ '<p><b>'+esc(d.name)+'</b></p><p class="muted">Le joueur sortant sera marqué absent. Le nouveau joueur récupérera sa place dans l’équipe et ses feuilles de match. Les scores et les paiements restent inchangés. L’ancien visuel cédera la place à la composition actualisée.</p>'+
+ select('Joueur remplaçant','roster98Incoming',options,'')+
+ '<label class="form-field"><span>Motif de la correction (obligatoire)</span><textarea id="roster98Reason" rows="3" maxlength="500" required placeholder="Ex. Absent, remplacé avant le premier match"></textarea></label>',
+ async()=>{const incoming=E('roster98Incoming').value,reason=E('roster98Reason').value.trim();if(!incoming||reason.length<5)throw new Error('Choisis le remplaçant et indique le motif (5 caractères minimum).');
+ const r=await rpc('super_admin_replace_finished_player98',{p_tournament_id:d.id,p_team_id:team.id,p_outgoing:player.id,p_incoming:incoming,p_reason:reason});
+ if(active==='roster98')await loadRoster98(d.id,'Correction enregistrée · '+r.matches_corrected+' feuille(s) de match actualisée(s) · Scores inchangés.');
+ },'Confirmer le remplacement');
+}
+
 async function reconcileVisibleSession(){if(document.visibilityState==='hidden')return;const ok=await ensureSuper();if(ok){if(!ready){showShell();await refreshAll()}}else if(ready){showLogin('Session expirée. Reconnecte-toi.')}}
 async function boot(){document.documentElement.dataset.sweVersion=BUILD;bindAuth();nav();const ok=await ensureSuper();if(!ok)return showLogin();showShell();await refreshAll();window.addEventListener('pageshow',()=>setTimeout(reconcileVisibleSession,150));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(reconcileVisibleSession,150)})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();

@@ -1,0 +1,5 @@
+#sweAppReturn98{box-sizing:border-box;position:sticky;top:0;z-index:1100;max-width:1260px;width:100%;margin:0 auto;padding:max(8px,env(safe-area-inset-top)) 14px 8px;display:flex;align-items:center;justify-content:flex-start;background:#f3f6f4;border-bottom:1px solid #dce8e1}
+#sweAppReturn98 a{box-sizing:border-box;display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;max-width:100%;white-space:normal;overflow-wrap:normal;border-radius:11px;background:#006044;color:white;text-decoration:none;font:750 14px/1.35 system-ui,sans-serif}
+html[data-swe-theme="dark"] #sweAppReturn98{background:#10241d;border-color:#264c3e}
+html[data-swe-theme="dark"] #sweAppReturn98 a{background:#137c58;color:#fff}
+body.test-embedded #sweAppReturn98{display:none!important}

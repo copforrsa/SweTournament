@@ -1,6 +1,6 @@
-const SW_BUILD='startup-visual96b';
+const SW_BUILD='return-roster98';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
-const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png','./startup-visual96.js?v=96b'];
+const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png','./startup-visual96.js?v=96b','./app-return98.js?v=98','./app-return98.css?v=98'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL).catch(()=>{})));

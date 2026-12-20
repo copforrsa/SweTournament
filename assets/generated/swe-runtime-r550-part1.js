@@ -1597,7 +1597,7 @@ function ensureLiveCard(){
   const copy=card.querySelector('#sweCopyLiveLink'),open=card.querySelector('#sweOpenLiveLink'),field=card.querySelector('#sweLiveLinkField');
   copy.disabled=!url;open.disabled=!url;
   copy.onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Lien Live copié ✅')}catch(_){field?.select();document.execCommand?.('copy');toast('Lien Live copié ✅')}};
-  open.onclick=()=>{if(url)window.open(url,'_blank','noopener,noreferrer')};
+  open.onclick=()=>{if(url&&!(window.SWEAppReturn?.open(url)))window.open(url,'_blank','noopener,noreferrer')};
 }
 function relabelAcademy(){document.querySelectorAll('#publicView *').forEach(el=>{if(el.children.length)return;const txt=el.textContent||'';if(txt.includes('Chien Boul Academy :')&&!txt.includes('Note équipe évaluée par Chien Boul Academy :'))el.textContent=txt.replace('Chien Boul Academy :','Note équipe évaluée par Chien Boul Academy :')})}
 let scheduled=false;function apply(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;setVersion();ensureLiveCard();relabelAcademy()})}

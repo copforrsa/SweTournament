@@ -15,7 +15,14 @@
   <link rel="stylesheet" href="/swe-location-picker.css?v=61">
   <link rel="stylesheet" href="/forssadmin/admin-v4396.css?v=4396">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
+<style>
+.roster98-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
+.roster98-team{min-width:0}.roster98-team h3{margin:0 0 12px}
+.roster98-player{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #8299a42c}
+.roster98-player>div{min-width:0;overflow-wrap:anywhere}.roster98-player small{display:block;margin-top:3px}.roster98-player button{flex:none}
+#roster98Reason{width:100%;box-sizing:border-box;resize:vertical;min-height:84px;font:inherit;padding:12px;border:1px solid #bacbd0;border-radius:10px;background:inherit;color:inherit}
+@media(max-width:400px){.roster98-player{align-items:flex-start;flex-wrap:wrap}.roster98-player button{min-height:44px}}
+</style></head>
 <body>
   <section id="adminLogin" class="login">
     <div class="login-card">
@@ -41,6 +48,7 @@
         <button type="button" data-view="places">⌖ Lieux de match</button>
         <button type="button" data-view="visuals">▧ Visuels publics</button>
         <button type="button" data-view="matches">⚽ Tous les matchs</button>
+        <button type="button" data-view="roster98">👥 Compositions terminées</button>
         <button type="button" data-view="reports">📊 Rapports</button>
         <button type="button" data-view="matchtests">⚽ Match test</button>
         <button type="button" data-view="registrationtests">▧ Tests inscription</button>
@@ -61,7 +69,7 @@
   <script src="/player-merge.js?v=wrapped-transfer"></script>
   <script src="/venue-sheet.js?v=30"></script>
 <script src="/swe-location-picker.js?v=61"></script>
-  <link rel="stylesheet" href="/group-player-phrases.css?v=1"><script src="/group-player-phrases.js?v=58"></script><script src="/forssadmin/admin.js?v=players69"></script>
+  <link rel="stylesheet" href="/group-player-phrases.css?v=1"><script src="/group-player-phrases.js?v=58"></script><script src="/forssadmin/admin.js?v=roster98"></script>
   <script src="/forssadmin/admin-actions-v4267.js?v=venue68"></script>
   <script src="/forssadmin/admin-player-ratings-v4271.js?v=4377"></script>
   <script src="/forssadmin/admin-player-link-v4272.js?v=4377"></script>
