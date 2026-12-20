@@ -1912,7 +1912,7 @@ async function readWorkspace(w,user){
 }
 async function loadTournament(){
   const t=currentTour();if(!t){S.tPlayers=[];S.teams=[];S.teamPlayers=[];S.matchAssignments=[];S.matches=[];S.goals=[];S.teamBalanceScores=[];S.teamReviewState=null;return}let r;
-  r=await sb.from('tournaments').select('teams_published_at').eq('id',t.id).single();if(!r.error&&r.data)t.teams_published_at=r.data.teams_published_at;
+  r=await sb.from('tournaments').select('teams_published_at,rotation_state').eq('id',t.id).single();if(!r.error&&r.data){t.teams_published_at=r.data.teams_published_at;if(t.format==='conquest')t.rotation_state=r.data.rotation_state;}
   r=await sb.from('tournament_players').select('*').eq('tournament_id',t.id);S.tPlayers=r.data||[];
   r=await sb.from('teams').select('*').eq('tournament_id',t.id).order('created_at');S.teams=r.data||[];
   const tids=S.teams.map(x=>x.id);if(tids.length){r=await sb.from('team_players').select('*').in('team_id',tids);S.teamPlayers=r.data||[]}else S.teamPlayers=[];
