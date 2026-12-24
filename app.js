@@ -7198,8 +7198,12 @@ async function loadPublicPage(token,bootState){
       window.SWEPlayerPhraseRotation.select({date:regTour.tournament_date,playerId:pl.id,personal,portrait:fixed}):
       (special?draw43(s,gap,regTour.id+pl.id,used,!custom&&president,custom?{lines:s.monthly}:portrait):fixed);
     const story=[s.last?'Dernier SWÉ le '+esc(s.last.split('-').reverse().join('/')):'',line?'<i>'+esc(line)+'</i>':''].filter(Boolean).join(' · ');
+    // Synthetic example only on the explicit TEST22 demo; real registrations use verified server data.
+    const demoPerf=testing&&!special&&/^Joueur test 1(?:$| ·)/.test(pl.name)?{date:'2026-12-20',phrase:'2 buts et 1 passe décisive : marquer et faire marquer, belle combinaison !'}:null;
+    const perf=weekly&&window.SWEPerformancePhrase101?window.SWEPerformancePhrase101.publicLine(s.performance||demoPerf):null;
+    const perfHtml=perf?'<span class="swe-perf-public101"><b>⚽ Dernière performance · '+esc(perf.date)+(demoPerf?' · Démo':'')+'</b><i>'+esc(perf.phrase)+'</i></span>':'';
     return '<span class="chips42">'+chips.join('')+'</span>'+plannedParticipation88(s,planned)+'<span class="story42">'+
-      story+'</span>';
+      story+'</span>'+perfHtml;
   }
   function renderPublicRegistrationList(){
     if(!regTour||!regBox)return;
