@@ -1,0 +1,29 @@
+name: Phrases SWÉ - performance et droits admin
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'player-performance-phrases101.*'
+      - 'tests/player-performance-phrases*.cjs'
+      - '.github/workflows/performance-phrases.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  phrases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/player-performance-phrases.cjs
+      - name: Install browser
+        run: |
+          npm install --prefix /tmp/swe-phrases-qa --no-save --package-lock=false playwright@1.62.1
+          /tmp/swe-phrases-qa/node_modules/.bin/playwright install --with-deps chromium
+      - name: Test editor on mobile and desktop, admin-only
+        env:
+          NODE_PATH: /tmp/swe-phrases-qa/node_modules
+        run: node tests/player-performance-phrases-mobile.cjs
