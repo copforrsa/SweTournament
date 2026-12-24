@@ -7172,7 +7172,12 @@ async function loadPublicPage(token,bootState){
   }
   function badges42(pl,used,special,fallback,planned=false){
     const s=testing?pl.story||{n:pl.n||0}:context42.rows?.[pl.id]||fallback()?.get(pl.id);
-    if(!s)return attendanceSummary88({n:0},planned);
+    if(!s){
+      const base=attendanceSummary88({n:0},planned);
+      const weekly=(testing&&!special)||(!testing&&regTour.format!=='league'&&String(regTour.tournament_date)>='2026-12-24');
+      const phrase=weekly&&window.SWEPlayerPhraseRotation?window.SWEPlayerPhraseRotation.select({date:regTour.tournament_date,playerId:pl.id}):'';
+      return base+(phrase?'<span class="story42"><i>'+esc(phrase)+'</i></span>':'');
+    }
     const gap=s.last?(Date.parse(regTour.tournament_date)-Date.parse(s.last))/86400000:0;
     const chips=[attendanceTag87(s)];
     function add(label,color){chips.push('<span class="rosterTag39 '+color+'">'+label+'</span>')}
@@ -7186,7 +7191,12 @@ async function loadPublicPage(token,bootState){
     const portrait=typeof players45==='undefined'?null:players45[testing?pl.portraitId:pl.id];
     const profile=typeof portraits46==='undefined'?null:portraits46[testing?pl.portraitId:pl.id];
     const custom=Array.isArray(s.monthly);
-    const line=special?draw43(s,gap,regTour.id+pl.id,used,!custom&&president,custom?{lines:s.monthly}:portrait):s.portrait??profile?.[1]??'';
+    const fixed=s.portrait??profile?.[1]??'';
+    const weekly=(testing&&!special)||(!testing&&regTour.format!=='league'&&String(regTour.tournament_date)>='2026-12-24');
+    const personal=custom&&s.monthly.length?s.monthly:(president?president44:portrait?.lines||[]);
+    const line=weekly&&window.SWEPlayerPhraseRotation?
+      window.SWEPlayerPhraseRotation.select({date:regTour.tournament_date,playerId:pl.id,personal,portrait:fixed}):
+      (special?draw43(s,gap,regTour.id+pl.id,used,!custom&&president,custom?{lines:s.monthly}:portrait):fixed);
     const story=[s.last?'Dernier SWÉ le '+esc(s.last.split('-').reverse().join('/')):'',line?'<i>'+esc(line)+'</i>':''].filter(Boolean).join(' · ');
     return '<span class="chips42">'+chips.join('')+'</span>'+plannedParticipation88(s,planned)+'<span class="story42">'+
       story+'</span>';
