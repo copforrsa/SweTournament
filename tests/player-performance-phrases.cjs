@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const {dateLabel,valid,publicLine,metrics}=require('../player-performance-phrases101.js');
+assert.equal(dateLabel('2026-12-20'),'20/12/2026');
+assert.equal(dateLabel('invalid'),'');
+assert.equal(publicLine(null),null);
+assert.equal(publicLine({date:'2026-12-20',phrase:'Masquée',hidden:true}),null);
+assert.deepEqual(publicLine({date:'2026-12-20',phrase:'  4 buts !  '}),{date:'20/12/2026',phrase:'4 buts !'});
+assert.equal(valid('  '),false);assert.equal(valid('x'.repeat(241)),false);assert.equal(valid('Un but !'),true);
+assert.equal(metrics({games:4,goals:2,assists:1,wins:2,clean_sheets:1}),'4 matchs · 2 buts · 1 passe décisive · 2 victoires · 1 match sans but encaissé en équipe');
+console.log('Performance phrase presentation: OK');
