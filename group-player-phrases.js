@@ -62,7 +62,7 @@ function paint65(slot,data){
  }
  const row=data.get(slot.dataset.id)||{};
  if(row.portrait)slot.append(node('small','PORTRAIT SWÉ'),node('blockquote',row.portrait));
- for(const [title,lines] of [['Phrases du mois',row.monthly],['Notes privées du groupe',row.notes]]){
+ for(const [title,lines] of [['Phrases tournantes du SWÉ',row.monthly],['Notes privées du groupe',row.notes]]){
   if(!lines?.length)continue;
   const section=node('details');
   section.append(node('summary',title+' · '+lines.length));
