@@ -1,0 +1,18 @@
+.swe-perf-public101{display:block;box-sizing:border-box;margin:7px 0 0;padding:7px 10px;border-left:3px solid #12976c;background:#eef8f3;border-radius:6px;color:#164c3a;font-size:12px;line-height:1.55;overflow-wrap:anywhere;white-space:normal}
+.swe-perf-public101 b{display:block;font-size:11px;color:#006349;margin-bottom:2px}.swe-perf-public101 i{font-style:normal}
+.swe-perf-admin101{order:-1;box-sizing:border-box;border:1px solid #cfe4d9;border-radius:12px;padding:12px;display:grid;gap:7px;background:#f2faf6;min-width:0;overflow-wrap:anywhere}
+.swe-perf-admin101 p{margin:0;color:#153a30}.swe-perf-admin101 small{font-size:12px;color:#48675c}
+.swe-perf-admin-head101{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}.swe-perf-state101{font-weight:750;color:#006349;font-size:11px;background:#d9f1e4;padding:4px 8px;border-radius:12px}
+.swe-perf-edit101{justify-self:start;min-height:44px;background:#e1f4e9!important;color:#005a41!important;border:1px solid #afd7c1!important;font-weight:800;border-radius:10px;padding:9px 13px}
+.swe-perf-dialog101{box-sizing:border-box;width:min(560px,94vw);max-height:90dvh;padding:0;overflow:auto;border:1px solid #b6d8c6;border-radius:18px;background:white;color:#102c24;box-shadow:0 20px 70px #001c2440}
+.swe-perf-dialog101::backdrop{background:#031e22aa}.swe-perf-dialog101 header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;background:#005f43;color:white;padding:18px}
+.swe-perf-dialog101 h2,.swe-perf-dialog101 header p{color:inherit;margin:0 0 5px}
+.swe-perf-close101{min-height:44px;min-width:44px;background:#fff!important;color:#005f43!important;font-size:23px;border:0;border-radius:10px}
+.swe-perf-body101{padding:18px;display:grid;gap:10px;overflow-wrap:anywhere}.swe-perf-body101 p{margin:0}
+.swe-perf-event101{font-weight:800}.swe-perf-metrics101,.swe-perf-info101{font-size:13px;color:#49665a}.swe-perf-auto101{margin:0;padding:12px;border-left:4px solid #12976c;background:#eef8f3;border-radius:6px}
+.swe-perf-dialog101 label{font-weight:800}.swe-perf-dialog101 textarea{font:inherit;box-sizing:border-box;width:100%;margin:0;padding:10px;border:1px solid #b6d8c6;border-radius:10px;resize:vertical}
+.swe-perf-count101{text-align:right;font-size:12px;color:#527467}.swe-perf-actions101{display:flex;gap:8px;flex-wrap:wrap}.swe-perf-actions101 button{min-height:44px;white-space:normal;overflow-wrap:anywhere;flex:1 1 155px}.swe-perf-status101{font-weight:700;font-size:13px}
+html[data-swe-theme=dark] .swe-perf-public101,html[data-swe-theme=dark] .swe-perf-admin101,html[data-swe-theme=dark] .swe-perf-auto101{background:#203c37;color:#d4f4e6;border-color:#528577}
+html[data-swe-theme=dark] .swe-perf-public101 b,html[data-swe-theme=dark] .swe-perf-admin101 p,html[data-swe-theme=dark] .swe-perf-admin101 small,html[data-swe-theme=dark] .swe-perf-metrics101,html[data-swe-theme=dark] .swe-perf-info101{color:#d4f4e6}
+html[data-swe-theme=dark] .swe-perf-dialog101{background:#16263b;color:#e8f0fa;border-color:#40536a}
+@media(max-width:600px){.swe-perf-edit101{width:100%;justify-self:stretch}.swe-perf-actions101 button{flex:1 1 100%}}
