@@ -1,6 +1,6 @@
-const SW_BUILD='performance101';
+const SW_BUILD='king102';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
-const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png','./startup-visual96.js?v=96b','./app-return98.js?v=98','./app-return98.css?v=98','./player-phrase-rotation.js?v=1','./player-performance-phrases101.js?v=101','./player-performance-phrases101.css?v=101','./app.js?v=performance101'];
+const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png','./startup-visual96.js?v=96b','./app-return98.js?v=98','./app-return98.css?v=98','./player-phrase-rotation.js?v=1','./player-performance-phrases101.js?v=101','./player-performance-phrases101.css?v=101','./app.js?v=king102'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL).catch(()=>{})));
