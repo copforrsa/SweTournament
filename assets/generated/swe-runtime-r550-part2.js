@@ -309,6 +309,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       ]);
       if(teamPlayersRes.error||goalsRes.error||assignmentsRes.error)throw(teamPlayersRes.error||goalsRes.error||assignmentsRes.error);
       S.teamPlayers=teamPlayersRes.data||[];S.goals=goalsRes.data||[];S.matchAssignments=assignmentsRes.data||[];
+      if(typeof refreshTournamentState==='function')await refreshTournamentState(tId);
       if(typeof renderMatches==='function')renderMatches();
       if(typeof renderTeams==='function')renderTeams();
       window.SWE_MOUNT_MATCH_EXTRAS_4306?.(true);

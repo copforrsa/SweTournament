@@ -118,8 +118,7 @@
       }
       if(response.error)throw response.error;
       auditKey='';
-      if(tour.format==='king_of_pitch')await loadAll();
-      else {await loadTournament();renderAll();}
+      await loadTournament();renderAll();
       toast('Match terminé et clôture tracée ✅');
     }catch(error){
       toast(error?.message||'Impossible de terminer le match.');

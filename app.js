@@ -1910,9 +1910,14 @@ async function readWorkspace(w,user){
   if(!editingReview)renderAll();
   return true;
 }
+async function refreshTournamentState(tid){
+  if(!tid)return;
+  const r=await sb.from('tournaments').select('teams_published_at,rotation_state,rotation_mode').eq('id',tid).single();
+  const t=S.tournaments.find(x=>String(x.id)===String(tid));
+  if(!r.error&&r.data&&t)Object.assign(t,r.data);
+}
 async function loadTournament(){
   const t=currentTour();if(!t){S.tPlayers=[];S.teams=[];S.teamPlayers=[];S.matchAssignments=[];S.matches=[];S.goals=[];S.teamBalanceScores=[];S.teamReviewState=null;return}let r;
-  r=await sb.from('tournaments').select('teams_published_at,rotation_state,rotation_mode').eq('id',t.id).single();if(!r.error&&r.data){t.teams_published_at=r.data.teams_published_at;t.rotation_state=r.data.rotation_state;t.rotation_mode=r.data.rotation_mode;}
   r=await sb.from('tournament_players').select('*').eq('tournament_id',t.id);S.tPlayers=r.data||[];
   r=await sb.from('teams').select('*').eq('tournament_id',t.id).order('created_at');S.teams=r.data||[];
   const tids=S.teams.map(x=>x.id);if(tids.length){r=await sb.from('team_players').select('*').in('team_id',tids);S.teamPlayers=r.data||[]}else S.teamPlayers=[];
@@ -1929,6 +1934,7 @@ async function loadTournament(){
     const reviewRes=await sb.rpc('get_tournament_team_review_state',{p_tournament_id:t.id});
     if(!reviewRes.error)S.teamReviewState=reviewRes.data||null;
   }
+  await refreshTournamentState(t.id);
   renderMatchPitchSelect();
 }
 const THIRD_HALF_PAYMENT_MODES={
@@ -6085,7 +6091,7 @@ function subscribeRealtime(){if(S.channel)sb.removeChannel(S.channel);let timer;
 if('serviceWorker' in navigator){
   // Do not mistake a service worker claiming an already-current page for an update.
   // Never interrupt the public registration/payment forms or a live score entry.
-  const pageBuild104='king106-live', dismissedKey104='swe-update-dismissed-build104';
+  const pageBuild104='king107-state', dismissedKey104='swe-update-dismissed-build104';
   let dismissed104='', latest104='', previousController104=navigator.serviceWorker.controller;
   function controllerBuild104(worker){
     return new Promise(resolve=>{

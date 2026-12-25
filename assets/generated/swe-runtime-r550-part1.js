@@ -158,6 +158,7 @@ async function hydrate(tid){
     if(teamIds.length){const tp=await sb.from('team_players').select('*').in('team_id',teamIds);if(!tp.error)state.teamPlayers=tp.data||[]}
     const mids=(state.matches||[]).map(x=>x.id);
     if(mids.length){const gr=await sb.from('goals').select('*').in('match_id',mids);if(!gr.error)state.goals=gr.data||[]}
+    if(typeof refreshTournamentState==='function'&&String(state.activeTour)===String(tid))await refreshTournamentState(tid);
   }catch(e){console.error('SWÉ V43.02 hydrate matchs',e)}
   finally{
     hydrating=false;
