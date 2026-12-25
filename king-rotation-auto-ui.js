@@ -30,7 +30,7 @@ function resolveTie(match,home,away,homeScore,awayScore){
       return null;
     }
     const name=String(match.home_team_id)===holder?home:away;
-    if(!confirm('Match nul sur Carrefour : le Roi en titre '+name+' conserve la couronne.\nLe prétendant descend à Mercedes.\nConfirmer la clôture ?'))return null;
+    if(!confirm('Match nul sur Carrefour : le Roi en titre '+name+' conserve la couronne.\n'+(Number(t.rotation_state?.team_count)===3?'Le prétendant laisse sa place à l’équipe au repos.':'Le prétendant descend sur le terrain inférieur.')+'\nConfirmer la clôture ?'))return null;
     return {tie_break_winner_team_id:holder,tie_break_method_used:'king_retains'};
   }
   let method='penalties_3',description='tirs au but obligatoires avec 3 tireurs (pas de Shifumi)';
@@ -172,6 +172,76 @@ function mountOddTeamCircuit(current,panel,count){
  };
 }
 
+
+function mountOpening102(current,panel,teams){
+ const count=teams.length,k=Math.floor(count/2),matches=(S.matches||[]).filter(m=>String(m.tournament_id)===String(current.id)).sort((a,b)=>a.match_order-b.match_order);
+ const pitches=(current.reserved_pitch_ids||[]).map(id=>(S.sportsPitches||[]).find(p=>String(p.id)===String(id))).filter(Boolean);
+ const prepared=!!current.rotation_state?.opening_prepared,done=matches.filter(m=>m.status==='finished').length;
+ const signature=JSON.stringify(['opening102',current.id,prepared,teams.map(t=>[t.id,t.name]),pitches.map(p=>[p.id,p.name]),matches.map(m=>[m.id,m.status,m.home_team_id,m.away_team_id,m.pitch,m.home_score,m.away_score]),current.tie_break_method]);
+ if(panel.dataset.signature===signature)return;
+ panel.dataset.signature=signature;panel.replaceChildren();
+ panel.append(make('h3','👑 Préparer le premier tour'));
+ if(count<3||count>7){panel.append(make('p',count<3?'Génère les équipes avant de préparer la rotation automatique (3 à 7 équipes).':'La préparation automatique est disponible pour 3 à 7 équipes.'));return;}
+ const lead=make('p',count+' équipes · '+k+' terrain'+(k>1?'s':'')+' · '+k+' match'+(k>1?'s':'')+' à préparer');
+ lead.style.fontWeight='800';panel.append(lead);
+ const explanation=make('p',prepared?'⏳ Premier tour préparé · '+done+' / '+k+' résultats validés. La rotation démarre automatiquement dès le dernier résultat.':'Choisis les premières rencontres à l’avance. Elles resteront à jouer, et la rotation automatique se déclenchera après '+k+' match'+(k>1?'s terminés':' terminé')+'.');
+ panel.append(explanation);
+ if(pitches.length<k){panel.append(make('p','⚠️ Réserve au moins '+k+' terrain'+(k>1?'s':'')+' avant de préparer le premier tour.'));return;}
+ if(matches.length>k||matches.some(m=>m.match_order<1||m.match_order>k)){panel.append(make('p','Des matchs supplémentaires sont déjà enregistrés. Vérifie le tournoi avant de préparer le circuit.'));return;}
+ const teamName=id=>teams.find(t=>String(t.id)===String(id))?.name||'Équipe';
+ if(prepared&&matches.length===k){
+   matches.forEach(m=>{const line=make('p',(m.rotation_role==='king'?'👑 ':m.rotation_role==='middle'?'⚔️ ':'🛡️ ')+(m.pitch||'Terrain')+' · '+teamName(m.home_team_id)+' – '+teamName(m.away_team_id)+' · '+(m.status==='finished'?'✓ Terminé':m.status==='in_progress'?'En cours':'À jouer'));panel.append(line)});
+   if(count%2)panel.append(make('p','🪑 Équipe au repos : '+teamName(current.rotation_state?.bye_team_id)));
+   panel.append(make('p','Les rencontres sont disponibles ci-dessous. Termine chaque match normalement.'));
+   return;
+ }
+ if(!admin()){panel.append(make('p','L’organisateur prépare le premier tour.'));return;}
+ const roleTitles=k===1?['👑 Terrain du Roi']:k===2?['👑 Terrain du Roi','🛡️ Terrain inférieur']:roles.map(r=>r.title);
+ const occupiedTeams=new Set(matches.flatMap(m=>[String(m.home_team_id),String(m.away_team_id)]));
+ const remaining=teams.filter(t=>!occupiedTeams.has(String(t.id)));
+ const usedPitchNames=new Set(matches.map(m=>String(m.pitch||'').trim().toLowerCase()));
+ const available=pitches.filter(p=>!usedPitchNames.has(String(p.name||'').trim().toLowerCase()));
+ const preferred=k===1?[current.king_pitch_id]:k===2?[current.king_pitch_id,current.stream_pitch_id]:[current.king_pitch_id,current.middle_pitch_id,current.stream_pitch_id];
+ const picks=[],selectedPitches=new Set();let nextTeam=0;
+ const choose=(label,items,value,disabled=false)=>{
+   const wrap=make('label');wrap.style.cssText='display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px;font-weight:700;';
+   wrap.append(make('span',label));const select=make('select');select.style.cssText='width:100%;min-width:0;max-width:100%;';select.setAttribute('aria-label',label);
+   for(const item of items){const o=make('option',item.name);o.value=String(item.id);select.append(o);}
+   select.value=String(value||'');select.disabled=disabled;wrap.append(select);return {wrap,select};
+ };
+ for(let i=0;i<k;i++){
+   const m=matches.find(x=>Number(x.match_order)===i+1);
+   const p=m?pitches.find(x=>String(x.name).trim().toLowerCase()===String(m.pitch||'').trim().toLowerCase()):available.find(x=>String(x.id)===String(preferred[i])&&!selectedPitches.has(String(x.id)))||available.find(x=>!selectedPitches.has(String(x.id)));
+   if(p)selectedPitches.add(String(p.id));
+   const field=make('section');field.style.cssText='padding:12px;margin:10px 0;border:1px solid #e1d5b9;border-radius:12px;background:#fff;';
+   const label=make('p','Match '+(i+1)+' · '+roleTitles[i]);label.style.cssText='font-weight:800;margin:0 0 8px;';field.append(label);
+   const pitch=choose('Terrain',pitches,p?.id,!!m);
+   const h=choose('Équipe 1',teams,m?.home_team_id||remaining[nextTeam++]?.id,!!m);
+   const a=choose('Équipe 2',teams,m?.away_team_id||remaining[nextTeam++]?.id,!!m);
+   const row=make('div');row.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;';row.append(h.wrap,a.wrap);field.append(pitch.wrap,row);
+   if(m)field.append(make('small','Match déjà enregistré : les équipes, le terrain et le résultat sont conservés.'));
+   picks.push({pitch:pitch.select,h:h.select,a:a.select});panel.append(field);
+ }
+ const resting=make('p');resting.style.fontWeight='700';
+ const updateRest=()=>{const chosen=picks.flatMap(x=>[x.h.value,x.a.value]);resting.textContent=count%2?'🪑 Équipe au repos : '+(new Set(chosen).size===2*k?teams.filter(t=>!chosen.includes(String(t.id))).map(t=>t.name).join(', '):'Choisis des équipes différentes'):''};
+ if(count%2){panel.append(resting);picks.forEach(x=>{x.h.addEventListener('change',updateRest);x.a.addEventListener('change',updateRest)});updateRest();}
+ const feedback=make('p');feedback.setAttribute('role','status');
+ const button=make('button','Enregistrer les premiers matchs');button.type='button';button.className='primary';button.disabled=pending;
+ panel.append(button,feedback);
+ button.onclick=async()=>{
+   if(pending)return;
+   const roster=picks.map(x=>({home_team_id:x.h.value,away_team_id:x.a.value,pitch_id:x.pitch.value}));
+   if(roster.some(m=>!m.home_team_id||!m.away_team_id||!m.pitch_id)||new Set(roster.flatMap(m=>[m.home_team_id,m.away_team_id])).size!==2*k||new Set(roster.map(m=>m.pitch_id)).size!==k){feedback.textContent='Choisis des équipes et des terrains tous distincts.';return;}
+   pending=true;button.disabled=true;feedback.textContent='Enregistrement du premier tour…';
+   try{
+    const {data,error}=await sb.rpc('swe_king_prepare_initial102',{p_tournament_id:current.id,p_matches:roster,p_tie_break_method:current.tie_break_method||'shifumi_1'});
+    if(error)throw error;
+    await refresh();toast(data?.rotation?.generated?'👑 Tour suivant créé automatiquement':'👑 Premier tour préparé. Rotation automatique après '+k+' résultat'+(k>1?'s':'')+'.');
+   }catch(error){feedback.textContent=error?.message||'Préparation impossible';button.disabled=false;}
+   finally{pending=false}
+ };
+}
+
 function mount(){
   const current=tour();
   let panel=document.getElementById('sweKingCircuit');
@@ -186,8 +256,11 @@ function mount(){
     panel.style.cssText='margin:10px 0 16px;padding:14px;border:2px solid #d4a64a;border-radius:14px;background:#fffcf3;';
     anchor.after(panel);
   }
-  const teamCount=(S.teams||[]).filter(x=>String(x.tournament_id)===String(current.id)).length;
-  if(teamCount===5||teamCount===7){mountOddTeamCircuit(current,panel,teamCount);return;}
+  const teams=(S.teams||[]).filter(x=>String(x.tournament_id)===String(current.id));
+  const teamCount=teams.length;
+  const live=!!current.rotation_state?.initialized&&current.rotation_mode==='king_of_pitch';
+  if(!live && teamCount!==2){mountOpening102(current,panel,teams);return;}
+  if(teamCount===3||teamCount===5||teamCount===7){mountOddTeamCircuit(current,panel,teamCount);return;}
   const fourTeams=teamCount===4;
   if(fourTeams){mountFourTeamCircuit(current,panel);return;}
   const active=current.rotation_mode==='king_of_pitch'&&!!current.rotation_state?.initialized;
