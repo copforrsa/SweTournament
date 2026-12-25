@@ -77,8 +77,9 @@ function mountFourTeamCircuit(current,panel){
  if(panel.dataset.signature===signature)return;
  panel.dataset.signature=signature;panel.replaceChildren();
  panel.append(make('h3','👑 Roi du Terrain — 4 équipes / 2 terrains'));
- panel.append(make('p','👑 Carrefour : le gagnant conserve le terrain du Roi. ⚔️ Mercedes : le vainqueur monte défier le Roi, les autres équipes jouent sur Mercedes.'));
- if((current.reserved_pitch_ids||[]).length!==2){panel.append(make('p','⚠️ Le circuit à 4 équipes nécessite exactement 2 terrains réservés : Carrefour et Mercedes. Corrige la réservation avant de lancer les rotations.'));return;}
+ const pitchName=id=>(S.sportsPitches||[]).find(p=>String(p.id)===String(id))?.name||'Terrain inférieur';
+ panel.append(make('p','👑 '+pitchName(current.king_pitch_id)+' : le gagnant conserve le terrain du Roi. ⚔️ '+pitchName(current.stream_pitch_id)+' : le vainqueur monte défier le Roi, les autres équipes restent sur le terrain inférieur.'));
+ if(!active&&(current.reserved_pitch_ids||[]).length!==2){panel.append(make('p','⚠️ Le circuit à 4 équipes nécessite exactement 2 terrains réservés : Carrefour et Mercedes. Corrige la réservation avant de lancer les rotations.'));return;}
  if(active){
   const status=make('p','✅ Circuit actif · Tour '+round+' · '+done+' / 2 matchs terminés');
   status.style.fontWeight='700';panel.append(status);
