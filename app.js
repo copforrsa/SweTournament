@@ -126,8 +126,8 @@ function attendanceLevel87(story){
 function attendanceTag87(story){
  const [style,title]=attendanceLevel87(story);
  const total=Number(story?.recent_total)||0,played=Number(story?.recent_played)||0;
- const detail=total>0?' · '+played+'/'+total:'';
- return '<span class="rosterTag39 '+style+'" title="'+esc(title+detail+(total?' SWÉ':''))+'">'+title+detail+'</span>';
+ const detail=[title,total>0?'Présence : '+played+' SWÉ sur '+total+' SWÉ terminés':'Aucune présence historique enregistrée',(Number(story?.n)||0)+' participation'+(Number(story?.n)===1?'':'s')+' au total',story?.games!=null?Number(story.games||0)+' match'+(Number(story.games)===1?'':'s')+' disputé'+(Number(story.games)===1?'':'s'):''].filter(Boolean).join(' · ');
+ return '<span class="rosterTag39 '+style+' swe-attendance103" tabindex="0" title="'+esc(detail)+'" aria-label="'+esc(detail)+'" data-attendance-info103="'+esc(detail)+'">'+title+'</span>';
 }
 // Une inscription ne devient une présence historique qu'après la clôture du SWÉ.
 function isPlannedParticipation88(t,r){
@@ -3857,6 +3857,7 @@ function renderTournaments(){
       coolerAssignments.querySelector('[data-save-third-half-assignments]').onclick=async e=>{const b=e.currentTarget;if(paymentSelect.value&&!registeredIds.has(String(paymentSelect.value)))return toast('Le responsable du lien doit être inscrit au tournoi.');b.disabled=true;b.textContent='Enregistrement…';const {data,error}=await sb.rpc('admin_save_third_half_assignments_v2',{p_tournament_id:t.id,p_payment_player_id:paymentSelect.value||null,p_cooler_player_id:coolerSelect.value||null,p_ice_player_id:iceSelect.value||null});if(error){b.disabled=false;b.textContent='Enregistrer les 3 affectations';return toast(error.message)}await loadAll();toast(data?.payment_responsible_registered?'Les 3 affectations sont enregistrées ✅':'Organisation enregistrée ✅');};
       thirdCb.onchange=()=>coolerAssignments.classList.toggle('hidden',!thirdCb.checked);
       reg.appendChild(coolerAssignments);
+      if(isAdmin()||S.isSuperAdmin)window.SWERegistrationComments103?.mount(reg,t);
 
       const organizationSection=document.createElement('section');organizationSection.className='tournament-action-section';organizationSection.dataset.tournamentSection='match';organizationSection.innerHTML='<div class="tournament-action-heading"><span class="tournament-step-number">2</span><div><h3>⚽ Organisation du match</h3><p>Terrain, consignes et liens utiles</p></div></div>';
       const editDetails=document.createElement('div');
@@ -4387,6 +4388,8 @@ $('#createTournament').onclick=async()=>{
       status:'draft',
       max_players:Math.max(10,Math.min(workspaceTournamentPlayerCap(),Number($('#tourMaxPlayers').value)||workspaceTournamentPlayerCap())),
       registration_open:$('#tourRegistrationOpen').checked,
+      registration_profile_comments_enabled:$('#tourProfileComments103')?.checked!==false,
+      registration_event_comments_enabled:$('#tourEventComments103')?.checked!==false,
       registration_deadline:registrationDeadline,
       complex_id:complexId,
       reserved_pitch_ids:pitchIds,
@@ -7072,8 +7075,8 @@ async function loadPublicPage(token,bootState){
   function legend42(){
     const mine=context42.rows?.[context42.mine];
     return '<details id="legend42"'+($('#legend42')?.open?' open':'')+'><summary>Comprendre les badges</summary>'+
-      '<div><b>Nouveau</b> · Aucun SWÉ terminé<br><b>De retour</b> · 1 ou 2 participations terminées<br><b>Pilier du groupe</b> · Au moins 10 participations et 90 % de présence<br><b>Régulier</b> · Au moins 5 participations et 70 % de présence<br><b>Habitué</b> · Au moins 3 participations et 40 % de présence<br><b>Occasionnel</b> · Au moins 3 participations et moins de 40 % de présence<br>Le badge le plus élevé dont les conditions sont remplies est attribué automatiquement. Le ratio compte les 10 derniers SWÉ terminés depuis la première participation. Une inscription confirmée indique séparément la participation prévue ; elle ne compte pas encore dans le ratio.<br><b>Longue absence</b> · Retour après 60 jours ou plus<br><b>Retour de blessure</b> · Affiché au choix du joueur<br><b>Pionnier</b> · Présent au premier SWÉ enregistré du groupe<br><b>Légende</b> · Plus de 50 matchs joués avec le groupe</div></details>'+
-      (mine?'<button type="button" class="soft" id="back42">'+(mine.back?'Retirer mon badge':'Afficher publiquement « Retour de blessure »')+' sur cette feuille</button>':'');
+      '<div><b>Nouveau</b> · Aucun SWÉ terminé<br><b>De retour</b> · 1 ou 2 participations terminées<br><b>Pilier du groupe</b> · Au moins 10 participations et 90 % de présence<br><b>Régulier</b> · Au moins 5 participations et 70 % de présence<br><b>Habitué</b> · Au moins 3 participations et 40 % de présence<br><b>Occasionnel</b> · Au moins 3 participations et moins de 40 % de présence<br>Le badge le plus élevé dont les conditions sont remplies est attribué automatiquement. Survole le badge (ou touche-le sur mobile) pour voir la présence sur les 10 derniers SWÉ, les participations et le nombre de matchs disputés. La <b>note en match</b> est distincte : moyenne des notes calculées sur les trois derniers SWÉ réellement joués. Sans match enregistré, la note de départ est 5/10. Une inscription confirmée ne compte pas encore dans l’assiduité.<br><b>Longue absence</b> · Retour après 60 jours ou plus<br><b>Retour de blessure</b> · Affiché au choix du joueur<br><b>Pionnier</b> · Présent au premier SWÉ enregistré du groupe<br><b>Légende</b> · Plus de 50 matchs joués avec le groupe</div></details>'+
+      (mine?'<button type="button" class="soft swe-injury-button103" id="back42" aria-pressed="'+(mine.back?'true':'false')+'">'+(mine.back?'Retirer le badge « Retour de blessure »':'Afficher mon retour de blessure')+'</button>':'');
   }
   // Chaque feuille partage la même réserve entre titulaires et liste d’attente.
   const messages43={
@@ -7174,22 +7177,30 @@ async function loadPublicPage(token,bootState){
     }
     return rows;
   }
+  function matchRatingBadge103(story){
+    if(!publicPlayerRatingsEnabled||!story||story.match_rating==null||!Number.isFinite(Number(story.match_rating)))return '';
+    const games=Number(story.match_rating_games||0),swes=Number(story.match_rating_swes||0);
+    const provisional=!games;
+    const value=Number(story.match_rating).toLocaleString('fr-FR',{minimumFractionDigits:provisional?0:1,maximumFractionDigits:1});
+    const label=provisional?'Note de départ':'Note en match';
+    const detail=provisional?'Aucun match enregistré : 5/10 est une note de départ, pas une évaluation.':'Moyenne des notes de '+games+' match'+(games>1?'s':'')+(swes===1?' sur le dernier SWÉ réellement joué':' sur les '+swes+' derniers SWÉ réellement joués')+'. Calculée à partir des résultats, buts et passes ; aucune note privée.';
+    return '<span class="swe-match-rating103'+(provisional?' provisional':'')+'" title="'+esc(detail)+'" aria-label="'+esc(label+' '+value+' sur 10. '+detail)+'"><span>'+label+'</span> <b>'+value+'/10</b></span>';
+  }
   function badges42(pl,used,special,fallback,planned=false){
-    const s=testing?pl.story||{n:pl.n||0}:context42.rows?.[pl.id]||fallback()?.get(pl.id);
-    if(!s){
-      const base=attendanceSummary88({n:0},planned);
-      const weekly=(testing&&!special)||(!testing&&regTour.format!=='league'&&String(regTour.tournament_date)>='2026-12-24');
-      const phrase=weekly&&window.SWEPlayerPhraseRotation?window.SWEPlayerPhraseRotation.select({date:regTour.tournament_date,playerId:pl.id}):'';
-      return base+(phrase?'<span class="story42"><i>'+esc(phrase)+'</i></span>':'');
-    }
+    const fromServer=context42.rows?.[pl.id];
+    const s=testing?pl.story||{n:pl.n||0}:fromServer||fallback()?.get(pl.id)||{n:0};
+    const ready=testing||!!context42.rows;
+    const profileOn=ready&&context42.profile_comments_enabled!==false;
+    const eventOn=ready&&context42.event_comments_enabled!==false;
+    const eventComment=eventOn&&typeof s.event_comment==='string'?s.event_comment.trim():'';
     const gap=s.last?(Date.parse(regTour.tournament_date)-Date.parse(s.last))/86400000:0;
     const chips=[attendanceTag87(s)];
     function add(label,color){chips.push('<span class="rosterTag39 '+color+'">'+label+'</span>')}
     if(gap>=60)add('Retour après une longue absence','blue42');
-    if(s.back)add('Retour de blessure','rose42');
+    if(s.back)add('Retour de blessure','swe-injury-badge103');
     if(s.pioneer)add('Pionnier','first');
     if(testing&&s.legendDemo)add('★ Légende','gold42');
-    else if(s.games>50)add('★ Légende · '+Number(s.games)+' matchs','gold42');
+    else if(s.games>50)chips.push('<span class="rosterTag39 gold42" title="'+Number(s.games)+' matchs disputés" aria-label="Légende · '+Number(s.games)+' matchs disputés">★ Légende</span>');
     const president=testing?pl.demoPresident===true:pl.id==='fc36cc8b-fa48-4e24-bfd5-64a651ea4c4e';
     if(president)add('👑 Président','gold42');
     const portrait=typeof players45==='undefined'?null:players45[testing?pl.portraitId:pl.id];
@@ -7198,16 +7209,17 @@ async function loadPublicPage(token,bootState){
     const fixed=s.portrait??profile?.[1]??'';
     const weekly=(testing&&!special)||(!testing&&regTour.format!=='league'&&String(regTour.tournament_date)>='2026-12-24');
     const personal=custom&&s.monthly.length?s.monthly:(president?president44:portrait?.lines||[]);
-    const line=weekly&&window.SWEPlayerPhraseRotation?
+    const hasProfile=!!(personal.length||fixed);
+    const line=profileOn&&(!eventComment||hasProfile)?(weekly&&window.SWEPlayerPhraseRotation?
       window.SWEPlayerPhraseRotation.select({date:regTour.tournament_date,playerId:pl.id,personal,portrait:fixed}):
-      (special?draw43(s,gap,regTour.id+pl.id,used,!custom&&president,custom?{lines:s.monthly}:portrait):fixed);
+      (special?draw43(s,gap,regTour.id+pl.id,used,!custom&&president,custom?{lines:s.monthly}:portrait):fixed)):'';
     const story=[s.last?'Dernier SWÉ le '+esc(s.last.split('-').reverse().join('/')):'',line?'<i>'+esc(line)+'</i>':''].filter(Boolean).join(' · ');
-    // Synthetic example only on the explicit TEST22 demo; real registrations use verified server data.
-    const demoPerf=testing&&!special&&/^Joueur test 1(?:$| ·)/.test(pl.name)?{date:'2026-12-20',phrase:'2 buts et 1 passe décisive : marquer et faire marquer, belle combinaison !'}:null;
-    const perf=weekly&&window.SWEPerformancePhrase101?window.SWEPerformancePhrase101.publicLine(s.performance||demoPerf):null;
+    // Synthetic example only on the explicit TEST22 demo.
+    const demoPerf=testing&&!special&&/^Joueur test 1(?:$| ·)/.test(pl.name)?{date:'2026-12-20',phrase:'Dé bit épi an pas désiziv : ou sav matjé, ou sav fè matjé !'}:null;
+    const perf=eventOn&&!eventComment&&weekly&&window.SWEPerformancePhrase101?window.SWEPerformancePhrase101.publicLine(s.performance||demoPerf):null;
+    const eventHtml=eventComment?'<span class="swe-event-comment103"><i>'+esc(eventComment)+'</i></span>':'';
     const perfHtml=perf?'<span class="swe-perf-public101"><b>⚽ Dernière performance · '+esc(perf.date)+(demoPerf?' · Démo':'')+'</b><i>'+esc(perf.phrase)+'</i></span>':'';
-    return '<span class="chips42">'+chips.join('')+'</span>'+plannedParticipation88(s,planned)+'<span class="story42">'+
-      story+'</span>'+perfHtml;
+    return '<span class="chips42">'+chips.join('')+matchRatingBadge103(fromServer||null)+'</span>'+plannedParticipation88(s,planned)+(story?'<span class="story42">'+story+'</span>':'')+eventHtml+perfHtml;
   }
   function renderPublicRegistrationList(){
     if(!regTour||!regBox)return;
@@ -7226,7 +7238,7 @@ async function loadPublicPage(token,bootState){
       const pl=playerMap.get(r.player_id);if(!pl)return '';
       const team=playerTeam.get(String(r.player_id));
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
-      const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
+      const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Invité de '+host.name):publicGuestLabel(pl));
       const tag=badges42(pl,used43,special,fallback,isPlannedParticipation88(regTour,r));
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
       return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(testing?pl.name.replace(/ · démo$/, ''):pl.name)+publicRegistrationPaidBadge(r,team)+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(team?'<div class="muted" style="margin-top:3px;font-size:12px;font-weight:800;color:#145b9b">⚽ Équipe '+esc(team.name||'sans nom')+'</div>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:'+(r.is_substitute?'#b45309':'#15803d')+'">'+(r.is_substitute?'Remplaçant':'Confirmé')+'</span></div>';
@@ -7234,7 +7246,7 @@ async function loadPublicPage(token,bootState){
     const waitRows=waiting.map((r,i)=>{
       const pl=playerMap.get(r.player_id);if(!pl)return '';
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
-      const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Guest de '+host.name):publicGuestLabel(pl));
+      const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Invité de '+host.name):publicGuestLabel(pl));
       const tag=badges42(pl,used43,special,fallback);
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
       return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl.name)+publicRegistrationPaidBadge(r,playerTeam.get(String(r.player_id)))+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:#b45309">Attente</span></div>';

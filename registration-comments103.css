@@ -1,0 +1,36 @@
+/* Registration: distinguish activity and performance; keep controls compact on mobile. */
+#back42.swe-injury-button103 {
+ background:#facc15!important;color:#422006!important;border:1px solid #e6b809!important;
+ font-weight:800!important;white-space:normal!important;text-align:left!important;
+ padding:10px 13px!important;border-radius:10px!important;
+}
+#back42.swe-injury-button103[aria-pressed="true"] {background:#fff1b1!important;}
+.rosterTag39.swe-injury-badge103 {background:#fef3c7!important;color:#854d0e!important;border-color:#eab308!important;}
+.swe-attendance103 {position:relative;cursor:help;outline-offset:3px;}
+.swe-attendance103:focus-visible {outline:2px solid #137959;}
+.swe-attendance103:focus::after {
+ content:attr(data-attendance-info103);position:absolute;z-index:90;top:calc(100% + 5px);
+ left:0;width:max-content;max-width:min(235px,calc(100vw - 110px));white-space:normal;
+ font-size:11px;font-weight:600;line-height:1.45;text-align:left;padding:8px 10px;
+ background:#102f29;color:#fff;border-radius:8px;box-shadow:0 6px 16px #132f2933;pointer-events:none;
+}
+.swe-match-rating103 {display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid #93c9e8;border-radius:9px;
+ background:#e9f5fc;color:#114b76;font-size:11px;font-weight:700;line-height:1.3;white-space:nowrap;vertical-align:middle;}
+.swe-match-rating103 b {font-weight:900;font-size:12px;}
+.swe-match-rating103.provisional {background:#f7f5ed;color:#6b5422;border-color:#ddca90;}
+.swe-event-comment103 {display:block;margin-top:3px;font-size:13px;line-height:1.5;color:inherit;overflow-wrap:anywhere;}
+.swe-event-comment103 i {font-style:normal;}
+.swe-registration-settings103 {display:flex;flex-direction:column;gap:9px;min-width:0;margin:12px 0;padding:14px;}
+.swe-registration-settings103 h3 {margin:0;font-size:15px;}
+.swe-registration-settings103 label {display:flex;align-items:flex-start;gap:9px;font-size:13px;font-weight:650;line-height:1.45;min-width:0;}
+.swe-registration-settings103 label input[type=checkbox] {width:17px!important;height:17px!important;flex:0 0 17px;margin:2px 0 0;accent-color:#086247;}
+.swe-registration-settings103 label span {min-width:0;white-space:normal;overflow-wrap:break-word;}
+.swe-registration-settings103 small {font-size:12px;line-height:1.45;}
+.swe-comments-feedback103 {font-size:12px;color:inherit;margin:2px 0;min-height:1em;}
+.swe-comments-edit103 {border-top:1px solid #93a6a044;padding-top:8px;}
+.swe-comments-edit103 summary {font-weight:800;cursor:pointer;font-size:13px;}
+.swe-comments-body103 {display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+.swe-comments-body103 input,.swe-comments-body103 select,.swe-comments-body103 textarea {width:100%;min-width:0;box-sizing:border-box;}
+.swe-comments-body103 .row {display:flex;flex-wrap:wrap;gap:7px;}
+.swe-comments-body103 .row button {flex:1 1 155px;white-space:normal;min-width:0;}
+@media(max-width:520px){.swe-registration-settings103{padding:10px}.swe-comments-body103 .row button{flex:1 1 100%}}

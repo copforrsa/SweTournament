@@ -6,14 +6,14 @@
 })(typeof globalThis==='undefined'?this:globalThis,function(){
   'use strict';
   const fallback=[
-    "Un seul mot d’ordre : jouer ensemble et se faire plaisir !",
-    "Le dimanche, le ballon donne le tempo. À toi de jouer !",
-    "Le terrain est prêt, les coéquipiers aussi. Place au jeu !",
-    "Une bonne passe peut changer tout un match. Fais parler le collectif !",
-    "Pas besoin de promesses : le prochain coup de sifflet suffit !",
-    "Du jeu, du respect et de la bonne humeur : la recette du SWÉ.",
-    "Le ballon est rond, le scénario reste à écrire.",
-    "Le rendez-vous est pris ! Que le meilleur collectif gagne."
+    "An sèl bagay pou fè : jwé ansanm épi pran plézi nou !",
+    "Dimanch, sé balon-an ki ka ba nou balan. Annou jwé !",
+    "Tèren-an paré, konpayèl-la paré : annou fè bèl jwèt !",
+    "An bon pas pé chanjé tout an match. Fè ékip-la palé !",
+    "Pa bizwen pwomès, sé pyé nou ki kay palé anlè tèren-an !",
+    "Bon jwèt, respé épi bon lèspri : sé sa SWÉ yé.",
+    "Balon-an won, istwa match-la poko ékri !",
+    "Randevou-a pwan : sé pi bèl jwèt ékip-la ki ké genyen !"
   ];
   const canonical=s=>String(s||'').trim().normalize('NFC').toLocaleLowerCase('fr');
   function distinct(lines,portrait){
