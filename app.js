@@ -4964,9 +4964,12 @@ function renderMatches(){
   const isLeagueMatch=current?.format==='league';
   const req=$('#leaguePitchRequirement');
   if(req)req.classList.toggle('hidden',!isLeagueMatch);
+  const kingPrep=current?.format==='king_of_pitch'&&!current.rotation_state?.initialized&&S.teams.length>=3&&S.teams.length<=7;
+  const createAdminCard=$('#matchCreateAdminCard');
+  if(createAdminCard)createAdminCard.classList.toggle('swe-king-opening-hidden102',!!kingPrep);
   const rr=$('#roundRobin');
   if(rr){
-    const autoRotation=current?.rotation_mode==='king_of_pitch'&&current.rotation_state?.initialized;
+    const autoRotation=current?.format==='king_of_pitch'&&(current.rotation_state?.initialized||kingPrep);
     rr.classList.toggle('hidden',!!autoRotation);
     rr.disabled=!!isLeagueMatch||!!autoRotation;
     rr.title=autoRotation?'Termine les matchs en cours : le circuit crée la suite automatiquement.':isLeagueMatch?'En Ligue, crée chaque match individuellement afin d’indiquer son terrain.':'';
@@ -5011,7 +5014,7 @@ function renderMatches(){
     }
     d.appendChild(buildMatchPlayerManager(m,home,away));
 
-    if(canManageMatchStructure()){
+    if(canManageMatchStructure()&&!(current?.rotation_state?.opening_prepared&&!current.rotation_state?.initialized&&m.rotation_generated)){
       const actions=document.createElement('div');actions.className='row';actions.style.marginTop='8px';
       const edit=document.createElement('button');edit.textContent='Modifier';
       const del=document.createElement('button');del.textContent='Supprimer';del.className='danger';
@@ -5143,6 +5146,7 @@ function confirmKingMatchChange(t,action,match){
 $('#addMatch').onclick=async()=>{
   if(isCoorg()&&!hasTemporaryAdmin()&&!S.myPermissions.can_enter_scores)return toast('Tu n’es pas autorisé à saisir les scores.');
   const t=currentTour(),home=$('#homeTeam').value,away=$('#awayTeam').value,pitch=$('#pitch').value;
+  if(t?.format==='king_of_pitch'&&!t.rotation_state?.initialized&&S.teams.length>=3&&S.teams.length<=7)return toast('Utilise « Préparer le premier tour » pour choisir les premières rencontres.');
   if(!t||!home||!away||home===away)return toast('Choisis deux équipes différentes');
   if(kingCircuitStarted(t)){
     if(!pitch)return toast('Choisis le terrain pour cette rencontre personnalisée.');
@@ -5152,7 +5156,7 @@ $('#addMatch').onclick=async()=>{
   const {error}=await sb.from('matches').insert({tournament_id:t.id,home_team_id:home,away_team_id:away,match_order:kingCircuitStarted(t)?Math.max(9999,...S.matches.map(m=>Number(m.match_order)||0))+1:Math.max(0,...S.matches.map(m=>Number(m.match_order)||0))+1,pitch:pitch||null,round_label:$('#roundLabel').value.trim()||null,...(kingCircuitStarted(t)?{king_custom_match:true}:{})});
   if(error)toast(error.message);else{ $('#pitch').value='';$('#roundLabel').value='';await loadTournament();renderMatches();document.dispatchEvent(new Event('swe:rendered'));toast('Match créé ✅'); }
 };
-$('#roundRobin').onclick=async()=>{const t=currentTour();if(t?.rotation_mode==='king_of_pitch'&&t.rotation_state?.initialized)return toast('Le circuit est actif. Termine les matchs en cours pour créer la suite automatiquement.');if(!t||S.teams.length<2)return toast('Crée les équipes d’abord');if(t.format==='league')return toast('En Ligue, crée les matchs un par un afin d’indiquer le terrain de chaque match.');const existing=new Set(S.matches.map(m=>[m.home_team_id,m.away_team_id].sort().join('|'))),rows=[];let n=S.matches.length+1;for(let i=0;i<S.teams.length;i++)for(let j=i+1;j<S.teams.length;j++){const key=[S.teams[i].id,S.teams[j].id].sort().join('|');if(!existing.has(key))rows.push({tournament_id:t.id,home_team_id:S.teams[i].id,away_team_id:S.teams[j].id,match_order:n++})}if(!rows.length)return toast('Tous les matchs existent déjà');const {error}=await sb.from('matches').insert(rows);error?toast(error.message):toast(rows.length+' matchs générés')};
+$('#roundRobin').onclick=async()=>{const t=currentTour();if(t?.format==='king_of_pitch'&&(t.rotation_state?.initialized||S.teams.length>=3&&S.teams.length<=7))return toast('Utilise la préparation du premier tour, puis termine les matchs en cours. Termine les matchs en cours pour créer la suite automatiquement.');if(!t||S.teams.length<2)return toast('Crée les équipes d’abord');if(t.format==='league')return toast('En Ligue, crée les matchs un par un afin d’indiquer le terrain de chaque match.');const existing=new Set(S.matches.map(m=>[m.home_team_id,m.away_team_id].sort().join('|'))),rows=[];let n=S.matches.length+1;for(let i=0;i<S.teams.length;i++)for(let j=i+1;j<S.teams.length;j++){const key=[S.teams[i].id,S.teams[j].id].sort().join('|');if(!existing.has(key))rows.push({tournament_id:t.id,home_team_id:S.teams[i].id,away_team_id:S.teams[j].id,match_order:n++})}if(!rows.length)return toast('Tous les matchs existent déjà');const {error}=await sb.from('matches').insert(rows);error?toast(error.message):toast(rows.length+' matchs générés')};
 
 
 function setupIce70(){
