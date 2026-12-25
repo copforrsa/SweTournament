@@ -1,6 +1,6 @@
-const SW_BUILD='fr104';
+const SW_BUILD='king106-live';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
-const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png','./startup-visual96.js?v=96b','./app-return98.js?v=98','./app-return98.css?v=98','./player-phrase-rotation.js?v=104','./player-performance-phrases101.js?v=101','./player-performance-phrases101.css?v=101','./registration-comments103.js?v=103','./registration-comments103.css?v=103','./app.js?v=fr104'];
+const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png','./startup-visual96.js?v=96b','./app-return98.js?v=98','./app-return98.css?v=98','./player-phrase-rotation.js?v=104','./player-performance-phrases101.js?v=101','./player-performance-phrases101.css?v=101','./registration-comments103.js?v=103','./registration-comments103.css?v=103','./app.js?v=king106-live'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL).catch(()=>{})));

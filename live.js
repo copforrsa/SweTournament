@@ -88,6 +88,22 @@ function statRows(rows,key,label){
  return '<div class="live-stat-top">'+top.map(item).join('')+'</div>'+(more.length?'<details class="live-stat-more"><summary>Développer le classement • '+more.length+' autre'+(more.length>1?'s':'')+'</summary><div class="live-stat-rest">'+more.map(item).join('')+'</div></details>':'');
 }
 async function resolve(){const s=params.get('s');if(!s||token&&tournamentId)return;const r=await sb.rpc('resolve_public_tournament_short_link',{p_code:s});if(r.error)throw r.error;if(!r.data?.public_token||!r.data?.tournament_id)throw new Error('Lien Live invalide.');token=r.data.public_token;tournamentId=r.data.tournament_id}
+function kingRestStatus(tour,teams,matches,finished){
+ const state=tour.rotation_state||{}, count=teams.length;
+ if(finished||(tour.format!=='king_of_pitch'&&tour.rotation_mode!=='king_of_pitch')||![3,5,7].includes(count)||(!state.opening_prepared&&!state.initialized))return '';
+ const round=Math.max(1,Number(state.round)||1), k=(count-1)/2;
+ const current=matches.filter(m=>Number(m.match_order)>k*(round-1)&&Number(m.match_order)<=k*round);
+ if(current.length!==k)return '';
+ const activeTeams=new Set(current.flatMap(m=>[String(m.home_team_id),String(m.away_team_id)]));
+ const candidates=teams.filter(t=>!activeTeams.has(String(t.id)));
+ if(candidates.length!==1)return '';
+ const resting=candidates[0];
+ if(state.bye_team_id&&String(resting.id)!==String(state.bye_team_id))return '';
+ const done=current.filter(m=>m.finished_at||m.status==='finished').length;
+ const summary='Tour '+round+' · '+done+' / '+k+' matchs terminés';
+ if(done===k&&state.stop_after_round)return '<div class="live-king-rest" role="status"><strong>⏸️ Rotation en pause</strong><span>'+esc(summary)+'</span></div>';
+ return '<div class="live-king-rest" role="status"><span>'+esc(summary)+'</span><strong>🪑 Équipe au repos : '+esc(resting.name)+'</strong></div>';
+}
 function render(data){
  const tour=(data.tournaments||[]).find(t=>String(t.id)===String(tournamentId));if(!tour)throw new Error('Ce tournoi est introuvable.');
  interrupted=!data.is_test&&tour.rotation_state?.completion_reason==='interrupted_no_winner';
@@ -188,7 +204,9 @@ function render(data){
   :'<p class="muted">Classement indisponible.</p>';
  const individual=new Map();goals.forEach(g=>{const scorerId=String(g.scorer_player_id||'');if(scorerId&&players.has(scorerId)){if(!individual.has(scorerId))individual.set(scorerId,{name:players.get(scorerId).name,g:0,a:0});individual.get(scorerId).g++}const assisterId=String(g.assister_player_id||'');if(assisterId&&players.has(assisterId)){if(!individual.has(assisterId))individual.set(assisterId,{name:players.get(assisterId).name,g:0,a:0});individual.get(assisterId).a++}});
  const playerStats=[...individual.values()];const scorers=competitionRanks(playerStats.filter(x=>x.g>0).sort((a,b)=>b.g-a.g||a.name.localeCompare(b.name,'fr')),'g');const assists=competitionRanks(playerStats.filter(x=>x.a>0).sort((a,b)=>b.a-a.a||a.name.localeCompare(b.name,'fr')),'a');$('#liveScorers').innerHTML=statRows(scorers,'g','but');$('#liveAssists').innerHTML=statRows(assists,'a','passe');
- $('#liveMatches').innerHTML=matches.length?(()=>{
+ const resultsExpanded=!!$('#liveMatches').querySelector('details.live-matches-disclosure[open]');
+ const restStatus=kingRestStatus(tour,teams,matches,tournamentFinished);
+ $('#liveMatches').innerHTML=restStatus+(matches.length?(()=>{
    const matchGroup=m=>{
      if(m.format_stage==='qualification')return m.round_label?.split(' · ')[0]||'Qualifications';
      if(m.format_stage==='conquest_1')return 'Conquête 1';
@@ -203,7 +221,7 @@ function render(data){
      const fastWinner=tour.format==='fast_conquest'?m.tie_break_winner_team_id:null;const homeWon=finished&&(hs>as||fastWinner===m.home_team_id),awayWon=finished&&(as>hs||fastWinner===m.away_team_id),homeLost=finished&&awayWon,awayLost=finished&&homeWon;
      const teamLabel=(team,won,lost)=>'<span class="live-team-name '+(won?'is-conqueror ':'')+(lost?'is-loser':'')+'">'+(won?'<small>⚔️ CONQUÉRANTS</small>':'')+esc(team?.name||'?')+(lost?'<em>Défaite</em>':'')+'</span>';
      const events=(goalsByMatch.get(String(m.id))||[]).map(g=>{const scorer=players.get(String(g.scorer_player_id||''));const assister=players.get(String(g.assister_player_id||''));const gt=teamMap.get(String(g.team_id||''));return '<div class="live-match-event">⚽ <b>'+esc(scorer?.name||'Buteur')+'</b>'+(assister?' <span>← passe de <b>'+esc(assister.name)+'</b></span>':' <span>• sans passe</span>')+(gt?' <span>• '+esc(gt.name)+'</span>':'')+'</div>'}).join('');
-     return '<article class="live-match"><div><div class="muted">Match '+Number(m.match_order||0)+(m.pitch?' • '+esc(m.pitch):'')+' • '+st+(tour.format==='fast_conquest'?' • '+esc(m.round_label||''):'')+'</div><div class="live-match-teams">'+teamLabel(h,homeWon,homeLost)+'<span class="live-score">'+hs+' - '+as+'</span>'+teamLabel(a,awayWon,awayLost)+'</div>'+(events?'<div class="live-match-events">'+events+'</div>':'')+'</div></article>';
+     return '<article class="live-match"><div><div class="muted">Match '+Number(m.match_order||0)+(m.pitch?' • '+esc(m.pitch):'')+' • '+st+(tour.format==='fast_conquest'||kingFormat?' • '+esc(m.round_label||''):'')+'</div><div class="live-match-teams">'+teamLabel(h,homeWon,homeLost)+'<span class="live-score">'+hs+' - '+as+'</span>'+teamLabel(a,awayWon,awayLost)+'</div>'+(events?'<div class="live-match-events">'+events+'</div>':'')+'</div></article>';
    });
    const groups=new Map();
    matches.forEach((m,i)=>{const label=matchGroup(m);if(!groups.has(label))groups.set(label,[]);groups.get(label).push(matchCards[i]);});
@@ -213,7 +231,8 @@ function render(data){
    const teamCount=teams.length;
    const expectedConquestMatches=interrupted?scheduled.length:tour.format==='fast_conquest'?14:conquest&&teamCount===6?20:matches.length;
    return '<details class="live-matches-disclosure"><summary><span>📋 Résultats et feuilles de match</span><b>'+done+' / '+expectedConquestMatches+' terminés</b><small>Développer</small></summary><div class="live-match-list">'+cards+'<div class="live-results-bottom"><button type="button" class="live-collapse-results">⌃ Masquer les résultats</button></div></div></details>';
- })():'<p class="muted">Les matchs ne sont pas encore créés.</p>';
+ })():'<p class="muted">Les matchs ne sont pas encore créés.</p>');
+ if(resultsExpanded){const disclosure=$('#liveMatches').querySelector('details.live-matches-disclosure');if(disclosure)disclosure.open=true;}
  const now=new Date();$('#liveUpdated').textContent='Actualisé '+now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});setStatus(navigator.onLine?(interrupted?'Résultats partiels':tournamentFinished?'Tournoi terminé • résultats actualisés':(publicCheckInterval===120000?'Inscriptions • vérification toutes les 2 min':'Live connecté • mise à jour toutes les 30 s')):'Hors connexion • dernier état affiché',navigator.onLine);
  window.SWE_FAST_LIVE?.(tour,teams,sb,players,teamPlayers);
 }
