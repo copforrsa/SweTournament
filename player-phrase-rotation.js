@@ -6,14 +6,14 @@
 })(typeof globalThis==='undefined'?this:globalThis,function(){
   'use strict';
   const fallback=[
-    "An sèl bagay pou fè : jwé ansanm épi pran plézi nou !",
-    "Dimanch, sé balon-an ki ka ba nou balan. Annou jwé !",
-    "Tèren-an paré, konpayèl-la paré : annou fè bèl jwèt !",
-    "An bon pas pé chanjé tout an match. Fè ékip-la palé !",
-    "Pa bizwen pwomès, sé pyé nou ki kay palé anlè tèren-an !",
-    "Bon jwèt, respé épi bon lèspri : sé sa SWÉ yé.",
-    "Balon-an won, istwa match-la poko ékri !",
-    "Randevou-a pwan : sé pi bèl jwèt ékip-la ki ké genyen !"
+    "Un seul objectif : du beau jeu et du plaisir ensemble !",
+    "Dimanche, le ballon nous donne rendez-vous. À nous de jouer !",
+    "Le terrain est prêt, l'équipe aussi : place au jeu !",
+    "Une bonne passe peut changer tout un match. Le collectif apprécie !",
+    "Pas besoin de promesses, le terrain parlera !",
+    "Bon jeu, respect et bon esprit : c'est ça le SWÉ.",
+    "Le ballon est rond, l'histoire du match reste à écrire !",
+    "Rendez-vous pris : le beau jeu collectif fera la différence !"
   ];
   const canonical=s=>String(s||'').trim().normalize('NFC').toLocaleLowerCase('fr');
   function distinct(lines,portrait){

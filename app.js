@@ -6083,23 +6083,47 @@ if($('#openSeasonPublicShareLink'))$('#openSeasonPublicShareLink').onclick=()=>{
 function subscribeRealtime(){if(S.channel)sb.removeChannel(S.channel);let timer;const reload=()=>{clearTimeout(timer);timer=setTimeout(async()=>await loadAll(),250)};S.channel=sb.channel('tournoi-manager').on('postgres_changes',{event:'*',schema:'public',table:'players'},reload).on('postgres_changes',{event:'*',schema:'public',table:'seasons'},reload).on('postgres_changes',{event:'*',schema:'public',table:'tournaments'},reload).on('postgres_changes',{event:'*',schema:'public',table:'tournament_players'},reload).on('postgres_changes',{event:'*',schema:'public',table:'workspace_members'},reload).on('postgres_changes',{event:'*',schema:'public',table:'workspace_invites'},reload).on('postgres_changes',{event:'*',schema:'public',table:'teams'},reload).on('postgres_changes',{event:'*',schema:'public',table:'team_players'},reload).on('postgres_changes',{event:'*',schema:'public',table:'matches'},reload).on('postgres_changes',{event:'*',schema:'public',table:'goals'},reload).on('postgres_changes',{event:'*',schema:'public',table:'match_player_assignments'},reload).subscribe()}
 
 if('serviceWorker' in navigator){
-  // One app build at a time. A new service worker must not interrupt a live score entry.
-  const oldController=!!navigator.serviceWorker.controller;
+  // Do not mistake a service worker claiming an already-current page for an update.
+  // Never interrupt the public registration/payment forms or a live score entry.
+  const pageBuild104='fr104', dismissedKey104='swe-update-dismissed-build104';
+  let dismissed104='', latest104='', previousController104=navigator.serviceWorker.controller;
+  function controllerBuild104(worker){
+    return new Promise(resolve=>{
+      if(!worker||typeof MessageChannel==='undefined'){resolve('');return;}
+      const channel=new MessageChannel();
+      const finish=value=>{clearTimeout(timer);channel.port1.close();resolve(typeof value==='string'?value:'');};
+      const timer=setTimeout(()=>finish(''),1800);
+      channel.port1.onmessage=event=>finish(event.data?.build);
+      try{worker.postMessage({type:'SWE_GET_BUILD'},[channel.port2]);}catch(_){finish('');}
+    });
+  }
+  async function checkNewVersion104(){
+    const controller=navigator.serviceWorker.controller;
+    const build=await controllerBuild104(controller);
+    if(!build||controller!==navigator.serviceWorker.controller)return;
+    const existing=document.getElementById('sweNewVersionReady550');
+    if(build===pageBuild104){existing?.remove();return;}
+    // Public link visitors receive the new assets on their next visit.
+    if(publicTokenFromUrl||shortCodeFromUrl||paymentShortCodeFromUrl||inviteIdFromUrl||S.publicMode||!S.session)return;
+    let dismissed=dismissed104;
+    try{dismissed=localStorage.getItem(dismissedKey104)||dismissed;}catch(_){}
+    if(dismissed===build){existing?.remove();return;}
+    if(existing&&latest104===build)return;
+    existing?.remove();latest104=build;
+    const bar=document.createElement('div');bar.id='sweNewVersionReady550';
+    bar.setAttribute('role','status');
+    bar.style.cssText='position:fixed;bottom:15px;right:16px;max-width:min(420px,calc(100vw - 32px));z-index:999999;background:#0e3155;color:#fff;border:1px solid #66c4ed;border-radius:15px;padding:12px 14px;box-shadow:0 12px 32px #0003;display:flex;align-items:center;gap:8px;flex-wrap:wrap';
+    const text=document.createElement('span');text.textContent='Une nouvelle version de SWÉ est disponible. Actualise quand tu as terminé tes saisies.';text.style.cssText='flex:1 0 100%;font-size:13px';
+    const button=document.createElement('button');button.type='button';button.textContent='Actualiser SWÉ';button.onclick=()=>location.reload();
+    const later=document.createElement('button');later.type='button';later.textContent='Plus tard';later.onclick=()=>{dismissed104=build;try{localStorage.setItem(dismissedKey104,build);}catch(_){}bar.remove();};
+    bar.append(text,button,later);document.body.append(bar);
+  }
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    const previous=previousController104;previousController104=navigator.serviceWorker.controller;
+    if(previous&&previous!==previousController104)checkNewVersion104().catch(()=>{});
+  });
   navigator.serviceWorker.register('./sw.js?v=550-single-runtime',{updateViaCache:'none'})
-    .then(reg=>{
-      const promptRefresh=()=>{
-        if(!oldController||document.getElementById('sweNewVersionReady550'))return;
-        const bar=document.createElement('div');bar.id='sweNewVersionReady550';
-        bar.setAttribute('role','status');
-        bar.style.cssText='position:fixed;bottom:15px;left:16px;right:16px;z-index:999999;background:#0e3155;color:#fff;border:1px solid #66c4ed;border-radius:15px;padding:14px 17px;box-shadow:0 12px 32px #0003;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap';
-        const text=document.createElement('span');text.textContent='Une nouvelle version de SWÉ est prête. Termine tes saisies puis actualise.';
-        const button=document.createElement('button');button.type='button';button.textContent='Actualiser SWÉ';button.onclick=()=>location.reload();
-        const later=document.createElement('button');later.type='button';later.textContent='Plus tard';later.onclick=()=>bar.remove();
-        bar.append(text,button,later);document.body.append(bar);
-      };
-      navigator.serviceWorker.addEventListener('controllerchange',promptRefresh,{once:true});
-      reg.update().catch(()=>{});
-    }).catch(()=>{});
+    .then(reg=>{reg.update().catch(()=>{});}).catch(()=>{});
 }
 
 let publicViewer;
