@@ -435,7 +435,36 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({
 function context(){return window.swePageViewContext||null;}
 function client(){try{return typeof sb!=='undefined'?sb:null;}catch(_){return null;}}
 function remove(){E('publicThirdHalfPaymentLink5063')?.remove();}
+function insertLogistics(data){
+  const old=E('publicThirdHalfLogistics102');
+  if(!data?.enabled){old?.remove();return;}
+  const phase=E('registrationPhaseCard'), cardAnchor=E('publicRegistrationCard'), hero=E('registrationHero');
+  if(!phase&&!cardAnchor&&!hero)return;
+  const tasks=Array.isArray(data.logistics_tasks)?data.logistics_tasks:[];
+  const name=key=>tasks.find(t=>t.key===key)?.player_name||'À définir';
+  const values=[['🧊','Glacière',name('cooler')],['❄️','Glaçons',name('ice')]];
+  const key=JSON.stringify(values);
+  if(old?.dataset.key===key&&old.isConnected)return;
+  old?.remove();
+  const card=document.createElement('section');card.id='publicThirdHalfLogistics102';card.dataset.key=key;
+  card.className='sp-card player';
+  card.style.cssText='margin:12px 0;padding:16px;border:1px solid #b9ded0;border-radius:14px;background:#eef8f3;color:#123b32;';
+  card.setAttribute('aria-label','Organisation de la 3e mi-temps');
+  const title=document.createElement('h3');title.textContent='3e mi-temps · Organisation';title.style.cssText='margin:0 0 10px;font-size:16px;color:#073d2f;font-weight:800;';
+  const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:10px;';
+  for(const [icon,label,person] of values){
+    const row=document.createElement('div');row.style.cssText='display:flex;gap:9px;align-items:center;min-width:0;background:#fff;border-radius:10px;border:1px solid #d5e8df;padding:10px;';
+    const emoji=document.createElement('span');emoji.textContent=icon;emoji.style.fontSize='22px';emoji.setAttribute('aria-hidden','true');
+    const text=document.createElement('div');text.style.cssText='min-width:0;overflow-wrap:anywhere;';
+    const caption=document.createElement('div');caption.style.cssText='font-size:12px;color:#42675c;';caption.textContent=label;
+    const value=document.createElement('strong');value.textContent=person;value.style.color='#063b2d';
+    text.append(caption,value);row.append(emoji,text);grid.append(row);
+  }
+  card.append(title,grid);
+  if(phase)phase.after(card);else if(cardAnchor)cardAnchor.before(card);else hero.after(card);
+}
 function insertCard(data){
+  insertLogistics(data);
   if(!data?.payment_link_ready||!data?.payment_link){remove();return;}
   const target=E('publicPaymentBox')||E('publicParticipationActions')||E('publicRegistration');
   if(!target)return;
