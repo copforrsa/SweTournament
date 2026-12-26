@@ -1,0 +1,54 @@
+name: Mobile MVP live acceptance (temporary)
+on:
+  push:
+    branches: ['test/mvp-mobile-20261226']
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix /tmp/swe-mvp-mobile --no-save --package-lock=false playwright@1.62.1
+      - run: /tmp/swe-mvp-mobile/node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify the actual published test tournament at mobile widths
+        run: |
+          node <<'JS'
+          const {chromium}=require('/tmp/swe-mvp-mobile/node_modules/playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch();
+            try{
+              for(const width of [360,390,430]){
+                const page=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+                await page.goto('https://app.swetournament.fr/live.html?s=E752079',{waitUntil:'domcontentloaded'});
+                await page.getByRole('heading',{name:'🏆 MVP du tournoi',exact:true}).waitFor({timeout:30000});
+                const card=page.locator('.swe-mvp119');
+                await card.getByRole('heading',{name:'🧤 Gardien du tournoi',exact:true}).waitFor({timeout:10000});
+                const content=await card.innerText();
+                for(const v of ['TESTV2-26DEC-06','10,00/10','8,25/10','7,75/10','1 match sans but encaissé'])assert.ok(content.includes(v),v);
+                const metrics=await card.evaluate(e=>{
+                  const bounds=e.getBoundingClientRect();
+                  const overflow=[...e.querySelectorAll('.swe-mvp-row,.swe-mvp-note,.swe-mvp-tile,.swe-v2-keeper-result,.swe-v2-keeper-row')].filter(n=>{
+                    const r=n.getBoundingClientRect();return r.width>0&&(r.left<bounds.left-1||r.right>bounds.right+1||n.scrollWidth>n.clientWidth+2)
+                  }).map(n=>n.className+' '+n.innerText.slice(0,60));
+                  return {viewport:document.documentElement.clientWidth,documentWidth:document.documentElement.scrollWidth,cardWidth:bounds.width,overflow,columns:getComputedStyle(e.querySelector('.swe-mvp-columns')).gridTemplateColumns};
+                });
+                console.log(JSON.stringify({width,...metrics}));
+                assert.equal(metrics.viewport,width);
+                assert.ok(metrics.documentWidth<=width+2,'horizontal page overflow');
+                assert.deepEqual(metrics.overflow,[]);
+                await page.screenshot({path:'/tmp/mvp-'+width+'.png',fullPage:true});
+                await page.close();
+              }
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: swe-mvp-mobile-check
+          path: /tmp/mvp-*.png
