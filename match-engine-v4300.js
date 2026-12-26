@@ -282,6 +282,8 @@ function buildCard(m,index){
   decorateKingTeam(d,m);
   const goals=document.createElement('div');goals.className='swe4301-goals';renderGoalPanel(goals,m);d.appendChild(goals);
   if(!context&&window.SWERatingV2?.v2(m))window.SWERatingV2.mount(d,m,{client:sb,state,teamById,notify,editable:canEditScores()&&current()?.status!=='finished'});
+  // The actual match card owns the close action; do not rely on asynchronous DOM discovery.
+  if(!context&&!finished&&canEditScores()&&current()?.status!=='finished')window.SWE_MOUNT_MATCH_FINISH_BUTTON?.(d,m);
   return d;
 }
 
