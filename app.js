@@ -6108,7 +6108,7 @@ function subscribeRealtime(){if(S.channel)sb.removeChannel(S.channel);let timer;
 if('serviceWorker' in navigator){
   // Do not mistake a service worker claiming an already-current page for an update.
   // Never interrupt the public registration/payment forms or a live score entry.
-  const pageBuild104='team-code108', dismissedKey104='swe-update-dismissed-build104';
+  const pageBuild104='team-view109', dismissedKey104='swe-update-dismissed-build104';
   let dismissed104='', latest104='', previousController104=navigator.serviceWorker.controller;
   function controllerBuild104(worker){
     return new Promise(resolve=>{
@@ -9207,7 +9207,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     if(!finishedHistory.length)pubHist.innerHTML='<p class="muted">Aucun tournoi terminé dans cette saison.</p>';
   }
   if(regTour&&regTour.format!=='league'&&window.SWERegistrationPresentation){
-    registrationPresentation=window.SWERegistrationPresentation.mount({token,paymentBadge:publicRegistrationPaidBadge,appUrl:APP_URL,setEntryMode:setPublicEntryMode,loadRating:async playerId=>{const {data,error}=await sb.rpc('get_public_registration_player_rating',{p_token:token,p_tournament_id:regTour.id,p_player_id:playerId});if(error)throw error;return data;},loadRules:async()=>{const {data,error}=await sb.rpc('get_public_tournament_king_rules',{p_token:token,p_tournament_id:regTour.id});if(error)throw error;return data;},standings:tournamentStandings,rateMatch:(...args)=>ratingForMatchPlayer(...args),data:()=>({tournament:regTour,tournaments,seasons,players,registrations,teams,teamPlayers,matches,goals,matchAssignments,ratingGroupName,coorganizers:registrationCoorganizers,isCoorganizer:registrationIsCoorganizer,isAdmin:registrationIsAdmin,personalInstruction:registrationPersonalInstruction,ratingWindows:registrationRatingWindows,pitches:S.sportsPitches,groupLevels:tournamentGroupLevels})});
+    registrationPresentation=window.SWERegistrationPresentation.mount({token,paymentBadge:publicRegistrationPaidBadge,appUrl:APP_URL,setEntryMode:setPublicEntryMode,loadRating:async playerId=>{const {data,error}=await sb.rpc('get_public_registration_player_rating',{p_token:token,p_tournament_id:regTour.id,p_player_id:playerId});if(error)throw error;return data;},loadRules:async()=>{const {data,error}=await sb.rpc('get_public_tournament_king_rules',{p_token:token,p_tournament_id:regTour.id});if(error)throw error;return data;},standings:tournamentStandings,rateMatch:(...args)=>ratingForMatchPlayer(...args),data:()=>({tournament:regTour,tournaments,seasons,players,registrations,teams,teamPlayers,teamInvitations,matches,goals,matchAssignments,ratingGroupName,coorganizers:registrationCoorganizers,isCoorganizer:registrationIsCoorganizer,isAdmin:registrationIsAdmin,personalInstruction:registrationPersonalInstruction,ratingWindows:registrationRatingWindows,pitches:S.sportsPitches,groupLevels:tournamentGroupLevels})});
     if((testing||liveSheet)&&typeof styleFriday48==="function")styleFriday48(testing?sb:liveSheet,()=>bootState.refresh(),!testing);
     if(location.hash==='#publicPlayerSelect')requestAnimationFrame(()=>$('#publicPlayerSelect')?.scrollIntoView({block:'center'}));
     refreshSeasonRankings();

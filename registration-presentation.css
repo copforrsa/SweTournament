@@ -199,3 +199,52 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
 #publicView.swe-premium .sp-history.sp-last-unavailable{background:#f1f3f4;border-color:#c7cdd1;color:#43505a}
 #publicView.swe-premium .sp-last-unavailable .sectiontitle,#publicView.swe-premium .sp-last-unavailable .muted{color:#475560}
 #publicView.swe-premium .sp-last-unavailable button:disabled{background:#e1e5e8;color:#4b5962;opacity:1;cursor:not-allowed}
+
+/* Team registration: responsive player profile and preformed-team showcase. */
+#publicView.swe-premium .sp-player-stats{min-width:0;max-width:100%;box-sizing:border-box}
+#publicView.swe-premium .sp-player-heading{align-items:flex-start;flex-wrap:wrap;gap:12px;padding:clamp(14px,3vw,20px)}
+#publicView.swe-premium .sp-player-heading>div{flex:1 1 155px;min-width:0}
+#publicView.swe-premium .sp-season-tag{flex:0 1 175px;max-width:100%;box-sizing:border-box}
+#publicView.swe-premium .sp-player-stats .sp-rating-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));align-items:start;gap:10px;padding:14px 14px 0}
+#publicView.swe-premium .sp-rating-grid:after{display:none;content:none}
+#publicView.swe-premium .sp-rating-grid .sp-score-card{padding:14px;box-sizing:border-box;min-width:0}
+#publicView.swe-premium .sp-score-label{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#publicView.swe-premium .sp-score-value{font-size:clamp(1.8rem,5vw,2.4rem);gap:5px;flex-wrap:nowrap;margin:10px 0}
+#publicView.swe-premium .sp-score-value.sp-score-empty{font-size:1rem;flex-wrap:wrap;min-height:0}
+#publicView.swe-premium .sp-score-value small{flex:none;font-size:.9rem}
+#publicView.swe-premium .sp-rating-grid .sp-rating-change{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 6px;width:fit-content;max-width:100%;padding:5px 8px;box-sizing:border-box;border-radius:8px;font-size:.9rem;font-weight:850;line-height:1.3;white-space:normal;margin:0 0 12px}
+#publicView.swe-premium .sp-rating-change small{font-size:.72rem;font-weight:650;white-space:normal;overflow-wrap:anywhere}
+#publicView.swe-premium .sp-rating-challenge{text-align:left;overflow-wrap:anywhere}
+#publicView.swe-premium .sp-match-details{margin:12px 14px 0;border:1px solid #d6e5dc;border-radius:12px;background:#f3f8f5;padding:12px;min-width:0}
+#publicView.swe-premium .sp-match-details .sp-recent-notes{margin:0;padding:0;border:0;background:transparent}
+#publicView.swe-premium .sp-match-details .sp-recent-notes>strong{font-size:.84rem;line-height:1.4;color:#214a3b}
+#publicView.swe-premium .sp-match-details .sp-recent-notes ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,52px),1fr));gap:6px;margin-top:8px}
+#publicView.swe-premium .sp-match-details .sp-recent-notes li{padding:8px 3px;border-radius:8px;min-width:0}
+#publicView.swe-premium .sp-match-details .sp-recent-notes li small{font-size:.69rem;line-height:1.4;overflow-wrap:anywhere}
+#publicView.swe-premium .sp-last-tournament-note{margin:10px 0 0;padding-top:8px;border-top:1px solid #d9e7de;font-size:.8rem;color:#355448;line-height:1.5}
+#publicView.swe-premium .sp-preformed-showcase{border:1px solid #b5cfc4;box-shadow:0 12px 32px #164c3420;border-radius:18px;overflow:hidden;background:#f6faf8;min-width:0;box-sizing:border-box;align-self:stretch}
+#publicView.swe-premium .sp-preformed-showcase[hidden]{display:none!important}
+#publicView.swe-premium .sp-preformed-head{background:linear-gradient(125deg,#07382f,#086451);color:#fff;padding:22px 20px}
+#publicView.swe-premium .sp-preformed-headline{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+#publicView.swe-premium .sp-preformed-head .sp-eyebrow{color:#f5d875;font-size:.67rem;letter-spacing:.11em}
+#publicView.swe-premium .sp-preformed-head h2{color:#fff;font-size:clamp(1.25rem,3vw,1.7rem);line-height:1.2;letter-spacing:-.025em;margin:5px 0 0}
+#publicView.swe-premium .sp-preformed-head p{margin:10px 0 0;font-size:.81rem;line-height:1.5;color:#e0f0e9}
+#publicView.swe-premium .sp-preformed-total{color:#ffe49a;border:1px solid #e8cf7980;padding:6px 10px;border-radius:999px;font-weight:800;font-size:.76rem;white-space:nowrap}
+#publicView.swe-premium .sp-preformed-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;padding:14px}
+#publicView.swe-premium .sp-preformed-team{border:1px solid #dbe7e0;border-top:4px solid var(--team-shirt);border-radius:13px;background:#fff;padding:14px;min-width:0;box-sizing:border-box;box-shadow:0 4px 14px #183e3010}
+#publicView.swe-premium .sp-preformed-team-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#publicView.swe-premium .sp-preformed-shirt{display:grid;place-items:center;flex:none;width:30px;height:30px;background:var(--team-shirt);border:1px solid #81978e;border-radius:8px;color:#fff;text-shadow:0 1px 3px #142b39;font-size:13px;box-shadow:inset 0 0 0 2px #ffffff42}
+#publicView.swe-premium .sp-preformed-status{padding:4px 7px;border-radius:999px;font-size:.69rem;font-weight:800;background:#fff5da;color:#715410}
+#publicView.swe-premium .sp-preformed-status.is-full{background:#e2f4e9;color:#176143}
+#publicView.swe-premium .sp-preformed-team h3{margin:11px 0;color:#153a30;line-height:1.2;font-size:1.18rem;overflow-wrap:anywhere}
+#publicView.swe-premium .sp-preformed-count{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;color:#436458;font-size:.75rem}
+#publicView.swe-premium .sp-preformed-count b{font-size:1.04rem;color:#174e3c}
+#publicView.swe-premium .sp-preformed-meter{margin:7px 0 12px;height:5px;border-radius:6px;overflow:hidden;background:#e4eee8}
+#publicView.swe-premium .sp-preformed-meter i{display:block;background:var(--team-shirt);height:100%;border-radius:6px}
+#publicView.swe-premium .sp-preformed-team ul{list-style:none;padding:0;margin:0;display:grid;gap:5px}
+#publicView.swe-premium .sp-preformed-team li{display:flex;align-items:center;gap:8px;padding:7px 8px;background:#f0f5f2;border-radius:7px;color:#244b3e;font-weight:700;font-size:.82rem;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+#publicView.swe-premium .sp-preformed-team li span:last-child{min-width:0}
+#publicView.swe-premium .sp-preformed-player-check{display:grid;place-items:center;flex:none;width:19px;height:19px;background:#dceee4;color:#1b6946;border-radius:50%;font-size:.67rem;font-weight:900}
+#publicView.swe-premium .sp-preformed-pending,#publicView.swe-premium .sp-preformed-empty{margin:10px 0 0;color:#785b18;font-size:.77rem;line-height:1.4}
+@media(max-width:780px){#registrationPreformedTeams{order:4}}
+@media(max-width:450px){#publicView.swe-premium .sp-preformed-head{padding:16px}#publicView.swe-premium .sp-preformed-grid{padding:10px;gap:10px}#publicView.swe-premium .sp-player-stats .sp-rating-grid{padding:10px 10px 0}#publicView.swe-premium .sp-match-details{margin:10px 10px 0}}
