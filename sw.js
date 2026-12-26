@@ -1,6 +1,6 @@
-const SW_BUILD='archive-payment117';
+const SW_BUILD='archive-payment117b';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
-const APP_SHELL=['./','./index.html','./styles.css?v=archive-payment117','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png','./startup-visual96.js?v=96b','./app-return98.js?v=archive-payment117','./app-return98.css?v=98','./player-phrase-rotation.js?v=104','./player-performance-phrases101.js?v=101','./player-performance-phrases101.css?v=101','./registration-comments103.js?v=103','./registration-comments103.css?v=103','./registration-presentation.css?v=team-editor112','./assets/generated/swe-preapp-r5609.js?v=team-editor112','./app.js?v=archive-payment117','./group-player-phrases.css?v=attendance113b','./assets/generated/swe-runtime-r550-part2.js?v=archive-payment117'];
+const APP_SHELL=['./','./index.html','./styles.css?v=archive-payment117b','./friday48.css?v=archive-payment117b','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png','./startup-visual96.js?v=96b','./app-return98.js?v=archive-payment117b','./app-return98.css?v=98','./player-phrase-rotation.js?v=104','./player-performance-phrases101.js?v=101','./player-performance-phrases101.css?v=101','./registration-comments103.js?v=103','./registration-comments103.css?v=103','./registration-presentation.css?v=team-editor112','./assets/generated/swe-preapp-r5609.js?v=team-editor112','./app.js?v=archive-payment117b','./group-player-phrases.css?v=attendance113b','./assets/generated/swe-runtime-r550-part2.js?v=archive-payment117b'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL).catch(()=>{})));

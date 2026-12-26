@@ -54,7 +54,7 @@ body.friday48 #sweThemeToggle{position:static!important;transform:none!important
 .friday48 #publicView .rosterRow39>span:last-child{color:var(--green)!important;padding-top:4px}
 .friday48 #publicView .story42 i{font:500 14px/1.48 system-ui;color:var(--ink)}
 .friday48 #publicView .rosterRow39 .muted{font:500 11px/1.4 system-ui}
-.friday48 #publicView .rosterRow39 .guest-badge{font:700 11px system-ui;background:#fff2b7!important;color:#6b4904!important}
+.friday48 #publicView .rosterRow39 .guest-badge:not([data-payment-state]){font:700 11px system-ui;background:#fff2b7!important;color:#6b4904!important}
 .friday48 #publicView .rosterRow39.out48,.friday48 .filtered48 #publicMoreRegistrations>summary{display:none!important}
 .friday48 .jump48{display:none}
 .friday48 .feedback48{color:var(--mut);font-size:13px}

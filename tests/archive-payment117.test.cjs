@@ -43,3 +43,8 @@ test('archive remembers same group, does not reuse context from another group, n
  assert.equal(browser('public=group&history=old',{public:'other',tournament:'other-tournament'}).links[0].href,'https://app.swetournament.fr/?public=group');
  assert.equal(browser('public=group&tournament=tomorrow').links[0].href,'/');
 });
+
+test('festival theme does not overwrite payment badge state',()=>{
+ const theme=fs.readFileSync(path.join(__dirname,'..','friday48.css'),'utf8');
+ assert.match(theme,/\.rosterRow39 \.guest-badge:not\(\[data-payment-state\]\)/);
+});
