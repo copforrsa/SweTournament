@@ -134,20 +134,23 @@
   }
 
   function addFinish(card,match){
-    if(!allowed()||match.status==='finished'||card.querySelector('.swe-quick-finish'))return;
-    if(current()?.format==='fast_conquest')return;
+    if(!allowed()||String(match.status||'').toLowerCase()==='finished'||card.querySelector('.swe-quick-finish'))return;
+    if(current()?.format==='fast_conquest'||current()?.status==='finished')return;
     const heading=quickHeading(card);
     const existing=[...card.querySelectorAll('button')].find(button=>/terminer le match/i.test(button.textContent||'')&&visible(button));
     // L'ancien bouton, présent ailleurs sur la fiche, ne remplace pas celui de la saisie rapide.
     if(!heading&&existing)return;
     const row=document.createElement('div');row.className='swe-quick-finish';
-    row.style.cssText='margin-top:12px;display:flex;justify-content:flex-end;gap:8px;';
+    row.style.cssText='margin:12px 0;display:flex;justify-content:stretch;gap:8px;';
     const button=document.createElement('button');
     button.type='button';button.textContent='✅ Terminer le match';button.className='primary';
-    button.style.cssText='min-height:42px;min-width:170px;';
+    button.style.cssText='min-height:46px;min-width:0;width:100%;font-size:15px;font-weight:800;';
     button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();finish(match,button)});
     row.append(button);
 
+    // Keep the main action right below the score on both mobile and desktop.
+    const score=card.querySelector('.swe4300-score');
+    if(score){score.after(row);return;}
     const controls=[...card.querySelectorAll('.swe-quick-csc')];
     if(heading&&controls.length>=2){
       let grid=controls[0].parentElement;
@@ -169,6 +172,8 @@
     if(manager&&manager.parentElement){manager.after(row);return;}
     card.append(row);
   }
+
+  window.SWE_MOUNT_MATCH_FINISH_BUTTON=addFinish;
 
   function renderAudit(){
     if(!isAdministrator())return;
