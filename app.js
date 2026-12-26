@@ -6422,6 +6422,7 @@ function publicHistoryUrl(token,historyId){
   return APP_URL+'?'+out.toString();
 }
 function publicHistoryBackUrl(token){
+  if(window.SWEAppReturn?.historyLink&&swePublicParams().get('history'))return window.SWEAppReturn.historyLink(swePublicParams(),token);
   const q=swePublicParams();
   const stored=sweStoredPublicRegistrationContext();
   const remembered=stored.public===String(token)?stored:{};
@@ -6826,7 +6827,7 @@ async function loadPublicPage(token,bootState){
 
     const ht=tournaments.find(x=>x.id===historyId);
     if(!ht){
-      $('#publicView').innerHTML='<header class="top"><h1><img src="./favicon.png?v=4100" class="brand-mark" alt="SWÉ">SWÉ TOURNAMENT 5/5</h1></header><div class="card"><p>Tournoi introuvable.</p><button id="backPublic">← Retour à mon inscription</button></div>';
+      $('#publicView').innerHTML='<header class="top"><h1><img src="./favicon.png?v=4100" class="brand-mark" alt="SWÉ">SWÉ TOURNAMENT 5/5</h1></header><div class="card"><p>Tournoi introuvable.</p><button id="backPublic" style="white-space:normal">← Retour à l’inscription</button></div>';
       $('#backPublic').onclick=()=>location.href=publicHistoryBackUrl(token);
       return;
     }
@@ -6901,7 +6902,7 @@ async function loadPublicPage(token,bootState){
       return '<div class="team" style="min-width:230px;flex:0 0 230px;'+(won?'border:2px solid #d6a800;box-shadow:0 3px 12px rgba(214,168,0,.14);':'')+'"><div class="row" style="justify-content:space-between"><b>'+(won?'👑 ':'')+esc(team.name)+'</b><span class="guest-badge">'+(won?'🏆 Vainqueur':'#'+rank)+'</span></div>'+ids.map(id=>'<div class="small" style="margin-top:6px">'+esc(pmap2.get(id)?.name||'?')+'</div>').join('')+'</div>';
     }).join('')+'</div>';
     $('#publicView').innerHTML=
-      '<header class="top"><div class="row" style="justify-content:space-between"><div><h1>⚽ '+esc(ht.name||'SWÉ TOURNAMENT 5/5')+'</h1><div class="public-sub">'+ht.tournament_date+' • Historique</div></div><button id="backPublic">← Retour</button></div></header>'+
+      '<header class="top"><div class="row" style="justify-content:space-between"><div><h1>⚽ '+esc(ht.name||'SWÉ TOURNAMENT 5/5')+'</h1><div class="public-sub">'+ht.tournament_date+' • Historique</div></div><button id="backPublic" style="white-space:normal">← Retour à l’inscription</button></div></header>'+
       '<div class="card"><h2 class="sectiontitle">👥 Équipes</h2>'+ (teamsRows||'<p class="muted">Aucune équipe.</p>') +'</div>'+
       '<div class="card"><h2 class="sectiontitle">'+(tournamentInterrupted(ht)?'Classement partiel · Aucun vainqueur':'🏆 Classement final')+'</h2>'+ (teamRows||'<p class="muted">Aucun classement.</p>') +'</div>'+
       '<div class="grid g2"><div class="card"><h2 class="sectiontitle">⚽ Buteurs</h2><div id="historyScorersBox">'+(historyRankRows(scor,'g')||'<p class="muted">Aucun buteur.</p>')+'</div>'+(scor.length>10?'<button id="historyToggleScorers" style="margin-top:10px">Développer</button>':'')+'</div>'+
@@ -7113,23 +7114,19 @@ async function loadPublicPage(token,bootState){
   }
 
   function publicRegistrationPaidBadge(row,team){
-    if(!row || row.registration_status==='cancelled')return '';
-    if((testing||liveSheet?.canPay())&&!row.payment_preference&&!row.online_paid&&!row.manual_paid_at)return "";
-    if((testing||liveSheet)&&row.payment_preference==="onsite"&&!row.manual_paid_at&&!row.online_paid)return ' <span class="guest-badge">À régler sur place</span>';
-    if(testing&&row.online_paid)return ' <span class="guest-badge paid49">✓ Paiement simulé</span>';
-    if(row.online_paid)return ' <span class="guest-badge" style="background:#dcfce7;color:#166534">✓ Payé en ligne</span>';
-    const onsiteByDefault=row.payment_preference==null && !row.manual_paid_at && row.present &&
-      (row.registration_status||'confirmed')==='confirmed' && regTour.status!=='finished' &&
-      (Number(regTour.entry_fee_cents)>0 || Number(regTour.onsite_entry_fee_cents)>0);
-    if(row.payment_preference==='onsite'||onsiteByDefault){
-      const status=row.manual_paid_at?'Paiement sur place encaissé':'À régler sur place. Encaissement en attente.';
-      return ' <span class="guest-badge" style="background:#fde047;color:#422006" title="'+status+'" aria-label="'+status+'">Payé SP</span>';
-    }
-    if(!row.manual_paid_at){
-      if(row.payment_preference!=='online')return team?.is_preformed && Number(regTour.entry_fee_cents)>0?' <span class="guest-badge">Paiement à choisir</span>':'';
-      return ' <span class="guest-badge" style="background:#e5e7eb;color:#4b5563" title="Paiement en ligne en attente de validation par l’admin" aria-label="Paiement en ligne en attente de validation par l’admin">Payé</span>';
-    }
-    return ' <span class="guest-badge" style="background:#dcfce7;color:#166534">✓ Payé</span>';
+    if(!row||row.registration_status==='cancelled')return '';
+    // A selected method is not a receipt. A confirmed manual or online payment always wins.
+    const badge=(kind,label,description)=>' <span class="guest-badge swe-payment-'+kind+'117" data-payment-state="'+kind+'" title="'+description+'" aria-label="'+description+'">'+label+'</span>';
+    if(testing&&row.online_paid)return badge('confirmed','✓ Paiement simulé','Paiement simulé confirmé');
+    if(row.online_paid)return badge('confirmed','✓ Payé en ligne','Paiement en ligne confirmé');
+    if(row.manual_paid_at)return badge('confirmed',row.payment_preference==='onsite'?'✓ Payé SP':'✓ Payé',row.payment_preference==='onsite'?'Paiement sur place encaissé':'Paiement validé par l’administrateur');
+    if((testing||liveSheet?.canPay())&&!row.payment_preference)return '';
+    const onsiteByDefault=row.payment_preference==null&&row.present&&
+      (row.registration_status||'confirmed')==='confirmed'&&regTour.status!=='finished'&&
+      (Number(regTour.entry_fee_cents)>0||Number(regTour.onsite_entry_fee_cents)>0);
+    if(row.payment_preference==='onsite'||onsiteByDefault)return badge('pending','À régler sur place','Encaissement en attente');
+    if(row.payment_preference==='online')return badge('pending','En attente de validation','Paiement en ligne en attente de validation par l’administrateur');
+    return team?.is_preformed&&Number(regTour.entry_fee_cents)>0?' <span class="guest-badge">Paiement à choisir</span>':'';
   }
 
   let context42={},request42=0,lastRosterRefresh42=0;
@@ -7943,9 +7940,9 @@ async function loadPublicPage(token,bootState){
  return;
 }
 if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
-          const settled=!!choiceData?.manual_paid_at||reg?.online_paid;
+          const settled=!!choiceData?.manual_paid_at||!!reg?.manual_paid_at||reg?.online_paid;
           const onsite=preference==='onsite';
-          const html=settled?'<strong>✅ Paiement confirmé</strong>':onsite?'<strong>Payé SP</strong><p>Ta place est à régler sur place.</p>':'<b>Ta place · '+publicMoney(fee)+'</b><p>Le règlement se fait sur place.</p><button type="button" data-captain-onsite>Payer sur place</button>';
+          const html=settled?'<strong>✅ Paiement confirmé</strong>':onsite?'<strong>À régler sur place</strong><p>Ta place est à régler sur place.</p>':'<b>Ta place · '+publicMoney(fee)+'</b><p>Le règlement se fait sur place.</p><button type="button" data-captain-onsite>Payer sur place</button>';
           publicPaymentCache={playerId:pid,status:st,html};applyPublicPaymentView(box,html);
           const button=box.querySelector('[data-captain-onsite]');
           if(button)button.onclick=async()=>{button.disabled=true;const {error}=await sb.rpc('public_set_tournament_payment_preference',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:'onsite',p_cooler_cents:extra});if(error){button.disabled=false;toast(error.message);return;}await refreshPublicRegistration();await renderPublicPaymentBox({skipStripeReconcile:true});};

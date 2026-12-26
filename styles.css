@@ -773,3 +773,13 @@ html[data-swe-theme=dark] .rank.guest-row .guest-badge{
 @media(max-width:650px){
   .history-scoreline .history-team-outcome{font-size:.65rem;margin-top:5px}
 }
+
+/* Paid is a receipt, not a payment-method selection. Keep the two states distinct. */
+.guest-badge.swe-payment-confirmed117,.guest-badge[data-payment-state="confirmed"]{
+ background:#dcfce7!important;color:#166534!important;border:1px solid #9ed5aa!important;
+ -webkit-text-fill-color:#166534!important;font-weight:750;
+}
+.guest-badge.swe-payment-pending117,.guest-badge[data-payment-state="pending"]{
+ background:#fff1c8!important;color:#80520b!important;border:1px solid #e6ca82!important;
+ -webkit-text-fill-color:#80520b!important;font-weight:650;
+}

@@ -16,11 +16,27 @@ function openSheet(value){
  else window.open(url.href,'_blank','noopener,noreferrer');
  return true;
 }
-window.SWEAppReturn={open:openSheet};
+// Archives retain the original public registration, never the authenticated dashboard.
+function historyLink(params=q,token=params.get('public')){
+ let stored={};try{stored=JSON.parse(sessionStorage.getItem('swe_public_registration_context')||'{}')||{}}catch(_){}
+ const remembered=stored.public===String(token)?stored:{};
+ const short=params.get('from_s')||remembered.s;
+ const target=new URL('/',location.origin);
+ if(/^[A-Za-z0-9]{1,32}$/.test(short||'')){target.searchParams.set('s',short);return target.href;}
+ if(token)target.searchParams.set('public',token);
+ for(const key of ['tournament','view','mode','league']){
+  const value=params.get('from_'+key)||remembered[key];
+  if(value)target.searchParams.set(key,value);
+ }
+ return target.href;
+}
+window.SWEAppReturn={open:openSheet,historyLink};
 if(isSheet(new URL(location.href))){
  if(!q.has('embed')&&!q.has('test_tournament')&&!document.body.classList.contains('test-embedded')){
   const bar=document.createElement('nav');bar.id='sweAppReturn98';bar.setAttribute('aria-label','Revenir dans SWÉ');
-  const link=document.createElement('a');link.href='/';link.textContent=q.get('from_app')==='1'?'← Retour à l’application':'← Mon espace SWÉ';
+  const link=document.createElement('a');
+  if(q.has('history')&&q.has('public')){bar.setAttribute('aria-label','Revenir à la page d’inscription');link.href=historyLink();link.textContent='← Retour à la page d’inscription';}
+  else{link.href='/';link.textContent=q.get('from_app')==='1'?'← Retour à l’application':'← Mon espace SWÉ';}
   bar.append(link);document.body.prepend(bar);
  }
 }else{
