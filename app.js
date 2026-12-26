@@ -3051,6 +3051,55 @@ function memberTabs64(id,apply){
  }
  select(el.dataset.filter||'all');
 }
+// Keep team-code changes local to the selected player card; never rebuild the roster.
+function playerTeamCodeControl(player,coorganizer=false){
+  const workspace=S.workspace?.id,user=S.session?.user?.id;
+  const codeRow=document.createElement('div');codeRow.className='row swe-player-team-code';
+  codeRow.style.cssText=coorganizer?'margin-top:8px;flex-wrap:wrap;padding:10px;background:#fffaf0;border:1px solid #f3dfae;border-radius:14px':'margin-top:8px;flex-wrap:wrap';
+  const codeInfo=document.createElement('span');codeInfo.style.flex='1';codeInfo.setAttribute('aria-live','polite');
+  const gen=document.createElement('button'),tog=document.createElement('button');
+  gen.type=tog.type='button';gen.className='player-action-code';
+  const current=()=>S.teamCodes.find(c=>String(c.player_id)===String(player.id));
+  let busy=false;
+  function paint(){
+    const existing=current();
+    codeInfo.innerHTML='<b>Code création d’équipe :</b> '+(existing?'<code style="font-size:1rem">'+esc(existing.code)+'</code> '+(existing.enabled?'🟢 Autorisé':'⚪ Désactivé'):'Aucun code');
+    gen.textContent=busy?'Enregistrement…':existing?'Régénérer':coorganizer?'Générer':'Générer un code';
+    gen.disabled=tog.disabled=busy;
+    if(existing){
+      tog.textContent=existing.enabled?'Désactiver':'Réactiver';
+      tog.className=existing.enabled?'player-action-disable':'player-action-enable';
+      if(tog.parentNode!==codeRow)codeRow.append(tog);
+    }else if(tog.parentNode===codeRow)tog.remove();
+  }
+  async function change(generate){
+    if(busy||!sameWorkspace(workspace,user))return;
+    const existing=current();
+    if(generate&&existing&&!confirm('Régénérer le code de '+player.name+' ? L’ancien code ne fonctionnera plus.'))return;
+    if(!generate&&!existing)return;
+    const enabled=generate?true:!existing.enabled;
+    busy=true;paint();
+    try{
+      const {data,error}=generate
+        ?await sb.rpc('admin_generate_player_team_code',{p_player_id:player.id})
+        :await sb.rpc('admin_set_player_team_code_enabled',{p_player_id:player.id,p_enabled:enabled});
+      if(!sameWorkspace(workspace,user))return;
+      if(error)throw error;
+      const saved={player_id:player.id,code:generate?String(data):existing.code,enabled,updated_at:new Date().toISOString()};
+      const index=S.teamCodes.findIndex(c=>String(c.player_id)===String(player.id));
+      if(index===-1)S.teamCodes.push(saved);else Object.assign(S.teamCodes[index],saved);
+    }catch(error){
+      if(sameWorkspace(workspace,user))toast(error?.message||'Impossible de modifier le code équipe.');
+    }finally{
+      busy=false;
+      if(sameWorkspace(workspace,user))paint();
+    }
+  }
+  gen.onclick=()=>change(true);
+  tog.onclick=()=>change(false);
+  codeRow.append(codeInfo,gen);paint();
+  return codeRow;
+}
 function renderPlayers(){
   const mergeHost=document.getElementById('workspacePlayerMerge');
   if(mergeHost){
@@ -3193,30 +3242,7 @@ function renderPlayers(){
       };
       edit.append(nameInput,status,host,phone,save);d.appendChild(edit);
 
-      if(x.is_group_member!==false){
-        const codeRow=document.createElement('div');codeRow.className='row swe-player-team-code';codeRow.style.marginTop='8px';codeRow.style.flexWrap='wrap';
-        const existing=S.teamCodes.find(c=>c.player_id===x.id);
-        const codeInfo=document.createElement('span');codeInfo.style.flex='1';
-        codeInfo.innerHTML='<b>Code création d’équipe :</b> '+(existing?'<code style="font-size:1rem">'+esc(existing.code)+'</code> '+(existing.enabled?'🟢 Autorisé':'⚪ Désactivé'):'Aucun code');
-        const gen=document.createElement('button');gen.textContent=existing?'Régénérer':'Générer un code';gen.className='player-action-code';
-        gen.onclick=async()=>{
-          if(existing&&!confirm('Régénérer le code de '+x.name+' ? L’ancien code ne fonctionnera plus.'))return;
-          gen.disabled=true;
-          const {data,error}=await sb.rpc('admin_generate_player_team_code',{p_player_id:x.id});
-          gen.disabled=false;if(error)return toast(error.message);
-          await loadAll();toast('Nouveau code équipe : '+data);
-        };
-        codeRow.append(codeInfo,gen);
-        if(existing){
-          const tog=document.createElement('button');tog.textContent=existing.enabled?'Désactiver':'Réactiver';tog.className=existing.enabled?'player-action-disable':'player-action-enable';
-          tog.onclick=async()=>{
-            const {error}=await sb.rpc('admin_set_player_team_code_enabled',{p_player_id:x.id,p_enabled:!existing.enabled});
-            if(error)return toast(error.message);await loadAll();toast(existing.enabled?'Autorisation désactivée.':'Autorisation réactivée.');
-          };
-          codeRow.appendChild(tog);
-        }
-        d.appendChild(codeRow);
-      }
+      if(x.is_group_member!==false)d.appendChild(playerTeamCodeControl(x));
     }
     if(isCoorg()&&S.myPermissions.can_edit_player_personal_info){
       const edit=document.createElement('div');edit.className='row swe-player-editor';edit.style.cssText='margin-top:8px;flex-wrap:wrap;padding:10px;background:#f7f9ff;border:1px solid #dfe5f4;border-radius:14px';
@@ -3234,16 +3260,7 @@ function renderPlayers(){
       del.onclick=async()=>{if(!confirm('Supprimer '+x.name+' du groupe ?\n\nSon historique sportif sera conservé si nécessaire.'))return;del.disabled=true;const {data,error}=await sb.rpc('remove_player_member',{p_player_id:x.id});del.disabled=false;if(error)return toast(error.message);await loadAll();toast(data==='archived'?'Joueur suspendu : historique conservé.':'Joueur supprimé.');};
       deleteRow.appendChild(del);d.appendChild(deleteRow);
     }
-    if(isCoorg()&&S.myPermissions.can_generate_team_codes&&x.is_group_member!==false){
-      const codeRow=document.createElement('div');codeRow.className='row swe-player-team-code';codeRow.style.cssText='margin-top:8px;flex-wrap:wrap;padding:10px;background:#fffaf0;border:1px solid #f3dfae;border-radius:14px';
-      const existingCode=S.teamCodes.find(c=>c.player_id===x.id);
-      const codeInfo=document.createElement('span');codeInfo.style.flex='1';codeInfo.innerHTML='<b>Code équipe :</b> '+(existingCode?'<code>'+esc(existingCode.code)+'</code> '+(existingCode.enabled?'🟢':'⚪'):'Aucun code');
-      const gen=document.createElement('button');gen.textContent=existingCode?'Régénérer':'Générer';gen.className='player-action-code';
-      gen.onclick=async()=>{if(existingCode&&!confirm('Régénérer le code de '+x.name+' ?'))return;gen.disabled=true;const {data,error}=await sb.rpc('admin_generate_player_team_code',{p_player_id:x.id});gen.disabled=false;if(error)return toast(error.message);const cur=S.teamCodes.find(c=>c.player_id===x.id);if(cur){cur.code=data;cur.enabled=true}else S.teamCodes.push({player_id:x.id,code:data,enabled:true,updated_at:new Date().toISOString()});renderPlayers();toast('Code équipe généré : '+data);};
-      codeRow.append(codeInfo,gen);
-      if(existingCode){const tog=document.createElement('button');tog.textContent=existingCode.enabled?'Désactiver':'Réactiver';tog.className=existingCode.enabled?'player-action-disable':'player-action-enable';tog.onclick=async()=>{const {error}=await sb.rpc('admin_set_player_team_code_enabled',{p_player_id:x.id,p_enabled:!existingCode.enabled});if(error)return toast(error.message);existingCode.enabled=!existingCode.enabled;renderPlayers();};codeRow.appendChild(tog);}
-      d.appendChild(codeRow);
-    }
+    if(isCoorg()&&S.myPermissions.can_generate_team_codes&&x.is_group_member!==false)d.appendChild(playerTeamCodeControl(x,true));
     if(S.workspaceFeatures.player_ratings_enabled&&isCoorg()&&S.myLinkedPlayerId&&String(S.myLinkedPlayerId)===String(x.id)){
       const selfNote=document.createElement('div');selfNote.style.cssText='margin-top:8px;padding:9px 10px;border-radius:12px;background:#f3f4f6;color:#4b5563;border:1px solid #e5e7eb';
       selfNote.innerHTML='<b>👤 Ton profil</b><div class="small">On te connaît 😏 : pas question de te mettre 10/10 partout ! Ton propre profil est donc hors vote 😂.</div>';
@@ -6091,7 +6108,7 @@ function subscribeRealtime(){if(S.channel)sb.removeChannel(S.channel);let timer;
 if('serviceWorker' in navigator){
   // Do not mistake a service worker claiming an already-current page for an update.
   // Never interrupt the public registration/payment forms or a live score entry.
-  const pageBuild104='king107-state', dismissedKey104='swe-update-dismissed-build104';
+  const pageBuild104='team-code108', dismissedKey104='swe-update-dismissed-build104';
   let dismissed104='', latest104='', previousController104=navigator.serviceWorker.controller;
   function controllerBuild104(worker){
     return new Promise(resolve=>{
