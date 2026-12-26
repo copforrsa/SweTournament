@@ -248,3 +248,7 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
 #publicView.swe-premium .sp-preformed-pending,#publicView.swe-premium .sp-preformed-empty{margin:10px 0 0;color:#785b18;font-size:.77rem;line-height:1.4}
 @media(max-width:780px){#registrationPreformedTeams{order:4}}
 @media(max-width:450px){#publicView.swe-premium .sp-preformed-head{padding:16px}#publicView.swe-premium .sp-preformed-grid{padding:10px;gap:10px}#publicView.swe-premium .sp-player-stats .sp-rating-grid{padding:10px 10px 0}#publicView.swe-premium .sp-match-details{margin:10px 10px 0}}
+
+/* Protect the showcase header from the global SWÉ theme's heading colors. */
+#publicView.swe-premium .sp-preformed-head h2{color:#fff!important;-webkit-text-fill-color:#fff!important}
+#publicView.swe-premium .sp-preformed-head .sp-eyebrow{color:#f5d875!important;-webkit-text-fill-color:#f5d875!important}
