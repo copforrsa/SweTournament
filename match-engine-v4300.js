@@ -281,7 +281,7 @@ function buildCard(m,index){
   }
   decorateKingTeam(d,m);
   const goals=document.createElement('div');goals.className='swe4301-goals';renderGoalPanel(goals,m);d.appendChild(goals);
-  if(!context&&window.SWERatingV2?.v2(m))window.SWERatingV2.mount(d,m,{client:sb,state,teamById,notify,editable:editable&&current()?.status!=='finished'});
+  if(!context&&window.SWERatingV2?.v2(m))window.SWERatingV2.mount(d,m,{client:sb,state,teamById,notify,editable:canEditScores()&&(!finished||adminUser())&&current()?.status!=='finished'});
   return d;
 }
 
