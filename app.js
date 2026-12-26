@@ -93,6 +93,28 @@ window.addEventListener('online',()=>safeAppSync(true));
 const $=s=>document.querySelector(s);
 const toast=t=>{const x=$('#toast');x.textContent=t;x.style.display='block';setTimeout(()=>x.style.display='none',2600)};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* Match outcomes are only shown once a result has been confirmed. */
+function historyMatchOutcome116(match,side){
+  if(!match||!(match.status==='finished'||match.finished_at)||!['home','away'].includes(side))return {kind:'pending',label:''};
+  if(match.home_score==null||match.away_score==null||match.home_score===''||match.away_score==='')return {kind:'pending',label:''};
+  const home=Number(match.home_score),away=Number(match.away_score);
+  if(!Number.isFinite(home)||!Number.isFinite(away)||home<0||away<0)return {kind:'pending',label:''};
+  if(home===away){
+    const winner=String(match.tie_break_winner_team_id||'');
+    const homeId=String(match.home_team_id||''),awayId=String(match.away_team_id||'');
+    if(winner&&homeId&&awayId&&homeId!==awayId&&(winner===homeId||winner===awayId)){
+      return winner===(side==='home'?homeId:awayId)?{kind:'win',label:'Victoire au départage'}:{kind:'loss',label:'Défaite au départage'};
+    }
+    return {kind:'draw',label:'Match nul'};
+  }
+  return (side==='home'?home>away:away>home)?{kind:'win',label:'Victoire'}:{kind:'loss',label:'Défaite'};
+}
+function historyTeamName116(match,side,name){
+  const result=historyMatchOutcome116(match,side);
+  return '<b class="history-team-name history-team-name--'+result.kind+'" data-match-outcome="'+result.kind+'">'+esc(name||'?')+(result.label?'<small class="history-team-outcome">'+esc(result.label)+'</small>':'')+'</b>';
+}
+
 function setStableHtml(el,html){if(el&&el.innerHTML!==html)el.innerHTML=html;}
 const SWE_SIGNATURE_BALLONS=['ballon-feu.webp','ballon-glace.webp','ballon-electricite.webp'];
 function defaultPlayerBalloonAvatar(pl){
@@ -6863,9 +6885,9 @@ async function loadPublicPage(token,bootState){
         '</div>':'';
       return '<div class="player"><div class="muted">Match '+(i+1)+(m.pitch?' • '+esc(m.pitch):'')+'</div>'+
         '<div class="history-scoreline" style="margin-top:6px">'+
-          '<b class="history-team-name">'+esc(tmap2.get(m.home_team_id)||'?')+'</b>'+
+          historyTeamName116(m,'home',tmap2.get(m.home_team_id))+
           '<div class="score">'+m.home_score+' - '+m.away_score+'</div>'+
-          '<b class="history-team-name">'+esc(tmap2.get(m.away_team_id)||'?')+'</b>'+
+          historyTeamName116(m,'away',tmap2.get(m.away_team_id))+
           '<div class="history-goals home">'+goalBlock(m.home_team_id)+'</div>'+
           '<div class="history-goals away">'+goalBlock(m.away_team_id)+'</div>'+
         '</div>'+notesHtml+'</div>';
@@ -9189,9 +9211,9 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
         '</div>':'';
       return '<div class="player"><div class="muted">Match '+(i+1)+(m.pitch?' • '+esc(m.pitch):'')+'</div>'+
         '<div class="history-scoreline" style="margin-top:6px">'+
-          '<b class="history-team-name">'+esc(tmap.get(m.home_team_id)?.name||'?')+'</b>'+
+          historyTeamName116(m,'home',tmap.get(m.home_team_id)?.name)+
           '<div class="score">'+m.home_score+' - '+m.away_score+'</div>'+
-          '<b class="history-team-name">'+esc(tmap.get(m.away_team_id)?.name||'?')+'</b>'+
+          historyTeamName116(m,'away',tmap.get(m.away_team_id)?.name)+
           '<div class="history-goals home">'+goalBlock(m.home_team_id)+'</div>'+
           '<div class="history-goals away">'+goalBlock(m.away_team_id)+'</div>'+
         '</div>'+notesHtml+'</div>';

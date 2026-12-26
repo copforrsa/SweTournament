@@ -751,3 +751,25 @@ html[data-swe-theme=dark] .rank.guest-row .guest-badge{
  background:#174438;color:#adf3d9;border-color:#347460;
  -webkit-text-fill-color:currentColor;
 }
+
+/* Result cards: distinct, readable outcomes, including on mobile and in dark mode. */
+.history-scoreline .history-team-name--win{
+  background:#d8f4e3;color:#07543a;
+  box-shadow:inset 0 0 0 2px #52b583,0 4px 12px rgba(13,101,64,.16);
+}
+.history-scoreline .history-team-name--loss{
+  background:#e9edf0;color:#46535f;
+  box-shadow:inset 0 0 0 1px #cbd4db;
+}
+.history-scoreline .history-team-name--draw{
+  background:#e4edf8;color:#284766;
+  box-shadow:inset 0 0 0 1px #a5bcd7;
+}
+.history-scoreline .history-team-outcome{
+  display:block;margin-top:6px;
+  font-size:.72rem;font-weight:750;line-height:1.3;
+  color:inherit;text-transform:none;letter-spacing:normal;
+}
+@media(max-width:650px){
+  .history-scoreline .history-team-outcome{font-size:.65rem;margin-top:5px}
+}
