@@ -205,8 +205,14 @@ function render(data){
   rows.map((r,i)=>'<tr><td>'+(!interrupted&&tournamentFinished&&i===0?'👑':i+1)+'</td><td><b>'+esc(r.name)+'</b></td><td>'+r.mj+'</td><td>'+r.v+'</td><td>'+r.n+'</td><td>'+r.d+'</td><td>'+r.bp+'</td><td>'+r.bc+'</td><td>'+((r.bp-r.bc)>=0?'+':'')+(r.bp-r.bc)+'</td>'+(kingFormat?'<td><b>'+r.roi+'</b></td>':'')+'<td><b>'+r.pts+'</b></td></tr>').join('')+'</tbody></table>'+
   '<p class="muted" style="font-size:12px;margin-top:8px">BP : buts marqués · BC : buts encaissés'+(kingFormat?' · 👑 Roi : victoires à Carrefour'+(royalBonus?' (4 points chacune)':''):'')+'. Départage : points, différence de buts, puis buts marqués.</p>'
   :'<p class="muted">Classement indisponible.</p>';
- const individual=new Map();goals.forEach(g=>{const scorerId=String(g.scorer_player_id||'');if(scorerId&&players.has(scorerId)){if(!individual.has(scorerId))individual.set(scorerId,{name:players.get(scorerId).name,g:0,a:0});individual.get(scorerId).g++}const assisterId=String(g.assister_player_id||'');if(assisterId&&players.has(assisterId)){if(!individual.has(assisterId))individual.set(assisterId,{name:players.get(assisterId).name,g:0,a:0});individual.get(assisterId).a++}});
+ const individual=new Map();goals.forEach(g=>{const scorerId=String(g.scorer_player_id||'');if(scorerId&&!g.is_own_goal&&players.has(scorerId)){if(!individual.has(scorerId))individual.set(scorerId,{name:players.get(scorerId).name,g:0,a:0});individual.get(scorerId).g++}const assisterId=String(g.assister_player_id||'');if(assisterId&&players.has(assisterId)){if(!individual.has(assisterId))individual.set(assisterId,{name:players.get(assisterId).name,g:0,a:0});individual.get(assisterId).a++}});
  const playerStats=[...individual.values()];const scorers=competitionRanks(playerStats.filter(x=>x.g>0).sort((a,b)=>b.g-a.g||a.name.localeCompare(b.name,'fr')),'g');const assists=competitionRanks(playerStats.filter(x=>x.a>0).sort((a,b)=>b.a-a.a||a.name.localeCompare(b.name,'fr')),'a');$('#liveScorers').innerHTML=statRows(scorers,'g','but');$('#liveAssists').innerHTML=statRows(assists,'a','passe');
+ const mvpPanel=$('#liveMvpPanel');
+ if(mvpPanel){
+  const showMvp=!data.is_test&&data.mvp_enabled===true&&!!window.SWETournamentMVP;
+  mvpPanel.classList.toggle('hidden',!showMvp);
+  mvpPanel.innerHTML=showMvp?window.SWETournamentMVP.render({tournament:tour,matches,goals,assignments:data.match_player_assignments||[],players:data.players||[],teams}):'';
+ }
  const resultsExpanded=!!$('#liveMatches').querySelector('details.live-matches-disclosure[open]');
  const restStatus=kingRestStatus(tour,teams,matches,tournamentFinished);
  $('#liveMatches').innerHTML=restStatus+(matches.length?(()=>{

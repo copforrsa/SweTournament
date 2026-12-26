@@ -4242,7 +4242,7 @@ function renderTournaments(){
     const archiveSection=document.createElement('section');
     archiveSection.className='tournament-archives-section';
     const h=document.createElement('div');h.className='tournament-archives-heading';
-    h.innerHTML='<div><span>ARCHIVES</span><h2>Tournois terminés</h2><p>Résultats, équipes, buteurs et passeurs restent disponibles à tout moment.</p></div><b>'+finished.length+' tournoi'+(finished.length>1?'s':'')+'</b>';
+    h.innerHTML='<div><span>ARCHIVES</span><h2>Tournois terminés</h2><p>Résultats, équipes, MVP, buteurs et passeurs restent disponibles à tout moment.</p></div><b>'+finished.length+' tournoi'+(finished.length>1?'s':'')+'</b>';
     archiveSection.appendChild(h);
     const archiveList=document.createElement('div');archiveList.className='tournament-archives-list';
     archiveSection.appendChild(archiveList);
@@ -6861,7 +6861,7 @@ async function loadPublicPage(token,bootState){
         return '<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+pos+'</b><span><b>'+esc(x.name)+'</b>'+(x.guest?' <span class="guest-badge">Invité</span>':'')+''+extra+'</span><b class="right">'+right+'</b></div>';
       }).join('');
     };
-    const histTop=publicPlayerRatingsEnabled?topPlayersFromData(tmatches,tgoals,matchAssignments,players,new Set([ht.id])):[];
+    const historyMvp=publicPlayerRatingsEnabled&&window.SWETournamentMVP?window.SWETournamentMVP.render({tournament:ht,matches:tmatches,goals:tgoals,assignments:matchAssignments,players,teams:tteams}):'';
     const matchRows=tmatches.map((m,i)=>{
       const mg=tgoals.filter(g=>g.match_id===m.id);
       const goalBlock=(teamId)=>{
@@ -6907,12 +6907,11 @@ async function loadPublicPage(token,bootState){
       '<div class="card"><h2 class="sectiontitle">'+(tournamentInterrupted(ht)?'Classement partiel · Aucun vainqueur':'🏆 Classement final')+'</h2>'+ (teamRows||'<p class="muted">Aucun classement.</p>') +'</div>'+
       '<div class="grid g2"><div class="card"><h2 class="sectiontitle">⚽ Buteurs</h2><div id="historyScorersBox">'+(historyRankRows(scor,'g')||'<p class="muted">Aucun buteur.</p>')+'</div>'+(scor.length>10?'<button id="historyToggleScorers" style="margin-top:10px">Développer</button>':'')+'</div>'+
       '<div class="card"><h2 class="sectiontitle">🎯 Passeurs</h2><div id="historyAssistsBox">'+(historyRankRows(ass,'a')||'<p class="muted">Aucun passeur.</p>')+'</div>'+(ass.length>10?'<button id="historyToggleAssists" style="margin-top:10px">Développer</button>':'')+'</div></div>'+
-      (publicPlayerRatingsEnabled?'<div class="card"><h2 class="sectiontitle">⭐ Top Player du tournoi</h2><div class="muted" style="margin-bottom:8px">Classement des meilleures performances individuelles du tournoi.</div><div id="historyTopPlayerBox">'+(historyRankRows(histTop,'top')||'<p class="muted">Aucune note disponible.</p>')+'</div>'+(histTop.length>10?'<button id="historyToggleTopPlayer" style="margin-top:10px">Développer</button>':'')+'</div>':'')+
+      historyMvp+
       '<div class="card"><h2 class="sectiontitle">📋 Résultats & notes</h2>'+ (matchRows||'<p class="muted">Aucun match.</p>') +'</div>';
-    let histScExpanded=false,histAssExpanded=false,histTopExpanded=false;
+    let histScExpanded=false,histAssExpanded=false;
     if($('#historyToggleScorers'))$('#historyToggleScorers').onclick=()=>{histScExpanded=!histScExpanded;$('#historyScorersBox').innerHTML=historyRankRows(scor,'g',histScExpanded);$('#historyToggleScorers').textContent=histScExpanded?'Réduire':'Développer';};
     if($('#historyToggleAssists'))$('#historyToggleAssists').onclick=()=>{histAssExpanded=!histAssExpanded;$('#historyAssistsBox').innerHTML=historyRankRows(ass,'a',histAssExpanded);$('#historyToggleAssists').textContent=histAssExpanded?'Réduire':'Développer';};
-    if($('#historyToggleTopPlayer'))$('#historyToggleTopPlayer').onclick=()=>{histTopExpanded=!histTopExpanded;$('#historyTopPlayerBox').innerHTML=historyRankRows(histTop,'top',histTopExpanded);$('#historyToggleTopPlayer').textContent=histTopExpanded?'Réduire':'Développer';};
     $('#backPublic').onclick=()=>location.href=publicHistoryBackUrl(token);
     return;
   }

@@ -1,0 +1,71 @@
+CREATE OR REPLACE FUNCTION public.get_public_live_tournament_v1(p_token uuid, p_tournament_id uuid, p_revision text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  tour public.tournaments;
+  review_enabled boolean;
+  mvp_enabled boolean;
+  snapshot jsonb;
+  revision text;
+begin
+  select t.* into tour from public.tournaments t join public.workspaces w on w.id=t.workspace_id
+    where t.id=p_tournament_id and w.public_enabled and w.public_token=p_token;
+  if not found then return null; end if;
+  review_enabled:=public.team_review_entitled(tour.workspace_id);
+  select coalesce(e.player_ratings_enabled,false) and coalesce(e.top_player_enabled,false) into mvp_enabled from public.workspace_entitlements e where e.workspace_id=tour.workspace_id;
+  mvp_enabled:=coalesce(mvp_enabled,false);
+  if review_enabled and tour.team_review_status='pending' and not tour.draw_room_first_enabled then
+    perform public.finalize_tournament_team_review(tour.id);
+    select * into tour from public.tournaments where id=p_tournament_id;
+  end if;
+  with visible_teams as materialized (
+    select t.* from public.teams t where t.tournament_id=tour.id and tour.teams_published_at is not null
+  ), members as materialized (
+    select r.* from public.team_players r join visible_teams t on t.id=r.team_id
+  ), team_stats as (
+    select t.id,t.tournament_id,t.name,t.color,t.created_at,count(r.player_id) as members,
+      coalesce(avg(case when p.is_group_member=false then 2.5 else coalesce(r.rating_at_join,public.get_effective_player_rating(p.id)) end),0) as score,
+      (private.team_coorganizer_rating_summary(t.id)->>'score')::numeric as coorg_team_score
+    from visible_teams t left join members r on r.team_id=t.id left join public.players p on p.id=r.player_id
+    group by t.id,t.tournament_id,t.name,t.color,t.created_at
+  ), games as materialized (
+    select m.id,m.tournament_id,m.home_team_id,m.away_team_id,m.match_order,m.status,m.home_score,m.away_score,
+      m.started_at,m.finished_at,m.pitch,m.round_label,m.rotation_role,m.tie_break_winner_team_id,m.competition_type,m.format_stage,m.format_slot
+    from public.matches m where m.tournament_id=tour.id and tour.teams_published_at is not null
+  ), events as materialized (
+    select g.id,g.match_id,g.team_id,g.scorer_player_id,g.assister_player_id,g.is_own_goal,g.created_at
+    from public.goals g join games m on m.id=g.match_id
+  ), assignments as materialized (
+    select a.match_id,a.player_id,a.team_id from public.match_player_assignments a join games m on m.id=a.match_id
+    where mvp_enabled and m.status='finished' and a.team_id in(m.home_team_id,m.away_team_id)
+  ), registered as materialized (
+    select r.tournament_id,r.player_id,r.present,r.is_substitute,r.registration_status from public.tournament_players r where r.tournament_id=tour.id
+  ), displayed_players as (
+    select player_id from members union select player_id from registered
+    union select scorer_player_id from events union select assister_player_id from events union select player_id from assignments
+  )
+  select jsonb_build_object(
+    'mvp_enabled',mvp_enabled,
+    'match_player_assignments',coalesce((select jsonb_agg(to_jsonb(a) order by a.match_id,a.player_id,a.team_id) from assignments a),'[]'::jsonb),
+    'tournaments',jsonb_build_array(jsonb_build_object('id',tour.id,'name',tour.name,'status',tour.status,'format',tour.format,
+      'tournament_date',tour.tournament_date,'rotation_mode',tour.rotation_mode,'king_pitch_id',tour.king_pitch_id,'teams_published_at',tour.teams_published_at,'rotation_state',case when tour.teams_published_at is not null then tour.rotation_state else null end)),
+    'teams',coalesce((select jsonb_agg(jsonb_build_object('id',id,'tournament_id',tournament_id,'name',name,'color',color,
+      'team_score',round(score,2),'coorg_team_score',coorg_team_score,'mention',case when members=0 then 'À composer'
+        when score>=4.25 then 'Excellent' when score>=3.50 then 'Très solide' when score>=2.75 then 'Solide'
+        when score>=2.00 then 'Équilibrée' else 'À renforcer' end) order by created_at,id) from team_stats),'[]'::jsonb),
+    'team_players',coalesce((select jsonb_agg(jsonb_build_object('team_id',r.team_id,'player_id',r.player_id) order by r.team_id,r.player_id) from members r),'[]'::jsonb),
+    'players',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'is_group_member',p.is_group_member) order by p.id)
+      from public.players p join displayed_players x on x.player_id=p.id where p.workspace_id=tour.workspace_id),'[]'::jsonb),
+    'tournament_players',coalesce((select jsonb_agg(to_jsonb(r) order by r.player_id) from registered r),'[]'::jsonb),
+    'matches',coalesce((select jsonb_agg(to_jsonb(m) order by m.match_order,m.id) from games m),'[]'::jsonb),
+    'goals',coalesce((select jsonb_agg(to_jsonb(g) order by g.created_at,g.id) from events g),'[]'::jsonb)
+  ) into snapshot;
+  revision:=md5(snapshot::text);
+  if revision=p_revision then return jsonb_build_object('revision',revision); end if;
+  return jsonb_build_object('revision',revision,'snapshot',snapshot);
+end;
+$function$
+;
