@@ -56,12 +56,12 @@ async function navigate(t,v){
  finally{box.inert=false}
 }
 function draw(t,d){
- const players=d.players,paid=players.filter(p=>p.paid),guests=players.filter(p=>p.missing);
+ const players=d.players,online=players.filter(p=>p.payment_preference==='online'),onsite=players.filter(p=>p.payment_preference!=='online'),guests=players.filter(p=>p.missing);
  const metrics=node('div',null,'ovMetrics'),tasks=node('div',null,'ovTasks'),links=node('div',null,'ovLinks');
  const enroll=()=>{list('Inscrits · '+t.name,players.map(p=>p.name+(p.substitute?' · Remplaçant':'')));if(t.status!=='finished')detail.append(control('Gérer les inscriptions',null,()=>{window.__sweOpenRegistrationLists??=new Set();window.__sweOpenRegistrationLists.add(t.id);navigate(t,'tournaments')}))};
  const pay=()=>{open('Paiements · '+t.name);const host=node('div');detail.append(host);window.sweMountTournamentPaymentReview(host,t,true)};
  const teams=()=>navigate(t,'teams'),matches=()=>navigate(t,'matches');
- metrics.append(control('Inscrits','users',enroll,players.length+' / '+(d.capacity??'—')),control('Paiements validés','card',pay,paid.length+' / '+players.length),control('Équipes','cup',teams,d.teams),control('Terrains','pitch',()=>list('Terrains · '+t.name,d.pitches),d.pitches.length));
+ metrics.append(control('Inscrits','users',enroll,players.length+' / '+(d.capacity??'—')),control('En ligne · payés','card',pay,online.filter(p=>p.paid).length+' / '+online.length),control('Sur place · payés','card',pay,onsite.filter(p=>p.paid).length+' / '+onsite.length),control('Équipes','cup',teams,d.teams),control('Terrains','pitch',()=>list('Terrains · '+t.name,d.pitches),d.pitches.length));
  tasks.append(node('h3','À traiter'));
  const requests=()=>{
   const item=[...document.querySelectorAll('#sweOrganizerRequests .swe-organizer-request')].find(x=>x.dataset.overviewTour===t.id);
@@ -80,11 +80,11 @@ function draw(t,d){
   }
   else list('Demandes d’inscription',[]);
  };
- for(const [count,label,action] of [[players.filter(p=>p.payment_preference==='online'&&!p.paid).length+d.extras,'Paiements à vérifier',pay],[d.requests,'Demandes d’inscription',requests],[guests.length,'Invités à évaluer',()=>list('Évaluations attendues',guests.map(p=>p.name+' · Hôte chargé de la note : '+p.sponsor))]]){
+ for(const [count,label,action] of [[online.filter(p=>!p.paid).length,'En ligne · à vérifier',pay],[onsite.filter(p=>!p.paid).length,'Sur place · à encaisser',pay],[d.extras,'Glacière seule · à vérifier',pay],[d.requests,'Demandes d’inscription',requests],[guests.length,'Invités à évaluer',()=>list('Évaluations attendues',guests.map(p=>p.name+' · Hôte chargé de la note : '+p.sponsor))]]){
   const b=control(label,null,action);b.prepend(node('strong',count));b.append(node('i','›'));tasks.append(b);
  }
  const quick=node('div',null,'ovQuick');quick.append(node('h3','Accès rapides'),links);
- links.append(control('Inscriptions','clip',enroll),control('Équipes','users',teams),control('Matchs','ball',matches));
+ links.append(control('Inscriptions','clip',enroll),control('Paiements','card',pay),control('Équipes','users',teams),control('Matchs','ball',matches));
  const cooler=control('Glacière','ice',()=>navigate(t,'cooler'));cooler.disabled=!t.third_half_active||!S.workspaceFeatures.third_half_enabled;if(cooler.disabled)cooler.title='Glacière non activée';links.append(cooler);
  data.replaceChildren(metrics,tasks,quick);
 }

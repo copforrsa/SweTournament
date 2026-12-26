@@ -7,7 +7,7 @@ let user,groups=[],catalog,workspace,season,scope='',entries=[],budgets=[],setti
 const opts=(arr,val)=>arr.map(x=>'<option value="'+esc(x.id)+'"'+(String(x.id)===String(val)?' selected':'')+'>'+esc(x.name)+'</option>').join('');
 const assert=r=>{if(r.error)throw Error(r.error.message);return r.data};
 const say=(msg,error=false)=>{$('status').textContent=msg;$('status').classList.toggle('error',error)};
-const clear=()=>{seq++;$('app').hidden=true;for(const id of ['receipt','receive','receipts','spend','spendings','voids','delegates','summary','scopeSummary','allocate','settings'])if($(id))$(id).replaceChildren();entries=[];budgets=[];catalog=null;delegates=[]};
+const clear=()=>{seq++;$('app').hidden=true;for(const id of ['receipt','receive','receipts','spend','spendings','voids','delegates','summary','scopeSummary','allocate','settings','collection'])if($(id))$(id).replaceChildren();entries=[];budgets=[];catalog=null;delegates=[]};
 const group=()=>groups.find(g=>g.id===workspace), currentSeason=()=>catalog.seasons.find(s=>s.id===season), currentSettings=()=>settings.find(s=>s.season_id===season), currentTour=()=>catalog.tournaments.find(t=>t.id===scope);
 const inScope=e=>(e.tournament_id||'')===scope, active=e=>!e.voided_at, income=e=>e.kind!=='expense', amount=arr=>arr.reduce((a,e)=>a+e.amount_cents,0), scopedEntries=()=>entries.filter(e=>active(e)&&inScope(e)), findBudget=()=>budgets.find(b=>(b.tournament_id||'')===scope), pname=id=>catalog.players.find(p=>p.id===id)?.name||'Membre archivé';
 const value=(id)=>$(id).value;
@@ -19,9 +19,45 @@ async function loadWorkspace(preserve=true){let token=++seq;const data=assert(aw
  if(!preserve||!tours().some(t=>t.id===scope))scope='';$('scope').innerHTML=opts([{id:'',name:'Packs saison / réserve saison'},...tours().map(t=>({id:t.id,name:fmt(t.date)+' · '+t.name}))],scope);
  await loadEntries(token);if(token!==seq)return;$('app').hidden=false;render();say('Données actualisées · les participations sont volontaires.');}
 async function loadEntries(token=++seq){const w=workspace,s=season; const [e,b,d]=await Promise.all([db.from('swe_fund_entries').select('*').eq('workspace_id',w).eq('season_id',s).order('created_at',{ascending:false}),db.from('swe_fund_budgets').select('*').eq('workspace_id',w).eq('season_id',s),catalog.admin?db.from('swe_fund_delegates').select('user_id,granted_at').eq('workspace_id',w):Promise.resolve({data:[]})]);if(token!==seq||w!==workspace||s!==season)return;entries=assert(e);budgets=assert(b);delegates=assert(d);}
+function paymentURL(raw){
+ const value=String(raw||'').trim();if(!value)return null;
+ let url;try{url=new URL(value)}catch{throw Error('Indique un lien de paiement HTTPS valide.')}
+ if(url.protocol!=='https:'||!url.hostname||url.username||url.password||value.length>500||/\s/.test(value)||url.hostname==='app.swetournament.fr')throw Error('Utilise un lien HTTPS de collecte externe, sans identifiants ni lien privé SWÉ.');
+ return value;
+}
+function renderCollection(set){
+ const links=[['Participation par tournoi','tournament_payment_url',set?.tournament_cents],['Pack saison','pack_payment_url',set?.pack_cents]];
+ const section=$('collection');section.replaceChildren();
+ const h=document.createElement('h2');h.textContent='Collecter les participations';section.append(h);
+ const p=document.createElement('p');p.className='muted';p.textContent='Partage le lien de paiement ou son QR code. Les encaissements restent à vérifier puis à enregistrer dans la caisse.';section.append(p);
+ if(catalog.admin){
+  const form=document.createElement('form');form.id='collectionForm';form.className='formgrid';
+  for(const [label,key] of links){const wrapper=document.createElement('label');wrapper.className='full';wrapper.textContent=label+' · lien HTTPS';const input=document.createElement('input');input.type='url';input.id=key;input.maxLength=500;input.placeholder='https://…';input.value=set?.[key]||'';wrapper.append(input);form.append(wrapper);}
+  const save=document.createElement('button');save.className='full';save.textContent='Enregistrer les liens';form.append(save);section.append(form);
+ }
+ const grid=document.createElement('div');grid.className='collectionGrid';
+ for(const [label,key,tariff] of links){
+  const card=document.createElement('div');card.className='collectionCard';const heading=document.createElement('h3');heading.textContent=label+(tariff!=null?' · '+money(tariff):'');card.append(heading);grid.append(card);
+  let link;try{link=paymentURL(set?.[key])}catch{link=null}
+  if(!link){const empty=document.createElement('p');empty.className='muted';empty.textContent='Aucun lien configuré.';card.append(empty);continue;}
+  const buttons=document.createElement('div');buttons.className='collectionActions';
+  function action(label,fn){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onclick=fn;buttons.append(b);}
+  action('Copier le lien',async()=>{try{await navigator.clipboard.writeText(link);say('Lien copié.')}catch{say('Copie impossible. Ouvre le lien de paiement pour le copier.',true)}});
+  action('Partager sur WhatsApp',()=>window.open('https://wa.me/?text='+encodeURIComponent('SWÉ ⚽ — '+label+(tariff!=null?' : '+money(tariff):'')+' (participation volontaire). '+link),'_blank','noopener,noreferrer'));
+  const anchor=document.createElement('a');anchor.href=link;anchor.target='_blank';anchor.rel='noopener noreferrer';anchor.textContent='Ouvrir le lien';anchor.className='collectionLink';buttons.append(anchor);card.append(buttons);
+  try{
+   const qr=window.qrcode(0,'M');qr.addData(link,'Byte');qr.make();const count=qr.getModuleCount(),scale=5,margin=4,canvas=document.createElement('canvas');canvas.width=canvas.height=(count+margin*2)*scale;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','QR code du lien de paiement : '+label);
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#000';for(let r=0;r<count;r++)for(let c=0;c<count;c++)if(qr.isDark(r,c))ctx.fillRect((c+margin)*scale,(r+margin)*scale,scale,scale);
+   card.append(canvas);const download=document.createElement('a');download.href=canvas.toDataURL('image/png');download.download='SWE-'+(key==='pack_payment_url'?'pack-saison':'participation')+'.png';download.className='collectionLink';download.textContent='Télécharger le QR code';card.append(download);
+   if(navigator.share&&navigator.canShare){const share=document.createElement('button');share.type='button';share.className='secondary';share.textContent='Partager le QR code';share.onclick=()=>canvas.toBlob(async blob=>{try{if(!blob)throw Error();const file=new File([blob],download.download,{type:'image/png'});if(!navigator.canShare({files:[file]})){say('Télécharge le QR code puis joins-le à ton message.');return}await navigator.share({files:[file],title:label});}catch(e){if(e.name!=='AbortError')say('Télécharge le QR code puis joins-le à ton message.')}},'image/png');card.append(share);}
+  }catch{const unavailable=document.createElement('p');unavailable.className='muted';unavailable.textContent='QR code indisponible : le lien reste utilisable.';card.append(unavailable)}
+ }
+ section.append(grid);
+}
 function render(){
  const set=currentSettings(),t=currentTour(),list=scopedEntries(),received=amount(list.filter(income)),spent=amount(list.filter(e=>!income(e))),all=entries.filter(active),total=amount(all.filter(income)),totalSpent=amount(all.filter(e=>!income(e))),reserved=budgets.reduce((s,b)=>s+b.cooler_cents+b.health_cents+b.prize_cents,0),b=findBudget()||{};
  $('summary').innerHTML=metric('Encaissements saison',total)+metric('Dépenses saison',totalSpent)+metric('Solde réel',total-totalSpent,total<totalSpent)+metric('Reste à répartir',total-reserved,total<reserved);
+ renderCollection(set);
  $('settings').hidden=!catalog.admin;
  if(catalog.admin){$('settings').innerHTML='<details><summary>Paramètres des participations · tarif et période</summary><p class="muted">Laisse les montants vides tant que le sondage n’est pas terminé. Il s’agit de montants indicatifs, jamais de sommes dues.</p><form id="settingsForm" class="formgrid"><label class="full">Début de la participation<input type="date" id="start" min="'+esc(currentSeason().starts_on)+'" max="'+esc(currentSeason().ends_on)+'" required value="'+esc(set?.starts_on||currentSeason().starts_on)+'"></label>'+fieldMoney('tariff','Par tournoi (€)',set?.tournament_cents,false)+fieldMoney('pack','Pack saison (€)',set?.pack_cents,false)+'<button class="full">Enregistrer les paramètres</button></form></details>';}
  const count=t?.participants?.length||0,memberCount=t?catalog.players.filter(p=>t.participants.includes(p.id)).length:0,packCount=all.filter(e=>e.kind==='pack').length;
@@ -44,8 +80,15 @@ function render(){
 }
 async function run(action){if(busy)return;busy=true;document.body.classList.add('busy');say('Enregistrement…');try{const result=await action();if(result===false){say('Opération annulée.');return}await loadWorkspace();say('Enregistrement confirmé.');}catch(e){say(e.message||'Opération impossible. Actualise avant de réessayer.',true)}finally{busy=false;document.body.classList.remove('busy')}}
 const insertEntry=payload=>db.from('swe_fund_entries').insert({workspace_id:workspace,season_id:season,tournament_id:scope||null,...payload});
-document.addEventListener('submit',e=>{const form=e.target;if(!['settingsForm','receiveForm','budgetForm','expenseForm','delegateForm'].includes(form.id))return;e.preventDefault();run(async()=>{
- if(form.id==='settingsForm'){assert(await db.from('swe_fund_settings').upsert({workspace_id:workspace,season_id:season,starts_on:value('start'),tournament_cents:cents(value('tariff')),pack_cents:cents(value('pack'))},{onConflict:'workspace_id,season_id'}));}
+document.addEventListener('submit',e=>{const form=e.target;if(!['collectionForm','settingsForm','receiveForm','budgetForm','expenseForm','delegateForm'].includes(form.id))return;e.preventDefault();run(async()=>{
+ if(form.id==='collectionForm'){
+  if(!catalog.admin)throw Error('Droit administrateur requis.');
+  const fields={tournament_payment_url:paymentURL(value('tournament_payment_url')),pack_payment_url:paymentURL(value('pack_payment_url'))};
+  const existing=currentSettings();
+  if(existing)assert(await db.from('swe_fund_settings').update(fields).eq('workspace_id',workspace).eq('season_id',season).select('season_id').single());
+  else assert(await db.from('swe_fund_settings').insert({workspace_id:workspace,season_id:season,starts_on:currentSeason().starts_on,...fields}));
+ }
+ if(form.id==='settingsForm'){assert(await db.from('swe_fund_settings').upsert({workspace_id:workspace,season_id:season,starts_on:value('start'),tournament_cents:cents(value('tariff')),pack_cents:cents(value('pack')),tournament_payment_url:currentSettings()?.tournament_payment_url??null,pack_payment_url:currentSettings()?.pack_payment_url??null},{onConflict:'workspace_id,season_id'}));}
  if(form.id==='receiveForm'){const a=cents(value('payAmount'));if(!a)throw Error('Indique le montant réellement reçu.');const p=value('payer');if(scope&&entries.some(x=>active(x)&&x.kind==='pack'&&x.player_id===p)&&!confirm('Ce membre possède déjà un pack. Confirmer cette contribution supplémentaire volontaire ?'))return false;assert(await insertEntry({kind:scope?'tournament':'pack',player_id:p,amount_cents:a,method:value('method'),occurred_on:value('receiptDate')}));}
  if(form.id==='budgetForm'){const data={workspace_id:workspace,season_id:season,tournament_id:scope||null,cooler_cents:cents(value('cooler'))||0,health_cents:cents(value('health'))||0,prize_cents:cents(value('prize'))||0,updated_by:user.id};if(data.cooler_cents+data.health_cents+data.prize_cents>amount(scopedEntries().filter(income)))throw Error('La répartition dépasse la somme encaissée.');const existing=findBudget();assert(await(existing?db.from('swe_fund_budgets').update(data).eq('id',existing.id):db.from('swe_fund_budgets').insert(data)));}
  if(form.id==='expenseForm'){const a=cents(value('expenseAmount'));if(!a)throw Error('Indique une dépense positive.');assert(await insertEntry({kind:'expense',category:value('category'),amount_cents:a,note:value('expenseNote').trim(),occurred_on:value('expenseDate')}));}

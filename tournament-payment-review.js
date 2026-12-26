@@ -26,10 +26,11 @@
     cache.set(key,request);
     request.promise=Promise.all([
       sb.rpc('admin_cooler_extras',{p_tournament_id:tournament.id}),
-      sb.from('tournament_players').select('player_id,payment_preference,cooler_choice_cents,manual_paid_at,third_half_participating,third_half_contribution_mode,third_half_pledge_cents,third_half_contribution_item,third_half_extra_items').eq('tournament_id',tournament.id).eq('present',true)
-    ]).then(([extras,entries])=>{
-      if(extras.error||entries.error)cache.delete(key);
-      return {extras,entries};
+      sb.from('tournament_players').select('player_id,registration_status,is_substitute,payment_preference,cooler_choice_cents,manual_paid_at,third_half_participating,third_half_contribution_mode,third_half_pledge_cents,third_half_contribution_item,third_half_extra_items').eq('tournament_id',tournament.id).eq('present',true).eq('registration_status','confirmed'),
+      sb.from('stripe_payments').select('player_id,amount_cents').eq('workspace_id',S.workspace.id).eq('tournament_id',tournament.id).eq('kind','tournament_entry').eq('status','paid')
+    ]).then(([extras,entries,stripe])=>{
+      if(extras.error||entries.error||stripe.error)cache.delete(key);
+      return {extras,entries,stripe};
     }).catch(error=>{cache.delete(key);throw error;}).finally(()=>{request.pending=false;});
     return request.promise;
   }
@@ -59,8 +60,9 @@
       return button(label,btn=>review(btn,received?'Annuler la validation du règlement de '+name(entry.player_id)+' ?':
         'Confirmer la réception de '+money(total)+' pour '+name(entry.player_id)+' ?',
         async()=>{
-          const values={manual_paid_at:received?null:new Date().toISOString(),manual_paid_by:received?null:userId,manual_paid_collector_name:received?null:'Administrateur'};
-          let update=sb.from('tournament_players').update(values).eq('tournament_id',tournament.id).eq('player_id',entry.player_id).eq('present',true).eq('payment_preference','online');
+          const values={...(entry.payment_preference!=='online'&&!received?{payment_preference:'onsite'}:{}),manual_paid_at:received?null:new Date().toISOString(),manual_paid_by:received?null:userId,manual_paid_collector_name:received?null:'Administrateur'};
+          let update=sb.from('tournament_players').update(values).eq('tournament_id',tournament.id).eq('player_id',entry.player_id).eq('present',true).eq('registration_status','confirmed');
+          update=entry.payment_preference==null?update.is('payment_preference',null):update.eq('payment_preference',entry.payment_preference);
           update=entry.cooler_choice_cents==null?update.is('cooler_choice_cents',null):update.eq('cooler_choice_cents',entry.cooler_choice_cents);
           update=received?update.eq('manual_paid_at',entry.manual_paid_at):update.is('manual_paid_at',null);
           return update.select('player_id').single();
@@ -72,7 +74,14 @@
         'Passer '+name(entry.player_id)+' en Payé SP ? '+money(onsite)+' seront à encaisser sur place.',
         ()=>sb.rpc('admin_entry_transfer_to_onsite',{p_tournament_id:tournament.id,p_player_id:entry.player_id,p_expected_cooler_cents:entry.cooler_choice_cents??null})));
     }
-    function show({extras,entries}){
+    function show({extras,entries,stripe}){
+      if(entries.error||stripe.error){host.replaceChildren(node('p','Impossible de vérifier les règlements. Actualise avant de valider un paiement.','receiptError'),button('Réessayer',reload));return;}
+      const stripeByPlayer=new Map();
+      for(const row of stripe.data||[])if(!stripeByPlayer.has(row.player_id))stripeByPlayer.set(row.player_id,row);
+      const isPaid=entry=>!!entry.manual_paid_at||stripeByPlayer.has(entry.player_id);
+      const mode=entry=>entry.payment_preference==='online'||stripeByPlayer.has(entry.player_id)?'online':'onsite';
+      const totalFor=entry=>Number((mode(entry)==='onsite'?tournament.onsite_entry_fee_cents:null)??tournament.entry_fee_cents??0)+Number(entry.cooler_choice_cents||0);
+      const receivedFor=entry=>stripeByPlayer.has(entry.player_id)?Number(stripeByPlayer.get(entry.player_id).amount_cents):totalFor(entry);
       const fragment=document.createDocumentFragment();
       if(!includeEntries)host.classList.add('iceDesk');
       function receipt(player,cents,detail,status,validated){
@@ -96,19 +105,19 @@
         if(!contributions.length)supplies.append(node('p','Aucun apport en nature ni engagement complémentaire.'));
       }
       const bundled=amounts.filter(p=>Number(p.cooler_choice_cents)>0);
-      if(tournament.third_half_active||!includeEntries||bundled.length||separate.length||extras.error){
+      if(!includeEntries||separate.length||extras.error){
         const section=node('section');
         if(!includeEntries){
           section.className='iceReceipts';
           const summary=node('div',undefined,'iceSummary');
           for(const paid of [true,false]){
-            const sum=separate.reduce((v,p)=>v+((p.status==='confirmed')===paid?Number(p.cents):0),0)+bundled.reduce((v,p)=>v+(!!p.manual_paid_at===paid?Number(p.cooler_choice_cents):0),0);
+            const sum=separate.reduce((v,p)=>v+((p.status==='confirmed')===paid?Number(p.cents):0),0)+bundled.reduce((v,p)=>v+(isPaid(p)===paid?Number(p.cooler_choice_cents):0),0);
             const metric=node('div',paid?'Validé':'À encaisser ou vérifier');
             metric.append(node('strong',entries.error||extras.error?'—':money(sum)));
             summary.append(metric);
           }
           section.append(node('h3','Paiements de la glacière'),summary);
-        }else section.append(node('h3','🧊 Paiements de la glacière'));
+        }else {section.className='receiptSection';section.append(node('h3','Glacière · contributions séparées'),node('p','Les contributions incluses dans l’inscription figurent déjà dans les règlements ci-dessus.','receiptHint'));}
         section.append(button('Actualiser les paiements',reload));
         const awaiting=[],paid=[];
         for(const extra of separate){
@@ -123,11 +132,11 @@
           (validated?paid:awaiting).push(row);
         }
         const entryFee=Number(tournament.entry_fee_cents||0);
-        for(const entry of bundled){
-          const extra=Number(entry.cooler_choice_cents),total=Number((entry.payment_preference==='onsite'?tournament.onsite_entry_fee_cents:null)??entryFee)+extra,validated=!!entry.manual_paid_at;
+        for(const entry of includeEntries?[]:bundled){
+          const extra=Number(entry.cooler_choice_cents),total=Number((entry.payment_preference==='onsite'?tournament.onsite_entry_fee_cents:null)??entryFee)+extra,validated=isPaid(entry);
           const status=validated?'Validé':entry.payment_preference==='online'?'En attente de validation':'À encaisser sur place';
           const row=!includeEntries?receipt(name(entry.player_id),extra,'Inclus dans le règlement de '+money(total),status,validated):line(name(entry.player_id),money(extra)+' de glacière inclus dans le règlement de '+money(total)+' · '+status);
-          if(!validated&&entry.payment_preference==='online')row.append(entryAction(entry,total,'Valider le règlement de '+money(total)),switchToOnsite(entry));
+          if(!validated){row.append(entryAction(entry,total,'Valider le règlement de '+money(total)));if(mode(entry)==='online')row.append(switchToOnsite(entry));}
           (validated?paid:awaiting).push(row);
         }
         if(extras.error)section.append(node('p','Contributions séparées indisponibles. '+extras.error.message));
@@ -140,18 +149,37 @@
         fragment.append(section);
       }
       if(includeEntries){
-        const section=node('section');section.append(node('h3','💳 Validation des paiements en ligne'),node('p','Les règlements sur place sont pointés par l’agent sur la feuille de suivi.','muted'));
-        if(entries.error)section.append(node('p',entries.error.message));
-        for(const entry of amounts){
-          const extra=Number(entry.cooler_choice_cents||0),total=Number((entry.payment_preference==='onsite'?tournament.onsite_entry_fee_cents:null)??tournament.entry_fee_cents??0)+extra;
-          const mode=entry.payment_preference==='online'?'En ligne':entry.payment_preference==='onsite'?(entry.manual_paid_at?'Payé SP · Encaissé':'Payé SP · À encaisser sur place'):'Non renseigné';
-          const row=line(name(entry.player_id),mode+' · '+money(total)+(extra?' dont '+money(extra)+' de glacière':''));
-          if(entry.payment_preference==='online')row.append(entryAction(entry,total,entry.manual_paid_at?'↩ Annuler payé':'✓ Valider payé'));
-          if(entry.payment_preference==='online'&&!entry.manual_paid_at)row.append(switchToOnsite(entry));
-          section.append(row);
+        host.classList.add('receiptDesk');
+        const toolbar=node('div',undefined,'receiptToolbar');
+        toolbar.append(node('p','Valide uniquement les sommes réellement reçues. Le montant indiqué comprend la glacière si elle est incluse dans l’inscription.','receiptHint'),button('Actualiser',reload,'receiptRefresh'));
+        const desk=node('div',undefined,'receiptModes');desk.append(toolbar);
+        for(const [which,title] of [['online','Paiements en ligne'],['onsite','Paiements sur place']]){
+          const section=node('section',undefined,'receiptSection');section.dataset.receiptMode=which;
+          const rows=amounts.filter(p=>mode(p)===which), due=rows.filter(p=>!isPaid(p)), paid=rows.filter(isPaid);
+          section.append(node('h3',title));
+          const stats=node('div',undefined,'receiptStats');
+          for(const [label,arr,amount,cls] of [['À '+(which==='online'?'vérifier':'encaisser'),due,due.reduce((a,p)=>a+totalFor(p),0),'receiptDue'],['Payés',paid,paid.reduce((a,p)=>a+receivedFor(p),0),'receiptPaid']]){
+            const stat=node('div',undefined,cls);stat.append(node('span',label+' · '+arr.length),node('strong',money(amount)));stats.append(stat);
+          }
+          section.append(stats);
+          for(const [label,arr,confirmed] of [[which==='online'?'À vérifier':'À encaisser',due,false],['Payés',paid,true]]){
+            const group=node('div',undefined,'receiptGroup');group.append(node('h4',label+' ('+arr.length+')'));
+            if(!arr.length)group.append(node('p',confirmed?'Aucun règlement confirmé.':'Tout est à jour.','receiptHint'));
+            for(const entry of arr){
+              const auto=stripeByPlayer.has(entry.player_id),extra=Number(entry.cooler_choice_cents||0),total=confirmed?receivedFor(entry):totalFor(entry);
+              const row=node('div',undefined,'receiptRow '+(confirmed?'isPaid':'isDue'));
+              const identity=node('div',undefined,'receiptIdentity');identity.append(node('strong',name(entry.player_id)),node('small',(entry.is_substitute?'Remplaçant · ':'')+(extra?'dont '+money(extra)+' de glacière · ':'')+(auto?'Stripe · confirmé automatiquement':entry.payment_preference==null?'Mode non renseigné':which==='online'?'En ligne':'Sur place')));
+              const info=node('div',undefined,'receiptAmount');info.append(node('strong',money(total)),node('span',confirmed?'✓ Payé':which==='online'?'À vérifier':'À encaisser',confirmed?'receiptBadge receiptPaid':'receiptBadge receiptDue'));
+              row.append(identity,info);
+              if(!auto){const actions=node('div',undefined,'receiptActions');actions.append(entryAction(entry,total,confirmed?'Annuler la validation':which==='online'?'✓ Valider le paiement':'✓ Encaisser'));
+                if(!confirmed&&which==='online')actions.append(switchToOnsite(entry));row.append(actions);}
+              group.append(row);
+            }
+            section.append(group);
+          }
+          desk.append(section);
         }
-        if(!entries.error&&!amounts.length)section.append(node('p','Aucun inscrit.'));
-        fragment.append(section);
+        fragment.prepend(desk);
       }
       host.replaceChildren(fragment);
     }

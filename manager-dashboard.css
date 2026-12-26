@@ -32,3 +32,30 @@ html.mnReady[data-swe-theme=dark] body{background:#091918!important}
 html.mnReady[data-swe-theme=dark] #view-home #hostWelcomeTitle{color:white!important}
 @media(max-width:900px){#ovData{grid-template-columns:1fr;gap:12px}#ovData .ovMetrics{grid-template-columns:1fr 1fr;gap:12px 0}#swOverview #ovData .ovMetrics button{justify-content:start;padding-left:14px}#swOverview #ovData .ovMetrics button:nth-child(2){border:none}}
 @media(max-width:560px){#swOverview .ovHead{flex-wrap:wrap;justify-content:space-between}#swOverview #ovPick{order:3;flex:0 0 100%;width:100%;font-size:16px}#ovData>div,#ovDetail{padding:14px}#ovData svg{width:24px;height:24px}#swOverview #ovData button,#swOverview #ovData .ovMetrics button{gap:7px;padding:8px;font-size:13px}#ovData b{font-size:21px}#ovData .ovLinks{gap:7px}#swOverview h3{font-size:21px}}
+
+#ovData .ovMetrics{grid-template-columns:repeat(5,minmax(0,1fr))}
+#swOverview .receiptDesk{clear:both;font:500 15px/1.5 system-ui;color:var(--ink)}
+#swOverview .receiptToolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0}
+#swOverview .receiptToolbar p{flex:1 1 200px;margin:0}
+#swOverview .receiptSection{border:1px solid var(--edge);border-radius:15px;margin-top:16px;padding:16px}
+#swOverview .receiptSection h3{font-size:21px;letter-spacing:-.3px;margin:0 0 12px}
+#swOverview .receiptStats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#swOverview .receiptStats>div{border-radius:12px;padding:12px;display:grid;gap:3px}
+#swOverview .receiptStats strong{font-size:24px;line-height:1.25}
+#swOverview .receiptDue{background:#ffefc3!important;color:#684500!important}
+#swOverview .receiptPaid{background:#dff5e7!important;color:#075331!important}
+#swOverview .receiptGroup h4{font-size:15px;margin:17px 0 9px;color:var(--ink)}
+#swOverview .receiptRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,auto) minmax(150px,auto);align-items:center;gap:12px;border:1px solid var(--edge);border-left:4px solid #dca527;border-radius:11px;padding:12px;margin:8px 0}
+#swOverview .receiptRow.isPaid{border-left-color:#24945e}
+#swOverview .receiptIdentity,#swOverview .receiptAmount{display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+#swOverview .receiptIdentity>strong{font-size:16px;font-weight:750}
+#swOverview .receiptIdentity small,#swOverview .receiptHint{font-size:14px;color:var(--ink);opacity:.85}
+#swOverview .receiptAmount>strong{font-size:19px;font-weight:800}
+#swOverview .receiptBadge{width:fit-content;padding:3px 8px;border-radius:6px;font-size:13px;font-weight:750}
+#swOverview .receiptActions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}
+#swOverview .receiptDesk .receiptActions button,#swOverview .receiptDesk .receiptRefresh{padding:9px 13px;border:1px solid var(--edge);white-space:normal;overflow-wrap:normal}
+#swOverview .receiptActions button.primary{background:#076242!important;color:#fff!important}
+#swOverview .receiptActions button.danger{background:#fce8e7!important;color:#842b2b!important}
+#swOverview .receiptRefresh{background:var(--mint)!important;color:var(--green)!important}
+@media(max-width:900px){#ovData .ovMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){#swOverview .receiptSection{padding:11px}#swOverview .receiptRow{grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:10px}#swOverview .receiptActions{grid-column:1/-1;justify-content:stretch}#swOverview .receiptActions button{flex:1 1 100%;width:100%}#swOverview .receiptStats strong{font-size:20px}#swOverview .receiptStats>div{padding:10px}#swOverview .receiptAmount{align-items:flex-end;text-align:right}}

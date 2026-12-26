@@ -49,3 +49,13 @@ html[data-swe-theme=dark] .swe-group-phrases-button{background:#224738!important
 #playersList>.player[data-member64="guest"] .head65 [data-group-state40]{color:#ffe3a3!important}
 #playersList .head65 .guest-badge{background:#ffdfa3!important;color:#583800!important;opacity:1!important;font-size:12px}
 html[data-swe-theme="dark"] #view-players #playersList>.player[data-member64="guest"]{background:#202f31!important}
+
+/* High-contrast identity information, independent of global muted/legacy theme rules. */
+#view-players #playersList .head65 .identity65 :is(.muted,small,.swe-activity-meta,[data-group-state40],[data-joined40]){color:#f0fff8!important;-webkit-text-fill-color:#f0fff8!important;opacity:1!important;font-size:14px!important;font-weight:650!important;line-height:1.55!important}
+#view-players #playersList .head65 .identity65 [data-group-state40]{color:#ffebaf!important;-webkit-text-fill-color:#ffebaf!important;font-weight:750!important}
+#view-players #playersList .head65 .identity65 [data-joined40]{color:#b9ffcf!important;-webkit-text-fill-color:#b9ffcf!important;font-weight:750!important}
+#view-players #playersList .head65 .identity65 div{opacity:1!important}
+
+#view-players #playersList .head65 :is(.swe-activity-meta,[data-group-state40],[data-joined40]){opacity:1!important;font-size:14px!important;line-height:1.55!important;color:#f0fff8!important;-webkit-text-fill-color:#f0fff8!important;font-weight:650!important}
+#view-players #playersList .head65 [data-group-state40]{color:#ffebaf!important;-webkit-text-fill-color:#ffebaf!important;font-weight:750!important}
+#view-players #playersList .head65 [data-joined40]{color:#b9ffcf!important;-webkit-text-fill-color:#b9ffcf!important;font-weight:750!important}

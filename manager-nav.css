@@ -199,3 +199,6 @@ html[data-swe-theme=dark] #received38,html.mnReady[data-swe-theme=dark] #manager
  #view-simple-swe #venueTabs35 button{min-width:0;flex:1;white-space:normal!important;text-align:center;font-size:13px!important;padding:8px 3px!important;line-height:1.2}
  #managerNav #mnSub button#mnSwitch{box-sizing:border-box}
 }
+
+#mnMain .swe-fund-tab,#swePlayerNav .swe-fund-tab{font-weight:750!important}
+@media(max-width:700px){#managerNav #mnMain:has(.swe-fund-tab){grid-auto-flow:row!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}html.swe-player-home-active #swePlayerHeader #swePlayerNav:has(.swe-fund-tab){grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:row!important}}
