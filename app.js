@@ -2000,7 +2000,7 @@ function matchTeamPlayerIds(matchId,teamId){
   return officialRoster;
 }
 function ratingForMatchPlayer(match,playerId,teamId,goalRows=S.goals){
-  if(!match||!teamId)return null;
+  if(!match||!teamId||(window.SWERatingV2?.v2(match)&&match.status!=='finished'))return null;
   const hs=Number(match.home_score||0),as=Number(match.away_score||0);
   const isHome=String(teamId)===String(match.home_team_id),isAway=String(teamId)===String(match.away_team_id);
   if(!isHome&&!isAway)return null;
@@ -2011,13 +2011,14 @@ function ratingForMatchPlayer(match,playerId,teamId,goalRows=S.goals){
   const goals=mg.filter(g=>String(g.scorer_player_id)===String(playerId)&&!g.is_own_goal).length;
   const assists=mg.filter(g=>String(g.assister_player_id||'')===String(playerId)).length;
   const ownGoals=mg.filter(g=>g.is_own_goal&&String(g.scorer_player_id)===String(playerId)).length;
+  if(window.SWERatingV2?.v2(match))return window.SWERatingV2.grade({match,teamId,playerId,goals,assists,ownGoals});
   return {rating:Math.max(0,Math.min(10,base+goals+(assists*.5)-ownGoals)),base,goals,assists,ownGoals,result:own>opp?'V':(own===opp?'N':'D')};
 }
 function topPlayersFromData(matchRows,goalRows,assignmentRows,playerRows,tournamentIds=null){
   const matchMap=new Map((matchRows||[]).filter(m=>!tournamentIds||tournamentIds.has(m.tournament_id)).map(m=>[m.id,m]));
   const stats=new Map((playerRows||[]).map(pl=>[pl.id,{id:pl.id,name:pl.name,guest:pl.is_group_member===false,total:0,matches:0,g:0,a:0,avg:0}]));
   (assignmentRows||[]).forEach(a=>{
-    const m=matchMap.get(a.match_id);if(!m||!a.team_id||!stats.has(a.player_id))return;
+    const m=matchMap.get(a.match_id);if(!m||!a.team_id||!stats.has(a.player_id)||(window.SWERatingV2?.v2(m)&&m.status!=='finished'))return;
     const r=ratingForMatchPlayer(m,a.player_id,a.team_id,goalRows);if(!r)return;
     const s=stats.get(a.player_id);s.total+=r.rating;s.matches++;s.g+=r.goals;s.a+=r.assists;
   });
@@ -6001,7 +6002,7 @@ async function renderRanking(){
       if(winner&&String(a.team_id)===String(winner))st.matchWins++;
       if(S.workspaceFeatures.player_ratings_enabled){
         const rr=ratingForMatchPlayer(m,a.player_id,a.team_id,goals);
-        if(rr){st.ratingTotal+=rr.rating;st.ratingMatches++;}
+        if(rr&&(!window.SWERatingV2?.v2(m)||m.status==='finished')){st.ratingTotal+=rr.rating;st.ratingMatches++;}
       }
     });
   });
@@ -6874,7 +6875,7 @@ async function loadPublicPage(token,bootState){
         }).join('');
         return rows||'<div class="small muted" style="margin-top:5px">Aucun buteur</div>';
       };
-      const rated=publicPlayerRatingsEnabled?matchAssignments.filter(a=>a.match_id===m.id&&a.team_id).map(a=>{
+      const rated=publicPlayerRatingsEnabled&&(!window.SWERatingV2?.v2(m)||m.status==='finished')?matchAssignments.filter(a=>a.match_id===m.id&&a.team_id).map(a=>{
         const pl=pmap2.get(a.player_id),rr=ratingForMatchPlayer(m,a.player_id,a.team_id,tgoals);
         return rr&&pl?{name:pl.name,r:rr.rating,team:a.team_id}:null;
       }).filter(Boolean):[];
@@ -6894,7 +6895,7 @@ async function loadPublicPage(token,bootState){
           historyTeamName116(m,'away',tmap2.get(m.away_team_id))+
           '<div class="history-goals home">'+goalBlock(m.home_team_id)+'</div>'+
           '<div class="history-goals away">'+goalBlock(m.away_team_id)+'</div>'+
-        '</div>'+notesHtml+'</div>';
+        '</div>'+(publicPlayerRatingsEnabled?(window.SWERatingV2?.cleanSheetHtml(m,matchAssignments,players,tteams)||''):'')+notesHtml+'</div>';
     }).join('');
     const standingOrder=new Map(standings.map((x,i)=>[x.id,i]));
     const sortedHistoryTeams=tteams.slice().sort((a,b)=>(standingOrder.get(a.id)??999)-(standingOrder.get(b.id)??999)||String(a.name).localeCompare(String(b.name)));
@@ -9049,7 +9050,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       if(winner&&String(a.team_id)===String(winner))s.matchWins++;
       if(publicPlayerRatingsEnabled){
         const rr=ratingForMatchPlayer(m,a.player_id,a.team_id,goals);
-        if(rr){s.ratingTotal+=rr.rating;s.ratingMatches++;}
+        if(rr&&(!window.SWERatingV2?.v2(m)||m.status==='finished')){s.ratingTotal+=rr.rating;s.ratingMatches++;}
       }
     });
   });
@@ -9144,7 +9145,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     if(publicPlayerRatingsEnabled){
       const wrap=$('#publicTournamentTopPlayerWrap'),boxTop=$('#publicTournamentTopPlayers'),btnTop=$('#togglePublicTournamentTopPlayers');
       if(wrap)wrap.classList.remove('hidden');
-      const topTournament=topPlayersFromData(lm,goals,matchAssignments,players,new Set([latest.id]));
+      const topTournament=Number(latest.rating_version)===2&&window.SWETournamentMVP?window.SWETournamentMVP.calculate({tournament:latest,matches:lm,goals,assignments:matchAssignments,players,teams:lteams}).filter(x=>x.eligible!==false):topPlayersFromData(lm,goals,matchAssignments,players,new Set([latest.id]));
       let publicTournamentTopExpanded=false;
       const renderTournamentTop=()=>{
         const visible=publicTournamentTopExpanded?topTournament:topTournament.slice(0,10);
@@ -9198,7 +9199,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
         return rows||'<div class="small muted" style="margin-top:5px">Aucun buteur</div>';
 
       };
-      const rated=publicPlayerRatingsEnabled?matchAssignments.filter(a=>a.match_id===m.id&&a.team_id).map(a=>{
+      const rated=publicPlayerRatingsEnabled&&(!window.SWERatingV2?.v2(m)||m.status==='finished')?matchAssignments.filter(a=>a.match_id===m.id&&a.team_id).map(a=>{
         const pl=pmap.get(a.player_id),rr=ratingForMatchPlayer(m,a.player_id,a.team_id,goals);
         return rr&&pl?{name:pl.name,r:rr.rating,team:a.team_id}:null;
       }).filter(Boolean):[];
@@ -9218,7 +9219,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
           historyTeamName116(m,'away',tmap.get(m.away_team_id)?.name)+
           '<div class="history-goals home">'+goalBlock(m.home_team_id)+'</div>'+
           '<div class="history-goals away">'+goalBlock(m.away_team_id)+'</div>'+
-        '</div>'+notesHtml+'</div>';
+        '</div>'+(publicPlayerRatingsEnabled?(window.SWERatingV2?.cleanSheetHtml(m,matchAssignments,players,lteams)||''):'')+notesHtml+'</div>';
     }).join('')||'<p class="muted">Aucun résultat.</p>';
   } else {
     $('#publicTeamRanking').innerHTML='<p class="muted">Aucun tournoi disponible.</p>';
