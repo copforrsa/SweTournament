@@ -217,7 +217,7 @@ function mount(ctx){
    }
    const sides=[m.home_team_id,m.away_team_id];
    const substitute=Array.isArray(m.substitutions)&&m.substitutions.find(s=>s.in_id===pid||s.out_id===pid);
-   const team=assignments.get(m.id)||substitute?.team_id||(!assignments.has(m.id)&&sides.find(id=>teamIds.has(id)));
+   const team=Number(m.rating_version)===2?assignments.get(m.id):(assignments.get(m.id)||substitute?.team_id||(!assignments.has(m.id)&&sides.find(id=>teamIds.has(id))));
    if(!team||!sides.includes(team))continue;
    if(!playedTeams.has(tour.id))playedTeams.set(tour.id,new Set());
    playedTeams.get(tour.id).add(team);stats.matches++;
