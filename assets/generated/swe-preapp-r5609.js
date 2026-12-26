@@ -113,7 +113,7 @@ function mount(ctx){
   }catch(e){status.textContent=e.message||'Réactivation impossible.';button.disabled=false}
  };
  const guestChoice=document.createElement('div');guestChoice.id='registrationGuestChoice';guestChoice.className='sp-binary-choice';guestChoice.innerHTML='<button type="button" data-guest-choice="yes">Oui, j’ai des invités</button><button type="button" data-guest-choice="no">Non, je viens seul</button>';
- const registeredActions=document.createElement('div');registeredActions.id='registrationRegisteredActions';registeredActions.className='sp-registered-actions';registeredActions.innerHTML='<div><button type="button" data-registered-action="guests">👥 Gérer mes invités<br><small>Ajouter ou retirer un invité</small></button><button type="button" data-registered-action="cooler">🧊 Gérer ma 3e mitan<br><small>Ajouter de l’argent ou indiquer ce que j’apporte</small></button><button type="button" data-registered-action="roster">⚽ Voir ma compo d’équipe</button><button type="button" data-registered-action="leave" class="danger">Je me désinscris</button></div><section data-leave-reason hidden><label>Motif de désinscription<select><option value="">Choisir un motif…</option><option>Empêchement personnel</option><option>Blessure ou problème de santé</option><option>Changement professionnel</option><option>Transport / disponibilité</option><option>Autre motif</option></select></label><button type="button" data-confirm-leave>Confirmer ma désinscription</button></section>';
+ const registeredActions=document.createElement('div');registeredActions.id='registrationRegisteredActions';registeredActions.className='sp-registered-actions';registeredActions.innerHTML='<div><button type="button" data-registered-action="guests">👥 Gérer mes invités personnels<br><small>Hors composition de mon équipe</small></button><button type="button" data-registered-action="cooler">🧊 Gérer ma 3e mitan<br><small>Ajouter de l’argent ou indiquer ce que j’apporte</small></button><button type="button" data-registered-action="roster">⚽ Voir ma compo d’équipe</button><button type="button" data-registered-action="leave" class="danger">Je me désinscris</button></div><section data-leave-reason hidden><label>Motif de désinscription<select><option value="">Choisir un motif…</option><option>Empêchement personnel</option><option>Blessure ou problème de santé</option><option>Changement professionnel</option><option>Transport / disponibilité</option><option>Autre motif</option></select></label><button type="button" data-confirm-leave>Confirmer ma désinscription</button></section>';
  const rosterPanel=document.createElement('div');rosterPanel.hidden=true;
  guestsStep.querySelector('.sp-flow-content').append(registeredActions,rosterPanel);
  const identityGuests=document.createElement('div');identityGuests.id='registrationIdentityGuests';identityStep.append(identityGuests);
@@ -143,7 +143,8 @@ function mount(ctx){
  [identityStep,attendanceStep,guestsStep].forEach(step=>step.querySelector('.sp-step-edit').addEventListener('click',()=>{const pid=select?.value;if(!pid)return;if(step===guestsStep)guestCompleted.set(pid,false);step.classList.add('is-editing');updateFlow();}));
  function updateFlow(){
   const d=ctx.data(),pid=select?.value||'',reg=d.registrations.find(r=>r.tournament_id===d.tournament.id&&String(r.player_id)===String(pid)&&r.present&&r.registration_status!=='cancelled');
-  const usedGuests=pid?d.registrations.some(r=>r.tournament_id===d.tournament.id&&String(r.registered_by_player_id||'')===String(pid)):false;
+  const personalGuests=pid?d.registrations.filter(r=>r.tournament_id===d.tournament.id&&r.present&&r.registration_status!=='cancelled'&&String(r.registered_by_player_id||'')===String(pid)&&!d.teams.some(team=>team.tournament_id===d.tournament.id&&team.is_preformed===true&&String(team.created_by_player_id)===String(pid)&&d.teamPlayers.some(tp=>tp.team_id===team.id&&String(tp.player_id)===String(r.player_id)))):[];
+  const usedGuests=personalGuests.length>0;
   if(usedGuests&&!guestChoices.has(pid))guestChoices.set(pid,true);
   const guestAnswer=guestChoices.get(pid);
   const assigned=d.tournament.teams_published_at?d.teams.find(team=>team.tournament_id===d.tournament.id&&d.teamPlayers.some(tp=>tp.team_id===team.id&&String(tp.player_id)===String(pid))):null;
@@ -170,7 +171,7 @@ function mount(ctx){
   const finished=!!pid && guestCompleted.get(pid)===true;
   completion.hidden=!finished;
   if(finished){
-   const count=d.registrations.filter(r=>r.tournament_id===d.tournament.id&&String(r.registered_by_player_id)===String(pid)&&r.present&&r.registration_status!=='cancelled').length;
+   const count=personalGuests.length;
    summary.textContent=count?count+(count===1?' invité inscrit':' invités inscrits'):'Aucun invité';
    editGuests.textContent=count?'Modifier mes invités':'Ajouter un invité';
   }
@@ -399,11 +400,12 @@ function mount(ctx){
   ['publicJoin','publicAddGuest'].forEach(id=>{const el=E(id);if(el)el.disabled=isClosed});
   if(select)select.disabled=isClosed;
   const selectionLock=E('registrationSelectionLock');if(selectionLock){selectionLock.hidden=!isClosed;selectionLock.textContent=isFull?'🔒 Effectif complet : la sélection des joueurs est fermée.':'🔒 Inscriptions clôturées : la sélection des joueurs est fermée.';}
-  if(isClosed&&E('publicCreateTeam'))E('publicCreateTeam').disabled=true;
-  const canAccessTeam=!closed(t)&&(!isFull||visibleTeams.some(team=>team.is_preformed));
+  const canAccessTeam=!closed(t)&&!teamsPublished&&!begun&&Number(t.generated_team_count||0)===0&&!['pending','approved'].includes(t.team_review_status)&&(!isFull||d.teams.some(team=>team.tournament_id===t.id&&team.is_preformed===true));
   E('publicValidateTeamCode')?.toggleAttribute('disabled',!canAccessTeam);
-  if(!canAccessTeam&&!E('publicTeamBuilderCard').classList.contains('hidden'))ctx.setEntryMode('solo');
-  if(isClosed){E('publicGuestFields')?.classList.add('hidden');if(E('publicJoin'))E('publicJoin').hidden=true;E('chooseTeamMode').disabled=!canAccessTeam;}else{E('publicGuestFields')?.classList.remove('hidden');if(E('publicJoin'))E('publicJoin').hidden=false;E('chooseTeamMode').disabled=false;}
+  E('chooseTeamMode').disabled=!canAccessTeam;
+  if(!canAccessTeam&&E('publicCreateTeam'))E('publicCreateTeam').disabled=true;
+  // Never switch to the solo registration path from the team editor.
+  if(isClosed){E('publicGuestFields')?.classList.add('hidden');if(E('publicJoin'))E('publicJoin').hidden=true;}else{E('publicGuestFields')?.classList.remove('hidden');if(E('publicJoin'))E('publicJoin').hidden=false;}
   if(E('publicLeave'))E('publicLeave').hidden=finished;
   if(finished)E('publicPaymentBox')?.classList.add('hidden');
 

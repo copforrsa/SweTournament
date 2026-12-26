@@ -6108,7 +6108,7 @@ function subscribeRealtime(){if(S.channel)sb.removeChannel(S.channel);let timer;
 if('serviceWorker' in navigator){
   // Do not mistake a service worker claiming an already-current page for an update.
   // Never interrupt the public registration/payment forms or a live score entry.
-  const pageBuild104='team-view111', dismissedKey104='swe-update-dismissed-build104';
+  const pageBuild104='team-editor112', dismissedKey104='swe-update-dismissed-build104';
   let dismissed104='', latest104='', previousController104=navigator.serviceWorker.controller;
   function controllerBuild104(worker){
     return new Promise(resolve=>{
@@ -7693,6 +7693,9 @@ async function loadPublicPage(token,bootState){
       publicThirdHalfPreference={playerId:pid,data:error?{}:(data||{}),loading:false};renderPublicThirdHalfRegistration();
     }
 
+    function isOwnTeamGuest(row,hostId){
+      return teams.some(t=>t.tournament_id===regTour.id&&t.is_preformed===true&&String(t.created_by_player_id)===String(hostId)&&teamPlayers.some(tp=>tp.team_id===t.id&&String(tp.player_id)===String(row.player_id)));
+    }
     function publicGuestUsage(hostId){
       const used=registrations.filter(r=>
         r.tournament_id===regTour.id && r.present && r.registration_status!=='cancelled' &&
@@ -7727,7 +7730,7 @@ async function loadPublicPage(token,bootState){
     function renderPreviousGuests(){
       const select=$('#publicPreviousGuest'),wrap=$('#publicPreviousGuestsWrap'),host=$('#publicPlayerSelect')?.value;
       if(!select||!wrap)return;
-      let own=$('#publicOwnGuests');if(!own){own=document.createElement('div');own.id='publicOwnGuests';$('#publicAddGuest')?.after(own);}if(own){const area=$('#registrationIdentityGuests');if(area&&own.parentElement!==area)area.prepend(own);own.replaceChildren();for(const row of registrations.filter(r=>r.tournament_id===regTour.id&&r.present&&r.registration_status!=='cancelled'&&String(r.registered_by_player_id)===String(host))){const person=players.find(p=>p.id===row.player_id),wrapper=document.createElement('div'),line=document.createElement('div'),b=document.createElement('button');wrapper.dataset.sweGuestPlayerId=String(row.player_id);wrapper.className='swe-guest-registration-row';line.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 160px;align-items:center;gap:12px;margin:8px 0;width:100%;';const guestName=document.createElement('span');guestName.textContent=person?.name||'Invité';guestName.style.cssText='min-width:0;overflow-wrap:anywhere;';line.append(guestName);b.type='button';b.textContent='Retirer cet invité';b.style.cssText='width:100%;min-height:44px;margin:0;box-sizing:border-box;';b.onclick=async()=>{if(!confirm('Retirer '+(person?.name||'cet invité')+' du tournoi ?'))return;b.disabled=true;const result=await sb.rpc('public_remove_own_tournament_guest',{p_token:token,p_tournament_id:regTour.id,p_host_player_id:host,p_guest_player_id:row.player_id});if(result.error){b.disabled=false;guestFeedback(result.error.message);return}await refreshPublicRegistration();};line.append(b);wrapper.append(line);own.append(wrapper);}}
+      let own=$('#publicOwnGuests');if(!own){own=document.createElement('div');own.id='publicOwnGuests';$('#publicAddGuest')?.after(own);}if(own){const area=$('#registrationIdentityGuests');if(area&&own.parentElement!==area)area.prepend(own);own.replaceChildren();for(const row of registrations.filter(r=>r.tournament_id===regTour.id&&r.present&&r.registration_status!=='cancelled'&&String(r.registered_by_player_id)===String(host)&&!isOwnTeamGuest(r,host))){const person=players.find(p=>p.id===row.player_id),wrapper=document.createElement('div'),line=document.createElement('div'),b=document.createElement('button');wrapper.dataset.sweGuestPlayerId=String(row.player_id);wrapper.className='swe-guest-registration-row';line.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 160px;align-items:center;gap:12px;margin:8px 0;width:100%;';const guestName=document.createElement('span');guestName.textContent=person?.name||'Invité';guestName.style.cssText='min-width:0;overflow-wrap:anywhere;';line.append(guestName);b.type='button';b.textContent='Retirer cet invité';b.style.cssText='width:100%;min-height:44px;margin:0;box-sizing:border-box;';b.onclick=async()=>{if(!confirm('Retirer '+(person?.name||'cet invité')+' du tournoi ?'))return;b.disabled=true;const result=await sb.rpc('public_remove_own_tournament_guest',{p_token:token,p_tournament_id:regTour.id,p_host_player_id:host,p_guest_player_id:row.player_id});if(result.error){b.disabled=false;guestFeedback(result.error.message);return}await refreshPublicRegistration();};line.append(b);wrapper.append(line);own.append(wrapper);}}
       if(host&&!guestDirectories.has(host)){
         guestDirectories.set(host,null);
         sb.rpc('previous_registration_guests',{p_token:token,p_host:host}).then(({data,error})=>{
@@ -7766,8 +7769,8 @@ async function loadPublicPage(token,bootState){
       const cancelledReg=registrations.find(r=>r.tournament_id===regTour.id&&String(r.player_id)===String(pid)&&!r.present&&r.registration_status==='cancelled');
       const usage=publicGuestUsage(pid);
       const inviteText=usage.remaining>0
-        ?' • '+usage.used+'/'+PUBLIC_GUEST_LIMIT+' invité'+(usage.used>1?'s':'')+' utilisé'+(usage.used>1?'s':'')+' — '+usage.remaining+' restant'+(usage.remaining>1?'s':'')+'.'
-        :' • '+usage.used+'/'+PUBLIC_GUEST_LIMIT+' invités utilisés — aucune invitation restante.';
+        ?' • '+usage.used+'/'+PUBLIC_GUEST_LIMIT+' invitations utilisées (tous modes) — '+usage.remaining+' restant'+(usage.remaining>1?'s':'')+'.'
+        :' • '+usage.used+'/'+PUBLIC_GUEST_LIMIT+' invitations utilisées (tous modes) — aucune invitation restante.';
       if(!reg){
         status.textContent=(cancelledReg
           ?'🔴 Tu t’es désinscrit de ce Swé. Tu peux te réinscrire tant que les inscriptions sont ouvertes.'
@@ -8390,6 +8393,8 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     }
     $('#chooseSoloMode').onclick=()=>setPublicEntryMode('solo');
     $('#chooseTeamMode').onclick=()=>{
+      // A repeated tap on the active tab must not discard the verified captain or draft.
+      if(!teamCard.classList.contains('hidden')){setPublicEntryMode('team',teamCard);return;}
       // Nouvelle ouverture volontaire : repartir d'un formulaire propre.
       bootState.resetCaptainPayment?.();
       window.__swePublicTeamEditing=false;
@@ -8426,10 +8431,10 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     const creators=players.filter(pl=>pl.active&&pl.is_group_member!==false).sort((a,b)=>a.name.localeCompare(b.name));
     teamBuilder.innerHTML=
       '<div class="player" style="background:linear-gradient(145deg,#eef5ff,#f8fbff);border:1px solid #d7e7fb"><div style="font-size:1.05rem;font-weight:800">🔐 Étape 1 — Code équipe</div><div class="muted" style="margin-top:5px;line-height:1.6"><b>Tu viens avec ton équipe ?</b> Demande à <b>Forssa</b> de te communiquer ton <b>code équipe</b> pour pouvoir inscrire ton équipe au tournoi !</div><div class="space"></div><input id="publicTeamCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code équipe personnel (6 chiffres)"><div class="space"></div><button id="publicValidateTeamCode" type="button" class="primary" style="width:100%">Valider le code</button><div id="publicTeamCodeStatus" class="muted" style="margin-top:8px"></div></div>'+
-      '<div id="publicTeamFormAfterCode" class="hidden"><button type="button" id="publicPayCaptain" class="primary" hidden>Payer ma place</button><div id="publicCaptainPaymentBox" class="hidden" aria-live="polite"></div>'+
+      '<div id="publicTeamFormAfterCode" class="hidden"><section id="publicTeamCurrentRoster" class="swe-team-manager" hidden></section><p id="publicTeamRosterFeedback" role="status" aria-live="polite"></p><button type="button" id="publicPayCaptain" class="primary" hidden>Payer ma place</button><div id="publicCaptainPaymentBox" class="hidden" aria-live="polite"></div>'+
       '<div class="player" style="margin-top:12px;background:#fbfcfd"><div style="font-size:1.05rem;font-weight:800">🙋🏽‍♂️ Étape 2 — Identifie-toi</div><div class="muted" style="margin-top:5px">Choisis ton nom parmi les membres actifs du groupe.</div><div class="space"></div><select id="publicTeamCreator"><option value="">Choisis ton nom</option>'+creators.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+'</select></div>'+
       '<div class="player" style="margin-top:12px;background:#fbfcfd"><div style="font-size:1.05rem;font-weight:800">🛡️ Étape 3 — Identité de l’équipe</div><div class="muted" style="margin-top:5px">Choisis un nom court et indique obligatoirement la couleur des maillots.</div><div class="space"></div><input id="publicTeamName" maxlength="30" placeholder="Ex. Les Lions, Team Nord, FC Poto..."><div class="space"></div><div id="publicTeamColorChoices" class="row" style="gap:8px;flex-wrap:wrap"><button type="button" data-team-color="#111827" style="background:#111827;color:white">Noir</button><button type="button" data-team-color="#2563eb" style="background:#2563eb;color:white">Bleu</button><button type="button" data-team-color="#f8fafc" style="background:#f8fafc;color:#111827;border:1px solid #cbd5e1">Blanc</button><button type="button" data-team-color="#dc2626" style="background:#dc2626;color:white">Rouge</button><button type="button" data-team-color="#16a34a" style="background:#16a34a;color:white">Vert</button><button type="button" data-team-color="#eab308" style="background:#eab308;color:#111827">Jaune</button><button type="button" data-team-color="#f97316" style="background:#f97316;color:white">Orange</button><button type="button" data-team-color="#7c3aed" style="background:#7c3aed;color:white">Violet</button><button type="button" data-team-color="#ec4899" style="background:#ec4899;color:white">Rose</button><button type="button" data-team-color="#78350f" style="background:#78350f;color:white">Marron</button><button type="button" data-team-color="#64748b" style="background:#64748b;color:white">Gris</button></div><div id="publicTeamColorStatus" class="muted" style="margin-top:6px">Aucune couleur sélectionnée.</div></div>'+
-      '<div class="player" style="margin-top:12px"><div style="font-size:1.05rem;font-weight:800">👥 Étape 4 — Compose ton groupe</div><div class="muted" style="margin-top:5px">Ton équipe peut être créée avec <b>1 à 5 joueurs</b>. Lors de la génération, le noyau formé par le créateur, les membres ayant accepté et ses Guests est conservé. Tu n’es donc pas obligé de la compléter tout de suite : lors de la génération finale, les places encore libres seront remplies avec les joueurs inscrits en <b>Équipe aléatoire</b>. Tu peux sélectionner tous les membres actifs du groupe, même non inscrits au tournoi ; ils devront confirmer leur participation à ton équipe. Les invités hors groupe sont ajoutés directement.</div><button id="publicTeamRefreshMates" type="button" style="margin-top:10px">Actualiser les inscrits</button><div id="publicTeamMateBox" style="margin-top:12px"><p class="muted">Sélectionne d’abord ton nom.</p></div><div id="publicTeamSlotsStatus" class="muted" style="margin-top:8px"><b>0/4 coéquipiers ajoutés</b> • 4 places restantes</div><div style="height:1px;background:#e8ecef;margin:14px 0"></div><b>👥 Composition de ton équipe</b><div class="muted" style="margin:4px 0 8px;line-height:1.6">Tu peux compléter les 4 places autour de toi comme tu veux : <b>1 membre + 3 invités</b>, <b>2 membres + 2 invités</b>, <b>3 membres + 1 invité</b> ou <b>4 membres</b>. Le total reste limité à 4 coéquipiers en plus de toi.</div><div class="player" style="background:#fff8e8;border:1px solid #f2d18a;margin:8px 0"><b>ℹ️ Accord des membres</b><div class="muted" style="margin-top:4px;line-height:1.55">Un membre du groupe ajouté ici reçoit une <b>proposition d’équipe</b>. Lorsqu’il sélectionnera son nom sur le lien d’inscription, il pourra <b>accepter</b> ou <b>refuser</b>. S’il refuse, il reste inscrit mais repasse en <b>Équipe aléatoire</b>.</div></div><b>➕ Invités hors groupe</b><div id="publicTeamGuests"><input data-team-guest placeholder="Nom de l’invité 1"></div><div class="row" style="margin-top:8px"><button id="publicAddTeamGuest" type="button" class="primary">+ Ajouter un autre invité</button></div></div>'+
+      '<div id="publicTeamAdditions" class="player" style="margin-top:12px"><div style="font-size:1.05rem;font-weight:800">👥 Ajouter des coéquipiers</div><div class="muted" style="margin-top:5px">Ton équipe peut être créée avec <b>1 à 5 joueurs</b>. Lors de la génération, le noyau formé par le créateur, les membres ayant accepté et ses Guests est conservé. Tu n’es donc pas obligé de la compléter tout de suite : lors de la génération finale, les places encore libres seront remplies avec les joueurs inscrits en <b>Équipe aléatoire</b>. Tu peux sélectionner tous les membres actifs du groupe, même non inscrits au tournoi ; ils devront confirmer leur participation à ton équipe. Les invités hors groupe sont ajoutés directement.</div><button id="publicTeamRefreshMates" type="button" style="margin-top:10px">Actualiser les inscrits</button><div id="publicTeamMateBox" style="margin-top:12px"><p class="muted">Sélectionne d’abord ton nom.</p></div><div id="publicTeamSlotsStatus" class="muted" style="margin-top:8px"><b>0/4 coéquipiers ajoutés</b> • 4 places restantes</div><div style="height:1px;background:#e8ecef;margin:14px 0"></div><b>👥 Composition de ton équipe</b><div class="muted" style="margin:4px 0 8px;line-height:1.6">Tu peux compléter les 4 places autour de toi comme tu veux : <b>1 membre + 3 invités</b>, <b>2 membres + 2 invités</b>, <b>3 membres + 1 invité</b> ou <b>4 membres</b>. Le total reste limité à 4 coéquipiers en plus de toi.</div><div class="player" style="background:#fff8e8;border:1px solid #f2d18a;margin:8px 0"><b>ℹ️ Accord des membres</b><div class="muted" style="margin-top:4px;line-height:1.55">Un membre du groupe ajouté ici reçoit une <b>proposition d’équipe</b>. Lorsqu’il sélectionnera son nom sur le lien d’inscription, il pourra <b>accepter</b> ou <b>refuser</b>. S’il refuse, il reste inscrit mais repasse en <b>Équipe aléatoire</b>.</div></div><b>➕ Invités de ton équipe (hors groupe)</b><div id="publicTeamGuests"><input data-team-guest placeholder="Nom de l’invité 1"></div><div class="row" style="margin-top:8px"><button id="publicAddTeamGuest" type="button" class="primary">+ Ajouter un autre invité</button></div></div>'+
       '<div class="space"></div><button id="publicCreateTeam" class="primary" style="width:100%;padding:14px;font-size:1.05rem">🔥 Valider mon équipe</button>'+
       '<div id="publicTeamStatus" class="muted" style="margin-top:8px"></div></div>';
 
@@ -8440,18 +8445,48 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     const formAfterCode=$('#publicTeamFormAfterCode');
     let validatedTeamCode='';
     let savingTeam=false;
-    function returnToRegistration(creator,message){
-      validatedTeamCode='';
-      codeInput.value='';
-      formAfterCode.classList.add('hidden');
-      const selected=$('#publicPlayerSelect');
-      selected.value=creator;
-      setPublicEntryMode('solo',entryChoiceCard);
-      if(Number(regTour.entry_fee_cents)>0)$('#registrationAttendanceStep')?.classList.add('is-editing');
-      selected.dispatchEvent(new Event('change',{bubbles:true}));
-      $('#chooseSoloMode')?.focus({preventScroll:true});
-      toast(message);
+    let changingRoster=false;
+    const currentRoster=$('#publicTeamCurrentRoster');
+    const rosterFeedback=$('#publicTeamRosterFeedback');
+    const ownTeam=()=>teams.find(t=>t.tournament_id===regTour.id&&String(t.created_by_player_id||'')===String(creatorSel.value||'')&&t.is_preformed===true);
+    function teamEditorLocked(){
+      return regTour.status!=='draft'||regTour.registration_open===false||
+        (regTour.format!=='league'&&tournamentDeadlineMs(regTour)!==null&&Date.now()>=tournamentDeadlineMs(regTour))||
+        !!regTour.teams_published_at||Number(regTour.generated_team_count||0)>0||
+        ['pending','approved'].includes(regTour.team_review_status)||matches.some(m=>m.tournament_id===regTour.id);
     }
+    function syncTeamIdentity(){
+      const team=ownTeam(),nameInput=$('#publicTeamName');
+      if(!team)return;
+      if(nameInput){nameInput.value=team.name||'';nameInput.disabled=true;}
+      selectedTeamColor=String(team.color||'').toLowerCase();
+      document.querySelectorAll('#publicTeamColorChoices [data-team-color]').forEach(b=>{
+        const active=b.dataset.teamColor===selectedTeamColor;
+        b.disabled=true;b.style.outline=active?'3px solid #0f5132':'none';b.style.outlineOffset=active?'2px':'0';
+      });
+      const colorLabel=[...document.querySelectorAll('#publicTeamColorChoices [data-team-color]')].find(b=>b.dataset.teamColor===selectedTeamColor)?.textContent;
+      const colorStatus=$('#publicTeamColorStatus');if(colorStatus)colorStatus.textContent='👕 Couleur actuelle : '+(colorLabel||'définie');
+      captainPayment.hidden=!(Number(regTour.entry_fee_cents)>0);
+    }
+    currentRoster.onclick=async event=>{
+      const button=event.target.closest('[data-remove-teammate]');
+      if(!button||changingRoster||savingTeam||!validatedTeamCode||teamEditorLocked())return;
+      const team=ownTeam(),pid=button.dataset.removeTeammate;
+      if(!team||pid===creatorSel.value)return;
+      const pending=button.dataset.pending==='true';
+      const name=players.find(p=>String(p.id)===pid)?.name||'ce joueur';
+      const question=pending?'Annuler la proposition d’équipe pour '+name+' ?':'Retirer '+name+' de ton équipe ? Son inscription au SWÉ et son paiement éventuel seront conservés.';
+      if(!confirm(question))return;
+      changingRoster=true;button.disabled=true;rosterFeedback.textContent='Mise à jour de la composition…';updateTeamSlotsStatus();
+      const code=validatedTeamCode;
+      try{
+        const {error}=await sb.rpc('public_remove_preformed_teammate_v112',{p_token:token,p_tournament_id:regTour.id,p_code:code,p_team_id:team.id,p_player_id:pid});
+        if(error)throw error;
+        await bootState.refresh?.();
+        if(currentRoster.isConnected&&validatedTeamCode===code){renderMates(true);rosterFeedback.textContent=pending?'Proposition annulée.':'Joueur retiré de ton équipe. Son inscription est conservée.';}
+      }catch(error){if(currentRoster.isConnected)rosterFeedback.textContent=error?.message||'Modification impossible. Réessaie.';}
+      finally{changingRoster=false;if(currentRoster.isConnected){button.disabled=false;updateTeamSlotsStatus();}}
+    };
     const captainPayment=$('#publicPayCaptain');
     const showCaptainPayment=async()=>{
       if(!validatedTeamCode || !creatorSel.disabled || !creatorSel.value)return;
@@ -8465,42 +8500,26 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       const {data,error}=await sb.rpc('public_validate_team_code',{p_token:token,p_tournament_id:regTour.id,p_code:code});
       if(!codeInput.isConnected||teamBuilderCard.classList.contains('hidden')||codeInput.value.trim()!==code)return;
       if(error||!data){codeStatus.textContent=error?.message||'Code équipe invalide ou non autorisé. Demande ton code à l’administrateur.';formAfterCode.classList.add('hidden');validatedTeamCode='';return}
+      const ownerId=String(data);
+      if(![...creatorSel.options].some(o=>o.value===ownerId)){
+        codeStatus.textContent='Ce membre ne figure pas encore dans la liste. Actualise la page puis réessaie.';
+        return;
+      }
       validatedTeamCode=code;
       window.__swePublicTeamEditing=true;
-      const ownerId=String(data);
-      if([...creatorSel.options].some(o=>o.value===ownerId)){
-        creatorSel.value=ownerId;
-        creatorSel.disabled=true;
-        renderMates();
-        const ownerName=players.find(x=>x.id===ownerId)?.name||'membre';
-        const existingTeam=teams.find(t=>t.tournament_id===regTour.id&&String(t.created_by_player_id||'')===ownerId&&t.is_preformed===true);
-        const createBtn=$('#publicCreateTeam');
-        captainPayment.hidden=!existingTeam || !(Number(regTour.entry_fee_cents)>0);
-        if(existingTeam&&teamMateUsage().baseOccupied>=5){
-          returnToRegistration(ownerId,'Ton équipe '+existingTeam.name+' est déjà complète.');
-          await bootState.refresh();
-          return;
-        }
-        if(existingTeam){
-          codeStatus.innerHTML='🟢 Code validé pour <b>'+esc(ownerName)+'</b>. Tu retrouves ton équipe <b>'+esc(existingTeam.name)+'</b> ci-dessous.';
-          const nameInput=$('#publicTeamName');if(nameInput){nameInput.value=existingTeam.name||'';nameInput.disabled=true}
-          selectedTeamColor=String(existingTeam.color||'').toLowerCase();
-          document.querySelectorAll('#publicTeamColorChoices [data-team-color]').forEach(b=>{
-            const active=b.dataset.teamColor===selectedTeamColor;
-            b.disabled=true;
-            b.style.outline=active?'3px solid #0f5132':'none';
-            b.style.outlineOffset=active?'2px':'0';
-          });
-          const colorStatus=$('#publicTeamColorStatus');if(colorStatus)colorStatus.textContent='👕 Couleur actuelle : '+(document.querySelector('#publicTeamColorChoices [data-team-color="'+selectedTeamColor+'"]')?.textContent||'définie');
-
-        }else{
-          codeStatus.textContent='🟢 Code validé pour '+ownerName+'. Tu peux maintenant composer ton équipe.';
-          if(createBtn){createBtn.disabled=false;createBtn.textContent='🔥 Valider mon équipe'}
-        }
+      creatorSel.value=ownerId;
+      creatorSel.disabled=true;
+      const ownerName=players.find(x=>String(x.id)===ownerId)?.name||'membre';
+      const existingTeam=ownTeam();
+      if(existingTeam){
+        codeStatus.innerHTML='🟢 Code validé pour <b>'+esc(ownerName)+'</b> · Gestion de <b>'+esc(existingTeam.name)+'</b>.';
+        syncTeamIdentity();
       }else{
-        creatorSel.disabled=false;
-        codeStatus.textContent='🟢 Code validé. Choisis ton nom puis compose ton équipe.';
+        codeStatus.textContent='🟢 Code validé pour '+ownerName+'. Tu peux maintenant composer ton équipe.';
+        captainPayment.hidden=true;
       }
+      rosterFeedback.textContent='';
+      renderMates();
       formAfterCode.classList.remove('hidden');
       bootState.refresh?.();
       requestAnimationFrame(()=>formAfterCode.scrollIntoView({behavior:(matchMedia('(pointer:coarse)').matches?'auto':'smooth'),block:'start'}));
@@ -8511,6 +8530,12 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
         captainPayment.hidden=true;bootState.resetCaptainPayment?.();
         window.__swePublicTeamEditing=false;
         creatorSel.disabled=false;creatorSel.value='';
+        const nameInput=$('#publicTeamName');nameInput.value='';nameInput.disabled=false;
+        selectedTeamColor='';document.querySelectorAll('#publicTeamColorChoices [data-team-color]').forEach(b=>{b.disabled=false;b.style.outline='none';b.style.outlineOffset='0';});
+        $('#publicTeamColorStatus').textContent='Aucune couleur sélectionnée.';
+        currentRoster.hidden=true;currentRoster.replaceChildren();rosterFeedback.textContent='';
+        guestsBox.innerHTML='<input data-team-guest placeholder="Nom de l’invité 1">';guestsBox.querySelectorAll('[data-team-guest]').forEach(input=>{addGuestLevelField(input);input.addEventListener('input',updateTeamSlotsStatus);});
+        mateBox.replaceChildren();
         formAfterCode.classList.add('hidden');
         codeStatus.textContent='Le code a été modifié : valide-le à nouveau.';
       }
@@ -8532,18 +8557,23 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       const directRows=existingTeam?teamPlayers.filter(tp=>tp.team_id===existingTeam.id):[];
       const pendingRows=existingTeam?teamInvitations.filter(i=>i.team_id===existingTeam.id&&i.status==='pending'):[];
       const occupiedCount=directRows.length+pendingRows.length;
-      const currentTeamHtml=existingTeam
-        ? '<div class="player" style="background:#eef8f2;border:1px solid #b7dfc4;margin-bottom:12px"><b>👥 Ton équipe actuelle — '+esc(existingTeam.name)+'</b><div class="muted" style="margin-top:5px">Les joueurs confirmés et les Guests sont conservés. Les joueurs en attente doivent encore accepter.</div>'+
-          directRows.map(tp=>{const pl=players.find(p=>p.id===tp.player_id);return pl?'<div style="margin-top:6px">✅ '+esc(pl.name)+publicRegistrationPaidBadge(registered.get(tp.player_id),existingTeam)+(pl.is_group_member===false?' <span class="guest-badge">Guest</span>':'')+'</div>':''}).join('')+
-          pendingRows.map(i=>{const pl=players.find(p=>p.id===i.player_id);return pl?'<div style="margin-top:6px">⏳ '+esc(pl.name)+publicRegistrationPaidBadge(registered.get(i.player_id),existingTeam)+' <span class="muted">• en attente de confirmation</span></div>':''}).join('')+
-          '<div class="muted" style="margin-top:9px"><b>'+occupiedCount+'/5 places réservées</b> • '+Math.max(0,5-occupiedCount)+' place'+(Math.max(0,5-occupiedCount)>1?'s':'')+' à compléter</div></div>'
-        : '';
+      const locked=teamEditorLocked();
+      const removeButton=(id,pending)=>String(id)===String(creator)?'<span class="swe-team-captain">Capitaine</span>':locked?'':'<button type="button" data-remove-teammate="'+esc(id)+'" data-pending="'+pending+'" class="swe-team-remove">'+(pending?'Annuler':'Retirer')+'</button>';
+      currentRoster.hidden=!existingTeam;
+      if(existingTeam){
+        syncTeamIdentity();
+        const color=/^#[0-9a-f]{6}$/i.test(existingTeam.color||'')?existingTeam.color:'#00664d';
+        const rows=directRows.map(tp=>{const pl=players.find(p=>p.id===tp.player_id);return '<li><div><b>'+esc(pl?.name||'Joueur')+'</b><small>Confirmé'+(pl?.is_group_member===false?' · Invité équipe':'')+'</small></div>'+removeButton(tp.player_id,false)+'</li>'}).join('');
+        const pending=pendingRows.map(i=>{const pl=players.find(p=>p.id===i.player_id);return '<li><div><b>'+esc(pl?.name||'Joueur')+'</b><small>En attente d’accord</small></div>'+removeButton(i.player_id,true)+'</li>'}).join('');
+        const html='<header style="--team-shirt:'+color+'"><div><small>MON ÉQUIPE</small><h3>'+esc(existingTeam.name)+'</h3></div><strong>'+occupiedCount+'/5</strong></header><div class="swe-team-manager-body"><p>'+ (locked?'Compositions verrouillées. Contacte l’administration.':occupiedCount>=5?'Ton équipe est complète. Retire un coéquipier pour libérer une place.':'Il reste '+Math.max(0,5-occupiedCount)+' place(s) à compléter.')+'</p><ul>'+rows+pending+'</ul><p class="swe-team-manager-note">'+(locked?'':'Retirer un joueur de l’équipe ne le désinscrit pas du tournoi. Les invités personnels sont gérés séparément.')+'</p></div>';
+        if(currentRoster.innerHTML!==html)currentRoster.innerHTML=html;
+      }else currentRoster.replaceChildren();
       const available=players.filter(pl=>registered.has(pl.id)||(pl.active&&pl.is_group_member!==false)).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
       function mateRow(pl){
         const team=assignedTeams.get(pl.id),invite=invitations.get(pl.id),reg=registered.get(pl.id);
         const waitlisted=reg?.registration_status==='waitlist';
         const eligibleMember=pl.active && pl.is_group_member!==false;
-        const unavailable=pl.id===creator || !!team || !!invite || (waitlisted&&!eligibleMember);
+        const unavailable=pl.id===creator || !!team || !!invite || (waitlisted&&!eligibleMember) || (registrations.filter(r=>r.tournament_id===regTour.id&&r.present).length>=Number(regTour.max_players||35)&&!reg);
         let label='invitation à confirmer';
         if(team)label='Équipe '+team.name;
         else if(invite)label='Proposition en attente · '+invite.name;
@@ -8552,7 +8582,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
         if(pl.id===creator)label='Capitaine · '+label;
         return '<label class="row" style="justify-content:flex-start;margin:5px 0"><input type="checkbox" data-team-mate="'+esc(pl.id)+'" style="width:auto" '+(unavailable?'disabled':selected.has(pl.id)?'checked':'')+'><span>'+esc(pl.name)+' <span class="muted">• '+esc(label)+'</span></span></label>';
       }
-      mateBox.innerHTML=currentTeamHtml+(registered.has(creator)?'<div class="readonly-note" style="margin-bottom:10px">ℹ️ Ton inscription au SWÉ est conservée.</div>':'')+
+      mateBox.innerHTML=(registered.has(creator)?'<div class="readonly-note" style="margin-bottom:10px">ℹ️ Ton inscription au SWÉ est conservée.</div>':'')+
         '<input id="publicTeamMateSearch" aria-label="Rechercher un joueur" placeholder="Rechercher un joueur" style="margin:8px 0;width:100%"><div id="publicTeamMateList">'+
         [true,false].map(registeredGroup=>'<b style="display:block;margin:12px 0 5px">'+(registeredGroup?'Joueurs inscrits au tournoi':'Membres du groupe non inscrits')+'</b>'+
           (available.filter(pl=>registered.has(pl.id)===registeredGroup).map(mateRow).join('')||'<p class="muted">Aucun joueur dans cette section.</p>')).join('')+'</div>';
@@ -8604,22 +8634,24 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     }
 
     function updateTeamSlotsStatus(){
-      const info=teamMateUsage();
+      const info=teamMateUsage(),locked=teamEditorLocked(),team=ownTeam(),full=info.baseOccupied>=5;
       const status=$('#publicTeamSlotsStatus');
       if(status)status.innerHTML='<b>'+info.total+'/5 places occupées ou réservées</b> • '+info.remaining+' place'+(info.remaining>1?'s':'')+' restante'+(info.remaining>1?'s':'');
       const submit=$('#publicCreateTeam');
-      if(validatedTeamCode && submit){
-        const full=info.baseOccupied>=5;
-        submit.disabled=savingTeam || full || info.total>5 || registrations.filter(r=>r.tournament_id===regTour.id&&r.present).length>=Number(regTour.max_players||35);
-        const hasTeam=teams.some(t=>t.tournament_id===regTour.id && t.created_by_player_id===creatorSel.value && t.is_preformed);
-        submit.textContent=full?'✅ Équipe complète':hasTeam?'➕ Compléter mon équipe':'🔥 Valider mon équipe';
+      const quotaFull=registrations.filter(r=>r.tournament_id===regTour.id&&r.present).length>=Number(regTour.max_players||35);
+      const creatorAlreadyRegistered=registrations.some(r=>r.tournament_id===regTour.id&&r.present&&String(r.player_id)===String(creatorSel.value));
+      if(validatedTeamCode&&submit){
+        submit.hidden=full||locked;
+        submit.disabled=locked||savingTeam||changingRoster||full||info.total>5||(!!team&&info.used===0)||(quotaFull&&(!creatorAlreadyRegistered||info.filledGuests>0));
+        submit.textContent=full?'✅ Équipe complète':team?'Enregistrer les nouveaux coéquipiers':'🔥 Valider mon équipe';
       }
-      const addBtn=$('#publicAddTeamGuest');
-      if(addBtn){
-
-        addBtn.disabled=info.remaining<=0;
-        addBtn.textContent=info.remaining<=0?'Équipe complète (5 joueurs)':'+ Ajouter un autre invité';
+      const additions=$('#publicTeamAdditions');if(additions)additions.hidden=!!validatedTeamCode&&(full||locked);
+      currentRoster.querySelectorAll('[data-remove-teammate]').forEach(b=>b.disabled=locked||savingTeam||changingRoster);
+      const addBtn=$('#publicAddTeamGuest');if(addBtn){
+        addBtn.disabled=locked||info.remaining<=0||quotaFull||changingRoster||savingTeam;
+        addBtn.textContent=info.remaining<=0?'Équipe complète (5 joueurs)':quotaFull?'Effectif du tournoi complet':'+ Ajouter un autre invité';
       }
+      guestsBox.querySelectorAll('input,select').forEach(el=>el.disabled=locked||quotaFull||changingRoster||savingTeam);
     }
 
     $('#publicAddTeamGuest').onclick=()=>{
@@ -8657,7 +8689,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
 
     $('#publicCreateTeam').onclick=async()=>{
       const status=$('#publicTeamStatus');
-      if(regTour.format!=='league'&&tournamentDeadlineMs(regTour)!==null&&Date.now()>=tournamentDeadlineMs(regTour))return status.textContent='⛔ Les inscriptions sont terminées.';
+      if(teamEditorLocked())return status.textContent='⛔ Les compositions sont verrouillées. Contacte l’administration.';
       const creator=creatorSel.value;
       const code=validatedTeamCode;
       const name=$('#publicTeamName').value.trim();
@@ -8674,7 +8706,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       if(levels.some(level=>!level))return status.textContent='Indique le niveau de chaque invité pour équilibrer les équipes.';
       const usage=teamMateUsage();
       if(usage.total>5)return status.textContent='Ton équipe ne peut pas dépasser 5 places, joueurs en attente compris.';
-      if(savingTeam)return;
+      if(savingTeam||changingRoster)return;
       const btn=$('#publicCreateTeam');btn.disabled=true;
       savingTeam=true;
       let error;
@@ -8695,9 +8727,18 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
         return status.textContent=msg;
       }
       if(btn.isConnected&&!teamBuilderCard.classList.contains('hidden')&&validatedTeamCode===code){
-        returnToRegistration(creator,'Équipe enregistrée · '+name);
-      }
-      await bootState.refresh();
+        mateBox.querySelectorAll('[data-team-mate],[data-team-consent]').forEach(input=>input.checked=false);
+        guestsBox.innerHTML='<input data-team-guest placeholder="Nom de l’invité 1">';
+        guestsBox.querySelectorAll('[data-team-guest]').forEach(input=>{addGuestLevelField(input);input.addEventListener('input',updateTeamSlotsStatus);});
+        rosterFeedback.textContent='Équipe enregistrée · '+name;
+        status.textContent='';
+        await bootState.refresh();
+        if(btn.isConnected&&validatedTeamCode===code){
+          renderMates();
+          if(ownTeam()){syncTeamIdentity();currentRoster.scrollIntoView({block:'start',behavior:'smooth'});}
+          updateTeamSlotsStatus();
+        }
+      }else await bootState.refresh();
     };
   }
   if(!window.__swePublicTeamEditing)renderPublicTeamBuilder();

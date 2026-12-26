@@ -27,7 +27,7 @@ test('confirmed teammates remain visible and new registrations join an open draf
   const rpc = async name => {calls.push(name); return {data:'captain'};};
   Object.assign(w, {
     $, players:[player('captain','Alex'),player('flo','Flo'),player('free','Éric'),player('other','Jean'),player('invited','Luc'),player('waiting','Max',false)],
-    regTour:{id:'noel'}, registrations:['captain','flo','free','other','invited'].map(id=>register(id)).concat(register('waiting',{registration_status:'waitlist',present:false})),
+    regTour:{id:'noel',status:'draft',registration_open:true}, matches:[], tournamentDeadlineMs:()=>null, toast:()=>{}, registrations:['captain','flo','free','other','invited'].map(id=>register(id)).concat(register('waiting',{registration_status:'waitlist',present:false})),
     teams:[{id:'team',name:'Crédit Agricole',is_preformed:true,tournament_id:'noel',created_by_player_id:'captain',color:'#2563eb'},
       {id:'another',name:'Rouges',tournament_id:'noel'}],
     teamPlayers:[{player_id:'captain',team_id:'team'},{player_id:'flo',team_id:'team'},{player_id:'other',team_id:'another'}],
@@ -35,6 +35,9 @@ test('confirmed teammates remain visible and new registrations join an open draf
     token:'demo',sb:{rpc},supabase:{createClient:()=>({rpc})},esc:String,publicRegistrationPaidBadge:()=>'',addGuestLevelField:()=>{},requestAnimationFrame:()=>{}
   });
   w.bootState = {refresh:async()=>w.redraw()};
+  w.HTMLElement.prototype.scrollIntoView=()=>{};
+  w.confirm=()=>true;
+  w.setPublicEntryMode=()=>assert.fail('The team editor must never redirect into the solo registration');
   w.eval(consent);
   w.eval(app.slice(app.indexOf('async function registerWithCooler('),app.indexOf('function withdrawalCoolerControl(')));
   w.eval(app.slice(start,end)+'\nwindow.redraw=()=>refreshTeamRoster();');
@@ -74,7 +77,7 @@ test('confirmed teammates remain visible and new registrations join an open draf
   assert.equal($('[data-team-consent="free"]'),null);
   assert.deepEqual(calls,['public_validate_team_code']);
 
-  await t.test('a failed save keeps the draft open and a successful retry returns the captain to registration', async () => {
+  await t.test('a failed save keeps the draft open and a successful retry retains the verified team editor', async () => {
     $('[data-team-guest]').value='';
     mate('new').click();
     w.entryChoiceCard=$('#publicEntryChoiceCard');
@@ -82,12 +85,7 @@ test('confirmed teammates remain visible and new registrations join an open draf
     w.toast=()=>{};
     let savedPlayer;
     $('#publicPlayerSelect').addEventListener('change', e=>{savedPlayer=e.target.value;});
-    w.setPublicEntryMode=(mode,target)=>{
-      assert.equal(mode,'solo');
-      assert.equal(target,w.entryChoiceCard);
-      $('#publicTeamBuilderCard').classList.add('hidden');
-      $('#publicRegistrationCard').classList.remove('hidden');
-    };
+    w.setPublicEntryMode=()=>assert.fail('No redirect to solo after team save');
     let finishSave;
     const payloads=[];
     w.sb.rpc=(endpoint,payload)=>{
@@ -107,11 +105,41 @@ test('confirmed teammates remain visible and new registrations join an open draf
     await submit.onclick();
     assert.equal(payloads.length,2);
     assert.equal(payloads[1].p_player_id,'captain');
+    w.teamPlayers.push({player_id:'new',team_id:'team'});
     finishSave({error:null});
     await retry;
-    assert.equal($('#publicTeamFormAfterCode').classList.contains('hidden'),true);
-    assert.equal($('#publicRegistrationCard').classList.contains('hidden'),false);
-    assert.equal(savedPlayer,'captain');
-    assert.equal($('#publicTeamCode').value,'');
+    assert.equal($('#publicTeamFormAfterCode').classList.contains('hidden'),false);
+    assert.equal($('#publicRegistrationCard').classList.contains('hidden'),true);
+    assert.equal(savedPlayer,undefined);
+    assert.equal($('#publicTeamCode').value,'000000');
+    assert.match($('#publicTeamCurrentRoster').textContent,/Nouvel invité/);
+    assert.equal(mate('new').checked,false);
+  });
+
+  await t.test('a full preformed team stays open, and removing a teammate frees only that team slot', async () => {
+    w.players.push(player('extra','Nouvelle recrue'));
+    w.registrations.push(register('extra'));
+    w.teamPlayers.push({player_id:'extra',team_id:'team'});
+    // Make the fixture a complete team: four direct players plus one pending.
+    w.sb.rpc=async(endpoint,payload)=>{
+      if(endpoint==='public_validate_team_code')return {data:'captain'};
+      assert.equal(endpoint,'public_remove_preformed_teammate_v112');
+      assert.equal(payload.p_code,'000000');
+      assert.equal(payload.p_team_id,'team');
+      assert.equal(payload.p_player_id,'flo');
+      w.teamPlayers=w.teamPlayers.filter(tp=>!(tp.team_id==='team'&&tp.player_id==='flo'));
+      return {data:{removed:true}};
+    };
+    await $('#publicValidateTeamCode').onclick();
+    assert.equal($('#publicTeamFormAfterCode').classList.contains('hidden'),false);
+    assert.equal($('#publicTeamAdditions').hidden,true);
+    assert.match($('#publicTeamCurrentRoster').textContent,/5\/5/);
+    assert.equal($('[data-remove-teammate="captain"]'),null);
+    const remove=$('[data-remove-teammate="flo"]');
+    await $('#publicTeamCurrentRoster').onclick({target:remove});
+    assert.equal($('#publicTeamCode').value,'000000');
+    assert.equal($('#publicTeamAdditions').hidden,false);
+    assert.match($('#publicTeamCurrentRoster').textContent,/4\/5/);
+    assert.equal(w.registrations.find(r=>r.player_id==='flo').present,true);
   });
 });

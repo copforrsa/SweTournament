@@ -252,3 +252,23 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
 /* Protect the showcase header from the global SWÉ theme's heading colors. */
 #publicView.swe-premium #registrationPreformedTeams .sp-preformed-head h2{color:#fff!important;-webkit-text-fill-color:#fff!important}
 #publicView.swe-premium #registrationPreformedTeams .sp-preformed-head .sp-eyebrow{color:#f5d875!important;-webkit-text-fill-color:#f5d875!important}
+
+/* Dedicated team-code manager. Keep personal guests in their own flow. */
+#publicTeamCurrentRoster.swe-team-manager{border:1px solid #c9ded4;border-radius:15px;overflow:hidden;background:#fff;margin:12px 0;min-width:0}
+#publicTeamCurrentRoster[hidden],#publicTeamAdditions[hidden],#publicCreateTeam[hidden]{display:none!important}
+#publicTeamCurrentRoster header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:linear-gradient(125deg,#07382f,#086451);color:#fff;padding:16px;border-top:5px solid var(--team-shirt)}
+#publicView #publicTeamCurrentRoster header h3{margin:4px 0 0!important;color:#fff!important;font-size:1.35rem!important;line-height:1.25;overflow-wrap:anywhere;-webkit-text-fill-color:#fff!important}
+#publicTeamCurrentRoster header small{font-weight:850;font-size:.7rem;letter-spacing:.08em;color:#ffe296}
+#publicTeamCurrentRoster header strong{font-size:1.2rem;color:#fff;border:1px solid #ffffff60;padding:6px 12px;border-radius:999px;white-space:nowrap}
+#publicTeamCurrentRoster .swe-team-manager-body{padding:14px}
+#publicTeamCurrentRoster p{font-size:.84rem;line-height:1.5;margin:0 0 10px;color:#37594b}
+#publicTeamCurrentRoster ul{padding:0;margin:0;list-style:none;display:grid;gap:7px}
+#publicTeamCurrentRoster li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 10px;background:#eff6f2;border-radius:10px;color:#153a30;min-width:0}
+#publicTeamCurrentRoster li>div{flex:1 1 125px;min-width:0;overflow-wrap:anywhere}
+#publicTeamCurrentRoster li b,#publicTeamCurrentRoster li small{display:block}
+#publicTeamCurrentRoster li small{font-size:.75rem;color:#48685b}
+#publicTeamCurrentRoster button.swe-team-remove{flex:0 0 auto;min-height:44px;padding:8px 12px;border:1px solid #e8bbc0;border-radius:9px;color:#a4222b!important;background:#fff0f1!important;font-size:.8rem;margin:0}
+#publicTeamCurrentRoster .swe-team-captain{background:#dceee4;color:#176143;border-radius:999px;padding:5px 8px;font-size:.73rem;font-weight:800}
+#publicTeamCurrentRoster .swe-team-manager-note{margin:12px 0 0;color:#52675f}
+#publicTeamCurrentRoster .swe-team-manager-note:empty,#publicTeamRosterFeedback:empty{display:none}
+#publicTeamRosterFeedback:not(:empty){padding:10px;border-radius:9px;background:#e8f4ed;color:#174e3c;font-weight:700;font-size:.86rem;line-height:1.5}
