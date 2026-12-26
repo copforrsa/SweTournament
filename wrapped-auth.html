@@ -113,7 +113,7 @@ void sb.rpc('swe_wrapped_mvp_rankings').then(({data,error})=>{
  let rank=0,previous=-1;
  const rows=(data.players||[]).map((p,i)=>{
  if(p.mvp_count!==previous){rank=i+1;previous=p.mvp_count;}
- const titleRows=(p.titles||[]).map(t=>'<li>'+esc(t.date.split('-').reverse().join('/'))+' · '+esc(t.tournament)+' · '+fmt(t.average)+'/10</li>').join('');
+ const titleRows=(p.titles||[]).map(t=>'<li>'+esc(t.date.split('-').reverse().join('/'))+' · '+esc(t.tournament)+' · '+esc(Number(t.average).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}))+'/10</li>').join('');
  return '<tr><td>'+rank+'</td><td><strong>'+esc(p.name)+'</strong><details class="mvp-wrap-titles"><summary>Tournois remportés en MVP</summary><ul>'+titleRows+'</ul></details></td><td><strong>'+p.mvp_count+'</strong></td></tr>';
  }).join('');
  mvpRank.innerHTML='<h3>🏅 MVP de la saison</h3><p>'+data.rated_tournaments+' / '+data.eligible_tournaments+' tournois terminés avec un MVP attribué · Barème historique.</p><table><thead><tr><th>Rang</th><th>Joueur</th><th>Titres MVP</th></tr></thead><tbody>'+rows+'</tbody></table><p>Un titre par SWÉ, selon la moyenne des matchs disputés. Les égalités de titres restent ex æquo.</p>';
