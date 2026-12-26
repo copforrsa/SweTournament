@@ -894,7 +894,7 @@ creation();refresh();setInterval(()=>{if(document.visibilityState!=='hidden')ref
     }
     button.disabled=true;
     try{
-      const fetched=await sb.from('matches').select('id,status,home_score,away_score,competition_type,home_team_id,away_team_id,match_order,pitch,rotation_role').eq('id',match.id).single();
+      const fetched=await sb.from('matches').select('id,status,home_score,away_score,competition_type,home_team_id,away_team_id,match_order,pitch,rotation_role,rating_version,home_goalkeeper_id,away_goalkeeper_id').eq('id',match.id).single();
       if(fetched.error)throw fetched.error;
       const fresh=fetched.data;
       if(fresh.status==='finished'){toast('Ce match est déjà terminé.');await loadTournament();renderMatches();return;}
@@ -908,12 +908,18 @@ creation();refresh();setInterval(()=>{if(document.visibilityState!=='hidden')ref
         tieDecision=await window.SWEKingResolveTie(fresh,home,away,fresh.home_score,fresh.away_score);
         if(!tieDecision)return;
       }
+      // Clean-sheet teams only: optional keeper selection replaces the ordinary confirmation.
+      let keeperFields={};
+      const ask=async winnerName=>{
+        const message='Terminer ce match ?\n'+home+' '+score+' '+away+
+          (winnerName?'\nVainqueur du départage : '+winnerName:'')+
+          '\n\nLa clôture sera enregistrée avec ton compte et son heure.';
+        return window.SWERatingV2?.confirmFinish?await window.SWERatingV2.confirmFinish(fresh,S,message):(confirm(message)?{}:null);
+      };
       if(tour.format!=='conquest'||fresh.competition_type!=='conquest_playoff'){
         const winnerName=String(tieDecision?.tie_break_winner_team_id||'')===String(fresh.home_team_id)?home:
           String(tieDecision?.tie_break_winner_team_id||'')===String(fresh.away_team_id)?away:null;
-        if(!confirm('Terminer ce match ?\n'+home+' '+score+' '+away+
-          (winnerName?'\nVainqueur du départage : '+winnerName:'')+
-          '\n\nLa clôture sera enregistrée avec ton compte et son heure.'))return;
+        keeperFields=await ask(winnerName);if(keeperFields===null)return;
       }
       if(tour.format==='conquest'&&fresh.competition_type==='conquest_playoff'){
         let winner=null;
@@ -923,12 +929,14 @@ creation();refresh();setInterval(()=>{if(document.visibilityState!=='hidden')ref
           if(choice!=='1'&&choice!=='2')return toast('Choisis 1 ou 2.');
           winner=choice==='1'?fresh.home_team_id:fresh.away_team_id;
         }
-        if(!confirm('Terminer ce match ?\n'+home+' '+score+' '+away+
-          (winner?'\nVainqueur du départage : '+(String(winner)===String(fresh.home_team_id)?home:away):'')+
-          '\n\nLa clôture sera enregistrée avec ton compte et son heure.'))return;
+        keeperFields=await ask(winner?(String(winner)===String(fresh.home_team_id)?home:away):null);if(keeperFields===null)return;
         response=await sb.rpc('conquest_finish_match_v2',{p_match_id:fresh.id,p_tie_break_winner_team_id:winner});
+        if(!response.error&&Object.values(keeperFields).some(Boolean)){
+          const saved=await sb.from('matches').update(keeperFields).eq('id',fresh.id).select('id');
+          if(saved.error||!saved.data?.length)toast('Match terminé. Renseigne le gardien dans la fiche du match.');
+        }
       }else{
-        const finishFields={status:'finished',finished_at:new Date().toISOString()};
+        const finishFields={status:'finished',finished_at:new Date().toISOString(),...keeperFields};
         if(tour.format==='king_of_pitch')Object.assign(finishFields,tieDecision);
         response=await sb.from('matches')
           .update(finishFields)
