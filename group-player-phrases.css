@@ -39,3 +39,13 @@ html[data-swe-theme=dark] .swe-group-phrases-button{background:#224738!important
 #playersList .panel65 .player-rating-card button:disabled{background:#deebe6!important;color:#30574b!important;box-shadow:none!important;opacity:1}
 @media(max-width:600px){#playersList .head65>.identity65{flex:1 1 0%!important;min-width:0!important}#playersList .actions65 button{flex:1 1 auto}#playersList .story65 button{width:100%}}
 #playersList .actions65{margin-top:16px;padding-top:12px;border-top:1px solid #d6e5df;justify-content:flex-end;flex-wrap:wrap}
+
+/* Profile header: preserve guest differentiation without fading the text. */
+#view-players #playersList>.player[data-member64="guest"]{opacity:1!important;filter:none!important}
+#playersList .head65{color:#fff!important}
+#playersList .head65 .identity65 .muted{color:#f0fcf7!important;font-size:14px;line-height:1.55}
+#playersList .head65 .swe-activity-meta{color:#e1f8f0!important;font-size:13px;font-weight:600;line-height:1.5;margin-top:5px}
+#playersList .head65 [data-group-state40]{color:#ccf7df!important;font-size:13px!important;line-height:1.5}
+#playersList>.player[data-member64="guest"] .head65 [data-group-state40]{color:#ffe3a3!important}
+#playersList .head65 .guest-badge{background:#ffdfa3!important;color:#583800!important;opacity:1!important;font-size:12px}
+html[data-swe-theme="dark"] #view-players #playersList>.player[data-member64="guest"]{background:#202f31!important}

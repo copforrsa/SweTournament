@@ -109,19 +109,26 @@ function rosterPhoto39(pl){
  return pl?.avatar_url?'<button type="button" class="rosterPhoto39" aria-label="Agrandir la photo de '+esc(pl.name)+'">'+img+'</button>':img;
 }
 function rosterTag39(n){
- const [style,title]=n===0?['first','Nouveau']:n<3?['new','De retour']:['regular','Habitué'];
+ const [style,title]=n===0?['first','Nouveau']:n<3?['new',n+' participation'+(n===1?'':'s')]:['regular','Habitué'];
  return '<span class="rosterTag39 '+style+'">'+title+'</span>';
 }
 // Les seuils utilisent la fraction exacte, et non un pourcentage arrondi.
+// La fidélité et le retour sont indépendants : 1-2 participations ne signifient jamais un retour.
 function attendanceLevel87(story){
  const n=Number(story?.n)||0,total=Number(story?.recent_total)||0,played=Number(story?.recent_played)||0;
  if(!n)return ['first','Nouveau'];
- if(n<3)return ['new','De retour'];
+ if(n<3)return ['new',n+' participation'+(n===1?'':'s')];
  if(total<=0)return story?.sporadic?['occasional87','Occasionnel']:['habitual87','Habitué'];
- if(n>=10&&100*played>=90*total)return ['pillar87','Pilier du groupe'];
+ if(n>=10&&100*played>=80*total)return ['pillar87','Pilier du groupe'];
  if(n>=5&&100*played>=70*total)return ['regular87','Régulier'];
  if(100*played>=40*total)return ['habitual87','Habitué'];
  return ['occasional87','Occasionnel'];
+}
+function attendanceReturnDays113(story,referenceDate){
+ const last=story?.last_played||story?.last;
+ if(!last||!/^\d{4}-\d{2}-\d{2}$/.test(last)||!/^\d{4}-\d{2}-\d{2}$/.test(String(referenceDate||'')))return 0;
+ const gap=(Date.parse(referenceDate+'T00:00:00Z')-Date.parse(last+'T00:00:00Z'))/86400000;
+ return Number.isFinite(gap)?Math.max(0,Math.floor(gap)):0;
 }
 function attendanceTag87(story){
  const [style,title]=attendanceLevel87(story);
@@ -7122,7 +7129,7 @@ async function loadPublicPage(token,bootState){
   function legend42(){
     const mine=context42.rows?.[context42.mine];
     return '<details id="legend42"'+($('#legend42')?.open?' open':'')+'><summary>Comprendre les badges</summary>'+
-      '<div><b>Nouveau</b> · Aucun SWÉ terminé<br><b>De retour</b> · 1 ou 2 participations terminées<br><b>Pilier du groupe</b> · Au moins 10 participations et 90 % de présence<br><b>Régulier</b> · Au moins 5 participations et 70 % de présence<br><b>Habitué</b> · Au moins 3 participations et 40 % de présence<br><b>Occasionnel</b> · Au moins 3 participations et moins de 40 % de présence<br>Le badge le plus élevé dont les conditions sont remplies est attribué automatiquement. Survole le badge (ou touche-le sur mobile) pour voir la présence sur les 10 derniers SWÉ, les participations et le nombre de matchs disputés. La <b>note en match</b> est distincte : moyenne des notes calculées sur les trois derniers SWÉ réellement joués. Sans match enregistré, la note de départ est 5/10. Une inscription confirmée ne compte pas encore dans l’assiduité.<br><b>Longue absence</b> · Retour après 60 jours ou plus<br><b>Retour de blessure</b> · Affiché au choix du joueur<br><b>Pionnier</b> · Présent au premier SWÉ enregistré du groupe<br><b>Légende</b> · Plus de 50 matchs joués avec le groupe</div></details>'+
+      '<div><b>Nouveau</b> · Aucun SWÉ terminé<br><b>1 ou 2 participations</b> · Historique de participation, sans notion de retour<br><b>Pilier du groupe</b> · Au moins 10 participations et 80 % de présence<br><b>Régulier</b> · Au moins 5 participations et 70 % de présence<br><b>Habitué</b> · Au moins 3 participations et 40 % de présence<br><b>Occasionnel</b> · Au moins 3 participations et moins de 40 % de présence<br>Le badge le plus élevé dont les conditions sont remplies est attribué automatiquement. Survole le badge (ou touche-le sur mobile) pour voir la présence sur les 10 derniers SWÉ, les participations et le nombre de matchs disputés. La <b>note en match</b> est distincte : moyenne des notes calculées sur les trois derniers SWÉ réellement joués. Sans match enregistré, la note de départ est 5/10. Une inscription confirmée ne compte pas encore dans l’assiduité.<br><b>Retour après une longue absence</b> · 60 jours ou plus depuis le dernier SWÉ réellement joué (ou la dernière présence historique si aucun match n’est enregistré)<br><b>Retour de blessure</b> · Affiché au choix du joueur<br><b>Pionnier</b> · Présent au premier SWÉ enregistré du groupe<br><b>Légende</b> · Plus de 50 matchs joués avec le groupe</div></details>'+
       (mine?'<button type="button" class="soft swe-injury-button103" id="back42" aria-pressed="'+(mine.back?'true':'false')+'">'+(mine.back?'Retirer le badge « Retour de blessure »':'Afficher mon retour de blessure')+'</button>':'');
   }
   // Chaque feuille partage la même réserve entre titulaires et liste d’attente.
@@ -7171,7 +7178,7 @@ async function loadPublicPage(token,bootState){
     'Lè Forssa ka di « sé an ti bug », gadé bien ki ékip ou yé !'
   ];
   function draw43(s,gap,key,used,president=false,portrait=null){
-    const category=s.games>50?'legend':s.back?'back':!s.n?'first':gap>=60||attendanceLevel87(s)[0]==='occasional87'?'return':'regular';
+    const category=s.games>50?'legend':s.back?'back':!s.n?'first':gap>=60?'return':'regular';
     const [heads,tails]=messages43[category];
     let hash=2166136261;
     for(const c of key)hash=Math.imul(hash^c.charCodeAt(0),16777619)>>>0;
@@ -7217,10 +7224,13 @@ async function loadPublicPage(token,bootState){
       row.recent_total=Math.min(10,events.length-Math.min(...visits));
       row.recent_played=visits.filter(i=>i>=events.length-10).length;
     }
-    const games=new Set(matches.filter(m=>dates.has(m.tournament_id)&&m.status==='finished').map(m=>m.id));
+    const games=new Map(matches.filter(m=>dates.has(m.tournament_id)&&m.status==='finished').map(m=>[m.id,m]));
     for(const a of matchAssignments){
-      const row=rows.get(a.player_id);
-      if(row&&a.team_id&&games.has(a.match_id)){row.played.add(a.match_id);row.games=row.played.size}
+      const row=rows.get(a.player_id),match=games.get(a.match_id);
+      if(row&&match&&a.team_id&&[match.home_team_id,match.away_team_id].includes(a.team_id)){
+        row.played.add(a.match_id);row.games=row.played.size;
+        const day=dates.get(match.tournament_id);if(!row.last_played||row.last_played<day)row.last_played=day;
+      }
     }
     return rows;
   }
@@ -7240,7 +7250,7 @@ async function loadPublicPage(token,bootState){
     const profileOn=ready&&context42.profile_comments_enabled!==false;
     const eventOn=ready&&context42.event_comments_enabled!==false;
     const eventComment=eventOn&&typeof s.event_comment==='string'?s.event_comment.trim():'';
-    const gap=s.last?(Date.parse(regTour.tournament_date)-Date.parse(s.last))/86400000:0;
+    const gap=attendanceReturnDays113(s,regTour.tournament_date);
     const chips=[attendanceTag87(s)];
     function add(label,color){chips.push('<span class="rosterTag39 '+color+'">'+label+'</span>')}
     if(gap>=60)add('Retour après une longue absence','blue42');
