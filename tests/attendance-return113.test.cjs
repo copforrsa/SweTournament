@@ -31,3 +31,7 @@ test('occasional attendance alone never selects return phrases',()=>{
  assert.match(category,/gap>=60\?'return':'regular'/);
  assert.doesNotMatch(category,/occasional87/);
 });
+
+test('player profile renders membership status directly, not only via later decorations',()=>{
+ assert.match(app,/data-group-state40="1"[^\n]*Invité · ne fait pas partie du groupe/);
+});

@@ -3148,7 +3148,7 @@ function renderPlayers(){
       if(aggregate&&Number(aggregate.voter_count)>0)meta+=' • Verdict des co-gestionnaires : '+(Number(aggregate.avg_rating)*2).toFixed(1)+'/10';
     }
     info.innerHTML='<b>'+esc(x.name)+'</b>'+(x.is_group_member===false?'<span class="guest-badge">Guest</span>':'')+
-      '<div class="muted">'+meta+'</div>';
+      '<div class="muted">'+meta+'</div><div data-group-state40="1">'+(x.is_group_member===false?'Invité · ne fait pas partie du groupe':'Membre du groupe')+'</div>';
     if(isAdmin()){
       const toggle=document.createElement('button');toggle.textContent=x.active?'Désactiver':'Réactiver';toggle.className=x.active?'player-action-disable':'player-action-enable';
       toggle.onclick=async()=>{
