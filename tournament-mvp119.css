@@ -36,3 +36,9 @@ html[data-swe-theme="dark"] .swe-mvp119 :is(.swe-mvp-muted,.swe-mvp-person span,
 html[data-swe-theme="dark"] .swe-mvp119 .swe-mvp-first{background:#493f1e;border-color:#927b3b}
 html[data-swe-theme="dark"] .swe-mvp119 .swe-mvp-row{border-color:#3c6154}
 @media(max-width:700px){.swe-mvp119 .swe-mvp-columns{grid-template-columns:1fr;gap:20px}.swe-mvp119 .swe-mvp-pitch{min-height:270px}.swe-mvp119 .swe-mvp-person strong{font-size:15px}.swe-mvp119 .swe-mvp-note{font-size:18px}}
+
+/* Team colors use the exact saved color, with a contrasting background. */
+.swe-mvp119 .swe-mvp-team-names{display:flex;flex-wrap:wrap;gap:4px;max-width:100%}
+.swe-mvp119 .swe-mvp-tile .swe-mvp-team-names{justify-content:center}
+.swe-mvp119 .swe-mvp-team-names .swe-mvp-team-name,html[data-swe-theme="dark"] .swe-mvp119 .swe-mvp-team-names .swe-mvp-team-name{display:inline-block;font:750 11.5px/1.35 system-ui!important;color:var(--team-ink)!important;background:var(--team-paper)!important;border:1px solid var(--team-ink);padding:3px 7px;border-radius:6px;max-width:100%;overflow-wrap:anywhere}
+.swe-last-mvp120{display:inline-flex!important;align-items:center;gap:5px;flex-wrap:wrap;max-width:100%;margin:4px 4px 3px 0;padding:5px 8px;border:1px solid #dcb653;border-radius:8px;background:#fff0bd!important;color:#684300!important;font:750 12px/1.35 system-ui!important;white-space:normal!important}

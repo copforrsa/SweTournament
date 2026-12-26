@@ -444,7 +444,9 @@ function sweWrappedPreviewButton(){
     document.body.append(dialog);dialog.showModal();
     const result=await sb.from('swe_wrapped_preview').select('player_id,payload').eq('workspace_id',S.workspace.id).eq('season_id','90968c8a-4d66-40d3-9b42-386ce96b54e0');
     if(result.error){note.textContent='Accès indisponible : '+result.error.message;return;}
-    const rows=(result.data||[]).sort((a,b)=>a.payload.name.localeCompare(b.payload.name,'fr'));
+    const mvpResult=await sb.rpc('swe_wrapped_mvp_rankings');
+    const mvpCounts=new Map((mvpResult.data?.players||[]).map(p=>[p.player_id,p.mvp_count]));
+    const rows=(result.data||[]).map(row=>({...row,payload:{...row.payload,mvp_count:mvpResult.error?'—':(mvpCounts.get(row.player_id)||0)}})).sort((a,b)=>a.payload.name.localeCompare(b.payload.name,'fr'));
     const select=document.createElement('select');select.style.cssText='width:100%;padding:10px;color:#111827;background:white';dialog.append(select);
     for(const row of rows){const option=document.createElement('option');option.value=row.player_id;option.textContent=row.payload.name;select.append(option);}
     const privacy=document.createElement('section');privacy.style.cssText='padding:14px;background:#1f2937;border-radius:12px;margin:12px 0';dialog.append(privacy);
@@ -475,7 +477,7 @@ function sweWrappedPreviewButton(){
       const points=h.map((m,i)=>[15+i*270/Math.max(1,h.length-1),110-9*m.rating]);
       const chart=h.length?'<svg viewBox="0 0 300 125" style="width:100%;background:#202b3d;border-radius:12px"><path d="M15 20H285 M15 65H285 M15 110H285" stroke="#526078" fill="none"/><polyline points="'+points.map(x=>x.join(',')).join(' ')+'" fill="none" stroke="#facc15" stroke-width="2"/><text x="3" y="20" fill="white" font-size="8">10</text><text x="3" y="65" fill="white" font-size="8">5</text></svg>':'Aucune note disponible';
       body.innerHTML='<div style="text-align:center;padding:24px;background:linear-gradient(145deg,#463615,#111827);border-radius:16px;margin-top:12px"><small>TON SWÉ · TES STATS · TON HISTOIRE</small><h2 style="color:#facc15;font-size:2rem">'+e(p.name)+'</h2><b>SAISON 2026</b></div>'+
-      section('⚽ Ta saison en chiffres',grid([['Matchs recensés',p.matches],['Buts',p.goals],['Passes décisives',p.assists],['Victoires',p.wins],['Nuls',p.draws],['Défaites',p.matches-p.wins-p.draws],['Tournois présents',p.participations],['Note moyenne /10',fmt(p.avg_rating)],['Contributions / match',p.matches?fmt((p.goals+p.assists)/p.matches):'—'],['Victoires',p.matches?Math.round(100*p.wins/p.matches)+'%':'—']]))+
+      section('⚽ Ta saison en chiffres',grid([['Matchs recensés',p.matches],['Buts',p.goals],['Passes décisives',p.assists],['Victoires',p.wins],['Nuls',p.draws],['Défaites',p.matches-p.wins-p.draws],['Tournois présents',p.participations],['Note moyenne /10',fmt(p.avg_rating)],['MVP de tournoi',p.mvp_count],['Contributions / match',p.matches?fmt((p.goals+p.assists)/p.matches):'—'],['Victoires',p.matches?Math.round(100*p.wins/p.matches)+'%':'—']]))+
       section('📅 Ton histoire',grid([['Premier SWÉ de la saison',p.first_date],['Dernier SWÉ',p.last_date]]))+
       section('⭐ Tes records individuels','<p><b>Meilleur match</b><br>'+match(best)+'</p><p><b>Match le plus difficile</b><br>'+match(worst)+'</p>')+
       section('📈 Évolution des notes',chart+grid([['Première note',fmt(h[0]?.rating)],['Dernière note',fmt(h[h.length-1]?.rating)],['Meilleure note',fmt(best?.rating)],['Note la plus basse',fmt(worst?.rating)]]))+
@@ -6645,6 +6647,7 @@ async function loadPublicPage(token,bootState){
   document.dispatchEvent(new Event('swe:page-view'));
   const publicThirdHalf=!!P.workspace?.third_half_enabled;
   $('#publicWorkspaceName').textContent=P.workspace?.name||'SWÉ TOURNAMENT 5/5';
+  let previousMvp120=P.previous_mvp;
   let players=P.players||[],seasons=P.seasons||[],leagues=P.leagues||[],leaguePlayers=P.league_players||[],tournaments=(P.tournaments||[]).sort((a,b)=>String(b.tournament_date).localeCompare(String(a.tournament_date)));
   let teams=P.teams||[],teamPlayers=P.team_players||[],teamInvitations=P.team_player_invitations||[],matches=excludeUnplayedFixtures(P.matches||[],tournaments),goals=P.goals||[],matchAssignments=P.match_player_assignments||[];
   const publicPlayerRatingsEnabled=!!P.features?.player_ratings_enabled&&!!P.features?.top_player_enabled;
@@ -7309,12 +7312,13 @@ async function loadPublicPage(token,bootState){
     let backup;
     const fallback=()=>backup??=fallback47();
     const used43=new Map();
+    const previousMvp=!testing&&regTour.format!=='league'&&publicPlayerRatingsEnabled?(previousMvp120===undefined?window.SWETournamentMVP?.previousMvp({tournament:regTour,tournaments,matches,goals,assignments:matchAssignments,players,teams}):previousMvp120):null;
     const listRows=confirmed.map((r,i)=>{
       const pl=playerMap.get(r.player_id);if(!pl)return '';
       const team=playerTeam.get(String(r.player_id));
       const host=(pl?.is_group_member===false&&r.registered_by_player_id)?playerMap.get(r.registered_by_player_id):null;
       const guest=pl?.is_group_member!==false?'Membre du groupe':(host?('Invité de '+host.name):publicGuestLabel(pl));
-      const tag=badges42(pl,used43,special,fallback,isPlannedParticipation88(regTour,r));
+      const tag=badges42(pl,used43,special,fallback,isPlannedParticipation88(regTour,r))+(previousMvp&&String(previousMvp.player_id)===String(pl.id)?'<span class="swe-last-mvp120">🏆 MVP du dernier SWÉ · '+esc(Number(previousMvp.average).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}))+'/10</span>':'');
       const when=publicRegistrationDateTime(r.registered_at||r.created_at);
       return '<div class="player row rosterRow39" style="align-items:flex-start"><b style="min-width:34px">'+(i+1)+'.</b>'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(testing?pl.name.replace(/ · démo$/, ''):pl.name)+publicRegistrationPaidBadge(r,team)+tag+(guest&&pl.is_group_member===false?' <span class="guest-badge">'+esc(guest)+'</span>':'')+(team?'<div class="muted" style="margin-top:3px;font-size:12px;font-weight:800;color:#145b9b">⚽ Équipe '+esc(team.name||'sans nom')+'</div>':'')+(when?'<div class="muted" style="margin-top:3px;font-size:12px">🕒 Inscrit le '+esc(when)+'</div>':'')+'</span><span style="font-weight:700;color:'+(r.is_substitute?'#b45309':'#15803d')+'">'+(r.is_substitute?'Remplaçant':'Confirmé')+'</span></div>';
     }).filter(Boolean);
@@ -8117,6 +8121,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       const currentMatches=(snapshot.matches||[]).filter(m=>m.tournament_id===regTour.id);
       const matchIds=new Set(currentMatches.map(m=>m.id));
       return JSON.stringify({
+      previousMvp:snapshot.previous_mvp??null,
       tournament:(snapshot.tournaments||[]).find(t=>String(t.id)===String(regTour?.id))||null,
       completed:ordered((snapshot.tournaments||[]).filter(t=>t.status==='finished').map(t=>[t.id,t.tournament_date])),
       players:ordered((snapshot.players||[]).map(p=>[p.id,p.name,p.active,p.is_group_member,p.guest_of_player_id,p.photo_url,p.avatar_url])),
@@ -8176,6 +8181,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
         }
         publicSnapshotSignature=nextSignature;
         publishPublicAttendance(token,data);
+        previousMvp120=data.previous_mvp;
         players=data.players||players;
         seasons=data.seasons||seasons;
         const freshTour=(data.tournaments||[]).find(t=>t.id===regTour.id);
