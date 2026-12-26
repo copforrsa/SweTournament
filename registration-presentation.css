@@ -272,3 +272,17 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
 #publicTeamCurrentRoster .swe-team-manager-note{margin:12px 0 0;color:#52675f}
 #publicTeamCurrentRoster .swe-team-manager-note:empty,#publicTeamRosterFeedback:empty{display:none}
 #publicTeamRosterFeedback:not(:empty){padding:10px;border-radius:9px;background:#e8f4ed;color:#174e3c;font-weight:700;font-size:.86rem;line-height:1.5}
+
+/* Uploaded team poster: keep the heading readable on its permanently dark card. */
+#swePublicCompositionVisual.swecomp-public > h2 {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  font-size: clamp(20px, 4.5vw, 28px);
+  font-weight: 850;
+  line-height: 1.25;
+  text-align: center;
+  margin: 0 0 14px;
+  letter-spacing: 0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+  overflow-wrap: anywhere;
+}
