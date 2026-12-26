@@ -17,8 +17,8 @@ test('on-site pledge is visible but never marked paid',()=>{
  assert.equal(window.swePublicDonorStatus114(forssa,'Forssa'),' · ✓ Validé');
  assert.equal(window.swePublicDonorStatus114(cedric,null),' · À remettre sur place');
  window.sweRenderPublicDonors({money_pool_cents:2000,money_donor_count:2,onsite_collector_name:'Forssa',contributions:[cedric,forssa]});
- assert.match(host.innerHTML,/Cédric[\s\S]*10,00\s*€ · À remettre à Forssa/);
- assert.match(host.innerHTML,/Forssa[\s\S]*10,00\s*€ · ✓ Validé/);
+ assert.match(host.innerHTML,/Cédric[\s\S]*data-donor-amount[^>]*>10,00\s*€<\/span>[\s\S]*?data-donor-status="onsite"[^>]*>À remettre à Forssa/);
+ assert.match(host.innerHTML,/Forssa[\s\S]*data-donor-amount[^>]*>10,00\s*€<\/span>[\s\S]*?data-donor-status="paid"[^>]*>✓ Validé/);
  assert.match(host.innerHTML,/20,00\s*€/);
 });
 test('partial receipt does not mark the remaining cash as validated',()=>{
@@ -35,4 +35,14 @@ test('collector names are escaped, and changes refresh the output',()=>{
  assert.match(host.innerHTML,/À remettre à &lt;Forssa&gt;/);
  window.sweRenderPublicDonors({...data,onsite_collector_name:'Charly'});
  assert.match(host.innerHTML,/À remettre à Charly/);
+});
+
+test('money and status have independent elements, readable wrapping and distinct tones',()=>{
+ const {window}=fixture();
+ const row=window.swePublicDonorPaymentMarkup115({contribution_amount_cents:1000,confirmed_cents:0,onsite_pending_cents:1000},'Forssa');
+ assert.match(row,/data-donor-amount[^>]*>10,00\s*€/);
+ assert.match(row,/data-donor-status="onsite"[^>]*white-space:normal[^>]*>À remettre à Forssa/);
+ assert.doesNotMatch(row,/data-donor-status="paid"/);
+ const paid=window.swePublicDonorPaymentMarkup115({contribution_amount_cents:1000,confirmed_cents:1000},'Forssa');
+ assert.match(paid,/data-donor-status="paid"[^>]*>✓ Validé/);
 });

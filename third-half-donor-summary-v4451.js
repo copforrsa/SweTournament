@@ -21,6 +21,17 @@
     return confirmed>=total&&confirmed>0?' · ✓ Validé':confirmed>0?' · dont '+money(confirmed)+' validés':' · annoncé (non confirmé)';
   }
   window.swePublicDonorStatus114=paymentStatus;
+  // Separate the amount from the status so even narrow screens keep both legible.
+  function paymentMarkup(item,collector,align='right'){
+    const status=paymentStatus(item,collector).replace(/^ · /,'');
+    const total=Math.max(0,Number(item.contribution_amount_cents)||0);
+    const confirmed=Math.min(total,Math.max(0,Number(item.confirmed_cents)||0));
+    const paid=total>0&&confirmed>=total;
+    const pending=Number(item.onsite_pending_cents)>0&&!paid;
+    const colors=paid?['#e6f4ec','#116044']:pending?['#fff2d6','#80520b']:['#edf2f5','#425967'];
+    return '<span style="display:flex;flex-direction:column;align-items:'+(align==='left'?'flex-start':'flex-end')+';gap:4px;min-width:0;max-width:100%;text-align:'+align+'"><span data-donor-amount style="font-size:1rem;font-weight:800;line-height:1.25;color:#103d39;font-variant-numeric:tabular-nums;white-space:nowrap">'+esc(money(total))+'</span><span data-donor-status="'+(paid?'paid':pending?'onsite':'announced')+'" style="display:inline-block;max-width:100%;box-sizing:border-box;padding:4px 8px;border-radius:8px;background:'+colors[0]+';color:'+colors[1]+';font-size:.76rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere;white-space:normal">'+esc(status)+'</span></span>';
+  }
+  window.swePublicDonorPaymentMarkup115=paymentMarkup;
   let lastKey='';
 
   function render(data){
@@ -33,7 +44,7 @@
     const signature=JSON.stringify([pool,data?.money_donor_count,data?.onsite_collector_name,contributions]);
     if(signature===lastKey&&host.querySelector('[data-donor-summary]'))return true;
     lastKey=signature;
-    const row=item=>'<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid #e4edf4"><span><b>'+esc(item.player_name||'Joueur')+'</b></span><strong style="color:#0f766e;min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:right">'+(item.contribution_mode==='money'?'💶 '+money(item.contribution_amount_cents)+esc(paymentStatus(item,data?.onsite_collector_name)):'🎒 '+esc(labels[item.contribution_item]||'Apport matériel'))+'</strong></div>';
+    const row=item=>'<div data-donor-row style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 0;border-top:1px solid #e4edf4"><span style="flex:1 1 4.5rem;min-width:0;font-size:.94rem;font-weight:700;line-height:1.4;color:#163d3a;overflow-wrap:anywhere">'+esc(item.player_name||'Joueur')+'</span><span style="flex:0 1 auto;min-width:0;max-width:100%;margin-left:auto;text-align:right">'+(item.contribution_mode==='money'?paymentMarkup(item,data?.onsite_collector_name):'<span style="font-size:.9rem;font-weight:600;color:#164e43;overflow-wrap:anywhere">🎒 '+esc(labels[item.contribution_item]||'Apport matériel')+'</span>')+'</span></div>';
     const preview=contributions.slice(0,4).map(row).join('');
     const more=contributions.length>4?'<details style="margin-top:4px"><summary style="cursor:pointer;font-weight:700">Voir les '+(contributions.length-4)+' autres participations</summary><div style="margin-top:6px">'+contributions.slice(4).map(row).join('')+'</div></details>':'';
     const intro=card.querySelector('p.muted'); if(intro)intro.remove();

@@ -1,6 +1,6 @@
-const SW_BUILD='cooler-pledge114';
+const SW_BUILD='cooler-typography115';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
-const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png','./startup-visual96.js?v=96b','./app-return98.js?v=98','./app-return98.css?v=98','./player-phrase-rotation.js?v=104','./player-performance-phrases101.js?v=101','./player-performance-phrases101.css?v=101','./registration-comments103.js?v=103','./registration-comments103.css?v=103','./registration-presentation.css?v=team-editor112','./assets/generated/swe-preapp-r5609.js?v=team-editor112','./app.js?v=cooler-pledge114','./group-player-phrases.css?v=attendance113b','./assets/generated/swe-runtime-r550-part2.js?v=cooler-pledge114'];
+const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png','./startup-visual96.js?v=96b','./app-return98.js?v=98','./app-return98.css?v=98','./player-phrase-rotation.js?v=104','./player-performance-phrases101.js?v=101','./player-performance-phrases101.css?v=101','./registration-comments103.js?v=103','./registration-comments103.css?v=103','./registration-presentation.css?v=team-editor112','./assets/generated/swe-preapp-r5609.js?v=team-editor112','./app.js?v=cooler-typography115','./group-player-phrases.css?v=attendance113b','./assets/generated/swe-runtime-r550-part2.js?v=cooler-typography115'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL).catch(()=>{})));
