@@ -75,5 +75,10 @@ test('browser picks up new scoring code',()=>{
  assert.match(fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),/app\.js\?v=131-king-points/);
  const sw=fs.readFileSync(path.resolve(__dirname,'../sw.js'),'utf8');
  assert.match(sw,/SW_BUILD='king-[^']+\d{3}'/);
- assert.match(sw,/king-scoring131\.js\?v=131/);
+ const index=fs.readFileSync(require('node:path').resolve(__dirname,'../index.html'),'utf8');
+ const live=fs.readFileSync(require('node:path').resolve(__dirname,'../live.html'),'utf8');
+ const version=index.match(/king-scoring131\.js\?v=([^"'\s]+)/)?.[1];
+ assert.ok(version,'index loads the shared King scoring script');
+ assert.ok(sw.includes('king-scoring131.js?v='+version),'service worker precaches the same scoring version');
+ assert.ok(live.includes('king-scoring131.js?v='+version),'live loads the same scoring version');
 });
