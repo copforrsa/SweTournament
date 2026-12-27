@@ -56,3 +56,19 @@ test('future King tournaments detect king pitch by rotation role even when renam
  assert.equal(result[0].pts,4);
  assert.equal(result[0].roi,1);
 });
+
+test('historic standings use each archived team color, keep old names and safely infer missing colors',()=>{
+ const escLine=source.split('\n').find(line=>line.startsWith('const esc='));
+ const helpers=source.slice(source.indexOf('function sweTeamColor(team)'),source.indexOf('function sweTeamColorLabel(team)'));
+ const renderLabel=new Function(escLine+'\n'+helpers+'\nreturn historyRankingTeamLabel;')();
+ assert.ok(renderLabel({name:'Galastafarie',color:'#2563eb'}).includes('--team-color:#2563eb'));
+ assert.ok(renderLabel({name:'Real de Madre',color:'#ec4899'}).includes('--team-color:#ec4899'));
+ assert.ok(renderLabel({name:'Blanc',color:null}).includes('--team-color:#f8fafc'));
+ assert.ok(renderLabel({name:'Les verts',color:'#111827'}).includes('--team-color:#111827'));
+ assert.ok(renderLabel({name:'Couleur',color:'#EAB308'}).includes('--team-color:#eab308'));
+ assert.ok(renderLabel({name:'<script>',color:'red;display:none'}).includes('&lt;script&gt;'));
+ assert.ok(!renderLabel({name:'Test',color:'red;display:none'}).includes('display:none'));
+ const rendererLines=source.split('\n').filter(l=>l.includes('const teamRows=')&&l.includes('historyRankingTeamLabel(x)'));
+ assert.equal(rendererLines.length,2,'both public and administrative archives use markers');
+ assert.equal(calculate({format:'classic'},[{id:'test',name:'Test',color:'#ec4899'}],[])[0].color,'#ec4899');
+});
