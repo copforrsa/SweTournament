@@ -45,7 +45,7 @@ async function updateTestModule(data){
  Object.assign(testState,{players:data.players||[],teams:data.teams||[],teamPlayers:data.team_players||[],matchAssignments:data.match_player_assignments||[],tPlayers:data.tournament_players||[],matches:data.matches||[],goals:data.goals||[],tournaments:data.tournaments||[],activeTour:data.tournament_id});
  if(!$('#testMatchModule')){
   document.querySelector('.live-hero h1').textContent='🧪 Match test';
-  document.querySelectorAll('.live-shell > section.card').forEach(el=>el.dataset.testDirect='1');
+  document.querySelectorAll('.live-shell > section.card, #liveCoorgAccess').forEach(el=>el.dataset.testDirect='1');
   const nav=document.createElement('nav');nav.id='testMatchTabs';nav.className='row';nav.style.margin='12px 0';nav.setAttribute('aria-label','Vues du match test');
   nav.innerHTML='<button type="button" data-test-tab="matches">⚽ Matchs</button><button type="button" data-test-tab="direct">Résultats en direct</button>';
   $('#liveError').insertAdjacentElement('afterend',nav);
@@ -103,6 +103,30 @@ function kingRestStatus(tour,teams,matches,finished){
  const summary='Tour '+round+' · '+done+' / '+k+' matchs terminés';
  if(done===k&&state.stop_after_round)return '<div class="live-king-rest" role="status"><strong>⏸️ Rotation en pause</strong><span>'+esc(summary)+'</span></div>';
  return '<div class="live-king-rest" role="status"><span>'+esc(summary)+'</span><strong>🪑 Équipe au repos : '+esc(resting.name)+'</strong></div>';
+}
+// Keep the selected section and open match sheets across live refreshes.
+let liveView=null,liveFilter='all',rankingDetailed=false;
+function setLiveView(view){
+ if(testMatchId)return;
+ liveView=view;
+ document.querySelectorAll('[data-live-view]').forEach(el=>el.toggleAttribute('data-live-inactive',el.dataset.liveView!==view));
+ document.querySelectorAll('[data-live-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.liveTab===view)));
+ const fast=$('#fastConquestLive');if(fast)fast.toggleAttribute('data-live-inactive',view!=='matches'&&view!=='ranking');
+}
+function applyMatchFilter(){
+ document.querySelectorAll('[data-live-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.liveFilter===liveFilter)));
+ document.querySelectorAll('[data-match-status]').forEach(el=>el.toggleAttribute('data-filtered',liveFilter!=='all'&&el.dataset.matchStatus!==liveFilter));
+ document.querySelectorAll('[data-match-group]').forEach(el=>el.toggleAttribute('data-filtered',liveFilter!=='all'&&el.dataset.matchGroup!==liveFilter));
+}
+function matchRatingsHtml(m,rows,teamMap){
+ const note=x=>Number(x).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const max=Math.max(...rows.map(x=>x.rating));
+ if(!rows.length)return '<p class="live-sheet-empty">Notes indisponibles : aucun joueur affecté à cette feuille de match.</p>';
+ return '<div class="live-sheet-grid">'+[m.home_team_id,m.away_team_id].map(id=>{
+  const team=teamMap.get(String(id)),color=teamColor(team),members=rows.filter(x=>x.teamId===String(id)).sort((a,b)=>b.rating-a.rating||a.name.localeCompare(b.name,'fr'));
+  return '<section class="live-sheet-team"><h4><span class="live-color-dot" style="--team-color:'+esc(/^#[0-9a-f]{6}$/i.test(color)?color:'#64748b')+'"></span>'+esc(team?.name||'Équipe')+'</h4>'+
+   (members.length?members.map(x=>'<div class="live-sheet-player"><div><strong>'+esc(x.name)+'</strong><div class="live-sheet-stats">'+(x.g?'<span>⚽ '+x.g+' but'+(x.g>1?'s':'')+'</span>':'')+(x.a?'<span>🎯 '+x.a+' passe'+(x.a>1?'s':'')+'</span>':'')+(x.own?'<span>CSC '+x.own+'</span>':'')+(x.goalkeeperBonus?'<span class="live-goal-fire">🧤 Goal de feu · +0,75</span>':'')+'</div></div><b class="live-player-grade'+(x.rating===max?' is-best':'')+'">'+note(x.rating)+'<small>/10</small></b></div>').join(''):'<p class="live-sheet-empty">Aucune note disponible.</p>')+'</section>';
+ }).join('')+'</div>';
 }
 function render(data){
  const tour=(data.tournaments||[]).find(t=>String(t.id)===String(tournamentId));if(!tour)throw new Error('Ce tournoi est introuvable.');
@@ -201,49 +225,66 @@ function render(data){
  }
  const rankingTitle=$('#liveRankingTitle');if(rankingTitle)rankingTitle.textContent=interrupted?'📊 Classement partiel':conquestMode?'📊 Classement du championnat qualificatif':'📊 Classement du tournoi';
  $('#liveRanking').innerHTML=rows.length?
-  '<table class="live-table" style="min-width:760px"><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>V</th><th>N</th><th>D</th><th title="Buts marqués">BP</th><th title="Buts encaissés">BC</th><th>Diff</th>'+(kingFormat?'<th title="Victoires sur Carrefour, les Terres du Roi">👑 Roi</th>':'')+'<th>Pts</th></tr></thead><tbody>'+
+  '<button type="button" class="live-ranking-toggle" aria-pressed="'+rankingDetailed+'">'+(rankingDetailed?'Classement compact':'Colonnes détaillées')+'</button><table class="live-table live-ranking-table'+(rankingDetailed?' is-detailed':'')+'" style="min-width:760px"><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>V</th><th>N</th><th>D</th><th title="Buts marqués">BP</th><th title="Buts encaissés">BC</th><th>Diff</th>'+(kingFormat?'<th title="Victoires sur Carrefour, les Terres du Roi">👑 Roi</th>':'')+'<th>Pts</th></tr></thead><tbody>'+
   rows.map((r,i)=>'<tr><td>'+(!interrupted&&tournamentFinished&&i===0?'👑':i+1)+'</td><td><b>'+esc(r.name)+'</b></td><td>'+r.mj+'</td><td>'+r.v+'</td><td>'+r.n+'</td><td>'+r.d+'</td><td>'+r.bp+'</td><td>'+r.bc+'</td><td>'+((r.bp-r.bc)>=0?'+':'')+(r.bp-r.bc)+'</td>'+(kingFormat?'<td><b>'+r.roi+'</b></td>':'')+'<td><b>'+r.pts+'</b></td></tr>').join('')+'</tbody></table>'+
   '<p class="muted" style="font-size:12px;margin-top:8px">BP : buts marqués · BC : buts encaissés'+(kingFormat?' · 👑 Roi : victoires à Carrefour'+(royalBonus?' (4 points chacune)':''):'')+'. Départage : points, différence de buts, puis buts marqués.</p>'
   :'<p class="muted">Classement indisponible.</p>';
  const individual=new Map();goals.forEach(g=>{const scorerId=String(g.scorer_player_id||'');if(scorerId&&!g.is_own_goal&&players.has(scorerId)){if(!individual.has(scorerId))individual.set(scorerId,{name:players.get(scorerId).name,g:0,a:0});individual.get(scorerId).g++}const assisterId=String(g.assister_player_id||'');if(assisterId&&players.has(assisterId)){if(!individual.has(assisterId))individual.set(assisterId,{name:players.get(assisterId).name,g:0,a:0});individual.get(assisterId).a++}});
  const playerStats=[...individual.values()];const scorers=competitionRanks(playerStats.filter(x=>x.g>0).sort((a,b)=>b.g-a.g||a.name.localeCompare(b.name,'fr')),'g');const assists=competitionRanks(playerStats.filter(x=>x.a>0).sort((a,b)=>b.a-a.a||a.name.localeCompare(b.name,'fr')),'a');$('#liveScorers').innerHTML=statRows(scorers,'g','but');$('#liveAssists').innerHTML=statRows(assists,'a','passe');
  const mvpPanel=$('#liveMvpPanel');
+  const awardOpen=[...mvpPanel?.querySelectorAll('details')||[]].map(d=>d.open);
+  const ratingInput={tournament:tour,matches,goals,assignments:data.match_player_assignments||[],players:data.players||[],teams};
+  const matchRatings=new Map();
+  if(!data.is_test&&data.mvp_enabled===true&&window.SWETournamentMVP?.matchRatings){
+   for(const row of window.SWETournamentMVP.matchRatings(ratingInput)){if(!matchRatings.has(row.matchId))matchRatings.set(row.matchId,[]);matchRatings.get(row.matchId).push(row);}
+  }
  if(mvpPanel){
   const showMvp=!data.is_test&&data.mvp_enabled===true&&!!window.SWETournamentMVP;
   mvpPanel.classList.toggle('hidden',!showMvp);
-  mvpPanel.innerHTML=showMvp?window.SWETournamentMVP.render({tournament:tour,matches,goals,assignments:data.match_player_assignments||[],players:data.players||[],teams}):'';
+  mvpPanel.innerHTML=showMvp?window.SWETournamentMVP.render(ratingInput):'';
+   mvpPanel.querySelectorAll('details').forEach((d,i)=>{if(awardOpen[i])d.open=true});
  }
- const resultsExpanded=!!$('#liveMatches').querySelector('details.live-matches-disclosure[open]');
- const restStatus=kingRestStatus(tour,teams,matches,tournamentFinished);
- $('#liveMatches').innerHTML=restStatus+(matches.length?(()=>{
-   const matchGroup=m=>{
-     if(m.format_stage==='qualification')return m.round_label?.split(' · ')[0]||'Qualifications';
-     if(m.format_stage==='conquest_1')return 'Conquête 1';
-     if(m.format_stage==='conquest_2')return m.format_slot==='fast:place_5'||/5e/.test(m.round_label||'')?'Match pour la 5e place':'Demi-finales';
-     if(m.format_stage==='finals')return m.format_slot==='fast:bronze'||/petite finale|3e place/i.test(m.round_label||'')?'Match pour la 3e place':'Finale';
-     return m.round_label||'Matchs';
-   };
-   const matchCards=matches.map(m=>{
-     const h=teamMap.get(String(m.home_team_id)),a=teamMap.get(String(m.away_team_id)),finished=!!(m.finished_at||m.status==='finished');
-     const hs=Number(m.home_score||0),as=Number(m.away_score||0);
-     const st=finished?'Terminé':m.started_at||['started','live','in_progress'].includes(String(m.status))?'En cours':'À jouer';
-     const fastWinner=tour.format==='fast_conquest'?m.tie_break_winner_team_id:null;const homeWon=finished&&(hs>as||fastWinner===m.home_team_id),awayWon=finished&&(as>hs||fastWinner===m.away_team_id),homeLost=finished&&awayWon,awayLost=finished&&homeWon;
-     const teamLabel=(team,won,lost)=>'<span class="live-team-name '+(won?'is-conqueror ':'')+(lost?'is-loser':'')+'">'+(won?'<small>⚔️ CONQUÉRANTS</small>':'')+esc(team?.name||'?')+(lost?'<em>Défaite</em>':'')+'</span>';
-     const events=(goalsByMatch.get(String(m.id))||[]).map(g=>{const scorer=players.get(String(g.scorer_player_id||''));const assister=players.get(String(g.assister_player_id||''));const gt=teamMap.get(String(g.team_id||''));return '<div class="live-match-event">⚽ <b>'+esc(scorer?.name||'Buteur')+'</b>'+(assister?' <span>← passe de <b>'+esc(assister.name)+'</b></span>':' <span>• sans passe</span>')+(gt?' <span>• '+esc(gt.name)+'</span>':'')+'</div>'}).join('');
-     return '<article class="live-match"><div><div class="muted">Match '+Number(m.match_order||0)+(m.pitch?' • '+esc(m.pitch):'')+' • '+st+(tour.format==='fast_conquest'||kingFormat?' • '+esc(m.round_label||''):'')+'</div><div class="live-match-teams">'+teamLabel(h,homeWon,homeLost)+'<span class="live-score">'+hs+' - '+as+'</span>'+teamLabel(a,awayWon,awayLost)+'</div>'+(events?'<div class="live-match-events">'+events+'</div>':'')+(data.mvp_enabled===true?(window.SWERatingV2?.cleanSheetHtml(m,data.match_player_assignments||[],data.players||[],teams)||''):'')+'</div></article>';
-   });
-   const groups=new Map();
-   matches.forEach((m,i)=>{const label=matchGroup(m);if(!groups.has(label))groups.set(label,[]);groups.get(label).push(matchCards[i]);});
-   const cards=tour.format==='fast_conquest'?[...groups].map(([label,items])=>'<section class="live-match-phase" aria-label="'+esc(label)+'"><h3>'+esc(label)+'</h3>'+items.join('')+'</section>').join(''):matchCards.join('');
-   const done=matches.filter(m=>m.finished_at||m.status==='finished').length;
-   const conquest=String(tour.format||tour.tournament_format||tour.rotation_mode||'').toLowerCase().includes('conquest');
-   const teamCount=teams.length;
-   const expectedConquestMatches=interrupted?scheduled.length:tour.format==='fast_conquest'?14:conquest&&teamCount===6?20:matches.length;
-   return '<details class="live-matches-disclosure"><summary><span>📋 Résultats et feuilles de match</span><b>'+done+' / '+expectedConquestMatches+' terminés</b><small>Développer</small></summary><div class="live-match-list">'+cards+'<div class="live-results-bottom"><button type="button" class="live-collapse-results">⌃ Masquer les résultats</button></div></div></details>';
- })():'<p class="muted">Les matchs ne sont pas encore créés.</p>');
- if(resultsExpanded){const disclosure=$('#liveMatches').querySelector('details.live-matches-disclosure');if(disclosure)disclosure.open=true;}
+  const openSheets=new Set([...document.querySelectorAll('details.live-match-sheet[open]')].map(d=>d.dataset.matchId));
+  const restStatus=kingRestStatus(tour,teams,matches,tournamentFinished);
+  $('#liveMatches').innerHTML=restStatus+(matches.length?(()=>{
+    const stateKey=m=>isFinished(m)?'finished':matchState(m)==='En cours'?'live':'scheduled';
+    const matchCards=new Map(matches.map(m=>{
+      const h=teamMap.get(String(m.home_team_id)),a=teamMap.get(String(m.away_team_id)),finished=isFinished(m),status=stateKey(m);
+      const hs=Number(m.home_score||0),as=Number(m.away_score||0),st=matchState(m);
+      const tieWinner=finished&&hs===as?m.tie_break_winner_team_id:null;
+      const roundOne=/tour\s*1(?:\D|$)/i.test(String(m.round_label||''));
+      const royalDraw=kingFormat&&onKingPitch(m)&&!roundOne;
+      const winner=finished&&hs!==as?matchWinnerId(m):tieWinner&&(!kingFormat||onKingPitch(m)&&roundOne)?tieWinner:null;
+      const teamLabel=(team,teamId)=>'<span class="live-match-side"><span class="live-color-dot" style="--team-color:'+esc(/^#[0-9a-f]{6}$/i.test(teamColor(team))?teamColor(team):'#64748b')+'"></span><strong>'+esc(team?.name||'?')+'</strong>'+(winner&&String(winner)===String(teamId)?'<small>Vainqueur</small>':'')+'</span>';
+      const events=(goalsByMatch.get(String(m.id))||[]).map(g=>{const scorer=players.get(String(g.scorer_player_id||''));const assister=players.get(String(g.assister_player_id||''));const gt=teamMap.get(String(g.team_id||''));return '<div class="live-match-event">⚽ <b>'+esc(scorer?.name||'Buteur')+'</b>'+(g.is_own_goal?' <span>• CSC</span>':'')+(assister?' <span>← passe de <b>'+esc(assister.name)+'</b></span>':'')+(gt?' <span>• '+esc(gt.name)+'</span>':'')+'</div>'}).join('');
+      const rows=matchRatings.get(String(m.id))||[],canRate=!data.is_test&&data.mvp_enabled===true,showNotes=canRate&&(finished||rows.length>0);
+      const keeperHtml=canRate?(window.SWERatingV2?.cleanSheetHtml(m,data.match_player_assignments||[],data.players||[],teams)||''):'';
+      const sheet=showNotes||events||keeperHtml?'<details class="live-match-sheet" data-match-id="'+esc(m.id)+'"'+(openSheets.has(String(m.id))?' open':'')+'><summary><span>'+(showNotes?'Notes des joueurs':'Buteurs et passeurs')+'</span><span class="live-sheet-action">'+(showNotes&&rows.length?rows.length+' joueurs · ':'')+'<span class="live-sheet-see">Voir la feuille</span><span class="live-sheet-hide">Masquer</span> <span class="live-sheet-chevron" aria-hidden="true">⌄</span></span></summary><div class="live-sheet-body">'+(showNotes?matchRatingsHtml(m,rows,teamMap):'')+(keeperHtml?'<div class="live-sheet-keepers">'+keeperHtml+'</div>':'')+(events?'<div class="live-match-events"><h4>Buteurs & passes décisives</h4>'+events+'</div>':'')+'</div></details>':'';
+      const score=status==='scheduled'?'–':hs+' : '+as;
+      const penalty=tieWinner?'<div class="live-penalty">'+(royalDraw?'👑 '+esc(teamMap.get(String(tieWinner))?.name||'Le Roi')+' conserve Carrefour':(kingFormat&&!onKingPitch(m)?'Départage de rotation · ':'Départage · ')+esc(teamMap.get(String(tieWinner))?.name||'Équipe'))+'</div>':'';
+      const pitch=String(m.pitch||''),pitchClass=/carrefour/i.test(pitch)?'royal':/mercedes/i.test(pitch)?'middle':'lower';
+      return [String(m.id),'<article class="live-match" data-match-status="'+status+'"><div class="live-match-top"><div class="muted">Match '+Number(m.match_order||0)+(m.round_label?' · '+esc(m.round_label):'')+'</div><span class="live-match-status '+status+'">'+esc(st)+'</span></div><div class="live-match-pitch '+pitchClass+'">'+(pitchClass==='royal'?'👑 ':pitchClass==='middle'?'⚔️ ':'')+esc(pitch||'Terrain à définir')+'</div><div class="live-match-teams">'+teamLabel(h,m.home_team_id)+'<span class="live-score">'+score+'</span>'+teamLabel(a,m.away_team_id)+'</div>'+penalty+sheet+'</article>'];
+    }));
+    const counts={all:matches.length,live:matches.filter(m=>stateKey(m)==='live').length,finished:matches.filter(isFinished).length,scheduled:matches.filter(m=>stateKey(m)==='scheduled').length};
+    const filters=[['all','Tous'],['live','En cours'],['finished','Terminés'],['scheduled','À jouer']];
+    if(!counts[liveFilter])liveFilter='all';
+    const controls='<div class="live-match-filters" aria-label="Filtrer les matchs">'+filters.map(([id,label])=>'<button type="button" data-live-filter="'+id+'" aria-pressed="'+(liveFilter===id)+'">'+label+' <b>'+counts[id]+'</b></button>').join('')+'</div>';
+    const groups=[['live','En cours'],['scheduled','À jouer'],['finished','Résultats']];
+    const cards=groups.map(([id,label])=>{const list=matches.filter(m=>stateKey(m)===id);if(!list.length)return '';if(id==='finished')list.reverse();return '<section class="live-match-group" data-match-group="'+id+'"><h3>'+label+' <span>'+list.length+'</span></h3><div class="live-match-list">'+list.map(m=>matchCards.get(String(m.id))).join('')+'</div></section>'}).join('');
+    return controls+cards;
+  })():'<p class="muted">Les matchs ne sont pas encore créés.</p>');
+  applyMatchFilter();
+  if(!data.is_test){
+   $('#liveNav').classList.remove('hidden');
+   const total=matches.length,done=matches.filter(isFinished).length,ongoing=matches.filter(m=>matchState(m)==='En cours').length;
+   $('#liveTitle').textContent=(tour.name||'Tournoi SWÉ')+(tour.tournament_date?' • '+tour.tournament_date.split('-').reverse().join('/'):'');
+   let overview=$('#liveOverview');if(!overview){overview=document.createElement('div');overview.id='liveOverview';overview.className='live-overview';$('.live-hero').append(overview);}
+   overview.innerHTML='<span><b>'+teams.length+'</b> équipes</span><span><b>'+done+' / '+total+'</b> matchs terminés</span><span><b>'+ongoing+'</b> en cours</span>';
+   if(!liveView)liveView=tournamentFinished?'awards':'matches';
+  }
  const now=new Date();$('#liveUpdated').textContent='Actualisé '+now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});setStatus(navigator.onLine?(interrupted?'Résultats partiels':tournamentFinished?'Tournoi terminé • résultats actualisés':(publicCheckInterval===120000?'Inscriptions • vérification toutes les 2 min':'Live connecté • mise à jour toutes les 30 s')):'Hors connexion • dernier état affiché',navigator.onLine);
  window.SWE_FAST_LIVE?.(tour,teams,sb,players,teamPlayers);
+  if(!data.is_test)setLiveView(liveView);
 }
 function showTestLogin(){
  setStatus('Connexion requise pour le match test',false);
@@ -307,7 +348,11 @@ function markChecked(){
  $('#liveUpdated').textContent='Vérifié '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
  setStatus(interrupted?'Résultats partiels':tournamentFinished?'Tournoi terminé • résultats à jour':'Live connecté • à jour',true);
 }
-document.addEventListener('click',e=>{const b=e.target.closest?.('.live-collapse-results');if(!b)return;const box=b.closest('details');if(!box)return;box.open=false;box.scrollIntoView({behavior:'smooth',block:'nearest'})});
+document.addEventListener('click',e=>{
+ const tab=e.target.closest?.('[data-live-tab]');if(tab){setLiveView(tab.dataset.liveTab);return;}
+ const rankingToggle=e.target.closest?.('.live-ranking-toggle');if(rankingToggle){rankingDetailed=!rankingDetailed;rankingToggle.setAttribute('aria-pressed',String(rankingDetailed));rankingToggle.textContent=rankingDetailed?'Classement compact':'Colonnes détaillées';$('.live-ranking-table')?.classList.toggle('is-detailed',rankingDetailed);return;}
+ const filter=e.target.closest?.('[data-live-filter]');if(filter){liveFilter=filter.dataset.liveFilter;applyMatchFilter();return;}
+});
 function checkWhenDue(){
  if(document.visibilityState!=='visible'||!navigator.onLine)return;
  const interval=testMatchId?5000:Math.max(publicCheckInterval,retryDelay);

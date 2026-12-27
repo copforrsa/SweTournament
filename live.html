@@ -98,7 +98,7 @@
     .live-king-rest span{font-size:.84rem;font-weight:650}.live-king-rest strong{font-size:1rem}
   </style>
 <link rel="stylesheet" href="./fast-conquest/theme.css?v=5107-fixtures-cta">
-<link rel="stylesheet" href="/app-return98.css?v=98"><script defer src="/app-return98.js?v=98"></script></head>
+<link rel="stylesheet" href="./live-dashboard130.css?v=130"><link rel="stylesheet" href="/app-return98.css?v=98"><script defer src="/app-return98.js?v=98"></script></head>
 <body>
   <main class="live-shell">
     <section class="live-hero">
@@ -106,23 +106,29 @@
       <div id="liveTitle" class="live-meta">Chargement du tournoi…</div>
       <div class="live-status"><span class="live-dot"></span><span id="liveStatus">Connexion au terrain…</span></div>
     </section>
-    <div id="liveError" class="live-error hidden"></div>
-    <section id="liveCoorgRating" class="card live-coorg-rating">
+    <div id="liveError" class="live-error hidden" role="alert"></div>
+    <nav id="liveNav" class="live-nav hidden" aria-label="Rubriques du tournoi">
+      <button type="button" data-live-tab="matches" aria-pressed="true"><span aria-hidden="true">⚽</span> Matchs</button>
+      <button type="button" data-live-tab="ranking" aria-pressed="false"><span aria-hidden="true">📊</span> Classement</button>
+      <button type="button" data-live-tab="awards" aria-pressed="false"><span aria-hidden="true">🏆</span> Distinctions</button>
+      <button type="button" data-live-tab="teams" aria-pressed="false"><span aria-hidden="true">👥</span> Équipes</button>
+    </nav>
+    <section id="liveCoorgRating" class="card live-coorg-rating" data-live-view="ranking">
       <h2 id="liveTournamentHeading" class="sectiontitle">🏆 Palmarès du tournoi</h2>
       <div id="liveTournamentTitles" class="live-titles" aria-live="polite">Calcul des titres…</div>
-      <hr class="live-coorg-separator">
-      <h2 class="sectiontitle">⭐ Co-gestionnaires présents</h2>
-      <p class="muted">Vous étiez présent au SWÉ ? Connectez-vous pour noter les joueurs. Seuls les co-gestionnaires autorisés peuvent accéder aux notes.</p>
-      <a id="liveCoorgRatingLink" class="primary live-coorg-link" href="./">🔐 Se connecter pour noter les joueurs</a>
     </section>
-    <section class="card"><h2 id="liveRankingTitle" class="sectiontitle">📊 Classement du tournoi</h2><div id="liveRanking"></div></section>
-    <section class="card live-primary"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 class="sectiontitle">⚽ Matchs & résultats</h2><span id="liveUpdated" class="muted"></span></div><div id="liveMatches"></div></section>
-    <div id="liveMvpPanel" class="hidden"></div><section class="card"><h2 class="sectiontitle">🏅 Classements individuels</h2><div class="live-grid"><div class="live-statbox"><h3>⚽ Buteurs</h3><div id="liveScorers"></div></div><div class="live-statbox"><h3>🎯 Passeurs</h3><div id="liveAssists"></div></div></div></section>
-    <section class="card"><h2 class="sectiontitle">👥 Équipes</h2><div id="liveTeams" class="live-grid"></div><div id="liveSubs"></div></section>
+    <section class="card" data-live-view="ranking"><h2 id="liveRankingTitle" class="sectiontitle">📊 Classement du tournoi</h2><div id="liveRanking"></div></section>
+    <section class="card live-primary" data-live-view="matches"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 class="sectiontitle">⚽ Matchs & résultats</h2><span id="liveUpdated" class="muted"></span></div><div id="liveMatches"></div></section>
+    <div id="liveMvpPanel" class="hidden" data-live-view="awards"></div><section class="card" data-live-view="awards"><h2 class="sectiontitle">🏅 Classements individuels</h2><div class="live-grid"><div class="live-statbox"><h3>⚽ Buteurs</h3><div id="liveScorers"></div></div><div class="live-statbox"><h3>🎯 Passeurs</h3><div id="liveAssists"></div></div></div></section>
+    <section class="card" data-live-view="teams"><h2 class="sectiontitle">👥 Équipes</h2><div id="liveTeams" class="live-grid"></div><div id="liveSubs"></div></section>
+    <section class="live-coorg-access" id="liveCoorgAccess">
+      <div><strong>Co-gestionnaires</strong><span>Accès réservé à la notation des joueurs.</span></div>
+      <a id="liveCoorgRatingLink" href="./">Se connecter pour noter les joueurs →</a>
+    </section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
   <script src="./fast-conquest/browser-engine.js?v=5091" defer></script>
-<script src="./fast-conquest/live.js?v=leader107-fast" defer></script>
-<script src="./rating-v2.js?v=125-clean-sheet" defer></script><script src="./tournament-mvp119.js?v=125-clean-sheet" defer></script><script src="./live.js?v=122" defer></script>
+<script src="./fast-conquest/live.js?v=130-match-notes" defer></script>
+<script src="./rating-v2.js?v=125-clean-sheet" defer></script><script src="./tournament-mvp119.js?v=130-match-notes" defer></script><script src="./live.js?v=130-dashboard" defer></script>
 <script src="/public-history-views-v4363.js?v=4377" defer></script></body>
 </html>
