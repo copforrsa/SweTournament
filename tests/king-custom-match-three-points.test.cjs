@@ -72,13 +72,15 @@ test('all standings use the shared rule and custom fixtures remain worth 3 pts',
 });
 
 test('browser picks up new scoring code',()=>{
- assert.match(fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),/app\.js\?v=131-king-points/);
+ assert.match(fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),/app\.js\?v=137-crown/);
  const sw=fs.readFileSync(path.resolve(__dirname,'../sw.js'),'utf8');
- assert.match(sw,/SW_BUILD='king-[^']+\d{3}'/);
+ assert.match(sw,/SW_BUILD='swe-crown137'/);
  const index=fs.readFileSync(require('node:path').resolve(__dirname,'../index.html'),'utf8');
  const live=fs.readFileSync(require('node:path').resolve(__dirname,'../live.html'),'utf8');
  const version=index.match(/king-scoring131\.js\?v=([^"'\s]+)/)?.[1];
  assert.ok(version,'index loads the shared King scoring script');
+ const appVersion=index.match(/\.\/app\.js\?v=([^"'\s]+)/)?.[1];
+ assert.ok(appVersion && sw.includes('app.js?v='+appVersion),'service worker precaches the same app version');
  assert.ok(sw.includes('king-scoring131.js?v='+version),'service worker precaches the same scoring version');
  assert.ok(live.includes('king-scoring131.js?v='+version),'live loads the same scoring version');
 });
