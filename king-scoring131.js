@@ -24,7 +24,16 @@ function create(t,matches=[],{legacyTieBreak=true}={}){
   if(perRound>0&&Number.isFinite(order(m)))return order(m)<=perRound;
   return !!first&&(m===first||(m?.id!=null&&key(m.id)===key(first.id)));
  };
- const victoryPoints=m=>four&&onKing(m)&&!(modern&&isOpening(m))?4:3;
+ const standardVictoryPoints=m=>four&&onKing(m)&&!(modern&&isOpening(m))?4:3;
+ // Explicit decisions by the organizer for a replay/manual allocation. Stored on
+ // this tournament only, and ignored if the winning team or score changes.
+ const pointDecision=m=>{
+  const decision=modern?t?.rotation_state?.king_points_overrides?.[key(m?.id)]:null;
+  if(!decision||m?.status!=='finished'||!decision.winner_team_id||winner(m)!==decision.winner_team_id)return null;
+  const points=Number(decision.points);
+  return Number.isInteger(points)&&points>=3&&points<=4?{points,reason:key(decision.reason)}:null;
+ };
+ const victoryPoints=m=>pointDecision(m)?.points??standardVictoryPoints(m);
  // La conservation du trône en cas de nul n'est pas une victoire. Le premier TAB,
  // ainsi que les autres départages de rotation, désignent réellement un vainqueur.
  const winner=m=>{
@@ -34,8 +43,9 @@ function create(t,matches=[],{legacyTieBreak=true}={}){
   if(modern&&(m?.tie_break_method_used==='king_retains'||(onKing(m)&&!isOpening(m))))return null;
   return [m?.home_team_id,m?.away_team_id].some(id=>id!=null&&key(id)===key(m?.tie_break_winner_team_id))?m.tie_break_winner_team_id:null;
  };
- const legend=modern?'Carrefour : 3 pts au premier match, 4 pts par victoire ensuite · autres terrains et matchs personnalisés : 3 pts · nul : 1 pt · défaite : 0 pt.':four?'Carrefour : 4 pts par victoire officielle · autres terrains et matchs personnalisés : 3 pts · nul : 1 pt · défaite : 0 pt.':'Victoire : 3 pts · nul : 1 pt · défaite : 0 pt.';
- return {king,modern,four,onKing,isOpening,victoryPoints,winner,legend};
+ const regularLegend=modern?'Carrefour : 3 pts au premier match, 4 pts par victoire ensuite · autres terrains et matchs personnalisés : 3 pts · nul : 1 pt · défaite : 0 pt.':four?'Carrefour : 4 pts par victoire officielle · autres terrains et matchs personnalisés : 3 pts · nul : 1 pt · défaite : 0 pt.':'Victoire : 3 pts · nul : 1 pt · défaite : 0 pt.';
+ const legend=regularLegend+(modern&&Object.keys(t?.rotation_state?.king_points_overrides||{}).length?' · Bonus exceptionnel attribué par l’organisateur, précisé sur la feuille du match.':'');
+ return {king,modern,four,onKing,isOpening,victoryPoints,pointDecision,winner,legend};
 }
 root.SWEKingScoring={create,isKing,current};
 if(typeof module==='object'&&module.exports)module.exports=root.SWEKingScoring;
