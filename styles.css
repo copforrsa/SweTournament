@@ -783,3 +783,19 @@ html[data-swe-theme=dark] .rank.guest-row .guest-badge{
  background:#fff1c8!important;color:#80520b!important;border:1px solid #e6ca82!important;
  -webkit-text-fill-color:#80520b!important;font-weight:650;
 }
+
+/* Archived standings use the same team color marker as SWÉ Live. */
+.rank.history-ranking-row{grid-template-columns:36px minmax(0,1fr) max-content;gap:8px}
+.history-ranking-team-cell{display:block;min-width:0}
+.history-ranking-team{display:flex;align-items:center;gap:8px;min-width:0}
+.history-ranking-color-dot{display:inline-block;width:12px;height:12px;box-sizing:border-box;border:1px solid #53675c;border-radius:50%;background:var(--team-color,#64748b);flex:0 0 12px}
+.history-ranking-team b{overflow-wrap:anywhere;min-width:0;line-height:1.3}
+.history-ranking-team-meta{display:block;margin-left:20px;margin-top:3px;font-size:.79rem;line-height:1.35;white-space:normal;text-align:left!important}
+.rank.history-ranking-row>.right{min-width:0;white-space:nowrap}
+@media(max-width:700px){
+ .rank.history-ranking-row{grid-template-columns:28px minmax(0,1fr) max-content;gap:6px;padding:10px 0}
+ .rank.history-ranking-row>b:first-child{width:26px;height:26px;font-size:12px}
+ .history-ranking-team{gap:5px}
+ .history-ranking-color-dot{width:10px;height:10px;flex-basis:10px}
+ .history-ranking-team-meta{margin-left:15px}
+}
