@@ -61,6 +61,6 @@ test('archived dates and non-King formats retain their previous point rules',()=
 });
 test('all relevant scripts load shared scoring before the app and preserve the generated bundle',()=>{
  const html=read('index.html'),liveHtml=read('live.html');assert(html.indexOf('king-scoring131.js')<html.indexOf('./app.js?v=131'));
- assert(liveHtml.indexOf('king-scoring131.js')<liveHtml.indexOf('./live.js?v=131'));
+ assert(liveHtml.indexOf('king-scoring131.js')>=0&&liveHtml.indexOf('./live.js?v=')>liveHtml.indexOf('king-scoring131.js'));
  assert(read('assets/generated/swe-runtime-r550-part3.js').includes(panel));
 });

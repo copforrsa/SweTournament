@@ -21,5 +21,5 @@ jobs:
         run: python scripts/verify_static_integrity.py
       - name: Test Service Worker offline and upgrade contract
         run: node --test tests/service-worker.test.cjs tests/player-team-code.test.cjs
-      - name: Validate King scoring in admin, live and archives
-        run: node --test tests/king-opening-points131.test.cjs tests/king-archive-ranking.test.cjs tests/king-custom-match-ranking.test.cjs tests/king-custom-match-three-points.test.cjs
+      - name: Validate King scoring and live rounds
+        run: node --test tests/king-opening-points131.test.cjs tests/king-archive-ranking.test.cjs tests/king-custom-match-ranking.test.cjs tests/king-custom-match-three-points.test.cjs tests/live-king-rounds132.test.cjs

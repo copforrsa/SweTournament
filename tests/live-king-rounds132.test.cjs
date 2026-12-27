@@ -40,3 +40,9 @@ test('Smaller tournaments retain their real match count and odd-team rest inform
  const seven={...tour,rotation_state:{round:1,team_count:7,matches_per_round:3}};
  assert.equal(model(seven,teams,matches.slice(0,3)).rounds[0].rest,'g');
 });
+
+test('Live loads round model and updated stylesheet before rendering',()=>{
+ const html=require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../live.html'),'utf8');
+ assert(html.indexOf('live-king-rounds132.js')>=0&&html.indexOf('./live.js?v=')>html.indexOf('live-king-rounds132.js'));
+ assert.match(html,/live-dashboard130\.css\?v=132-rounds/);
+});

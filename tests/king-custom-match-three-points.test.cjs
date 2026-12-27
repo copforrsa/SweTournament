@@ -73,5 +73,7 @@ test('all standings use the shared rule and custom fixtures remain worth 3 pts',
 
 test('browser picks up new scoring code',()=>{
  assert.match(fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),/app\.js\?v=131-king-points/);
- assert.match(fs.readFileSync(path.resolve(__dirname,'../sw.js'),'utf8'),/SW_BUILD='king-points131'/);
+ const sw=fs.readFileSync(path.resolve(__dirname,'../sw.js'),'utf8');
+ assert.match(sw,/SW_BUILD='king-[^']+\d{3}'/);
+ assert.match(sw,/king-scoring131\.js\?v=131/);
 });
