@@ -1,4 +1,4 @@
-const SW_BUILD='king-points131';
+const SW_BUILD='king-rounds132';
 const CACHE_NAME='swe-pwa-'+SW_BUILD;
 const APP_SHELL=['./','./index.html','./styles.css?v=archive-payment117b','./friday48.css?v=archive-payment117b','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png','./startup-visual96.js?v=96b','./app-return98.js?v=archive-payment117b','./app-return98.css?v=98','./player-phrase-rotation.js?v=104','./player-performance-phrases101.js?v=101','./player-performance-phrases101.css?v=101','./registration-comments103.js?v=103','./registration-comments103.css?v=103','./registration-presentation.css?v=compo-contrast124','./assets/generated/swe-preapp-r5609.js?v=131-king-points','./king-scoring131.js?v=131','./app.js?v=131-king-points','./rating-v2.js?v=125-clean-sheet','./tournament-mvp119.js?v=125-clean-sheet','./assets/generated/swe-runtime-r550-part1.js?v=126-finish-button','./tournament-mvp119.css?v=125-clean-sheet','./group-player-phrases.css?v=118','./assets/generated/swe-runtime-r550-part2.js?v=131-king-points','./assets/generated/swe-runtime-r550-part3.js?v=131-king-points'];
 
