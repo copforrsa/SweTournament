@@ -11,13 +11,13 @@ const dt=v=>{if(!v)return '—';try{return new Date(v).toLocaleString('fr-FR')}c
 const val=(o,...keys)=>{for(const k of keys)if(o&&o[k]!==undefined&&o[k]!==null)return o[k];return null};
 let ready=false,active='overview',checking=false;
 let cache={workspaces:[],players:[],organizers:[],payments:[],coorganizers:[],complexes:[],pitches:[],catalog:{},actions:{},settings:{},quotaRequests:[],disputes:[],signupRequests:[],audit:[]};
-function showLogin(msg=''){ready=false;E('adminShell').classList.add('hidden');E('adminLogin').classList.remove('hidden');E('adminError').textContent=msg}
+function showLogin(msg=''){ready=false;stopMatchCenter();matchCenterRows=[];matchCenterMarkup=null;matchCenterLoaded=false;E('adminShell').classList.add('hidden');E('adminLogin').classList.remove('hidden');E('adminError').textContent=msg}
 function showShell(){ready=true;E('adminLogin').classList.add('hidden');E('adminShell').classList.remove('hidden');route(active)}
 async function ensureSuper(){if(checking)return ready;checking=true;try{const {data:s,error}=await sb.auth.getSession();if(error||!s?.session)return false;const {data,error:roleError}=await sb.rpc('is_platform_super_admin');if(!roleError&&data===true)window.SWEJournalSession?.(sb,s.session.user.id);return !roleError&&data===true}finally{checking=false}}
 async function login(){const email=E('adminEmail').value.trim(),password=E('adminPassword').value;E('adminError').textContent='Connexion…';const {error}=await sb.auth.signInWithPassword({email,password});if(error)return showLogin(error.message);if(!await ensureSuper()){await sb.auth.signOut({scope:'local'});return showLogin('Accès refusé : ce compte n’est pas Super Admin.')}showShell();await refreshAll()}
 function bindAuth(){E('adminLoginBtn').onclick=login;E('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login()});E('adminLogout').onclick=async()=>{await sb.auth.signOut({scope:'local'});showLogin()};sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')showLogin();else if(session&&ready){E('adminLogin').classList.add('hidden');E('adminShell').classList.remove('hidden')}})}
 function nav(){document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.view!==active)route(b.dataset.view)})}
-function route(view){active=view;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));const titles={registrationtests:'Tests inscription',reports:'Rapports',matchtests:'Match test',matches:'Tous les matchs',roster98:'Compositions terminées',overview:'Vue d’ensemble',spaces:'Espaces clients',organizers:'Organisateurs',players:'Joueurs SWÉ',subscriptions:'Abonnements & modules',venues:'Complexes & terrains',places:'Lieux de match',visuals:'Visuels publics',payments:'Paiements & suivi',settings:'Paramètres plateforme',security:'Logs & sécurité',support:'Support'};E('pageTitle').textContent=titles[view]||'Super Admin';render(view)}
+function route(view){if(view!=='matches')stopMatchCenter();active=view;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));const titles={registrationtests:'Tests inscription',reports:'Rapports',matchtests:'Match test',matches:'Tous les matchs',roster98:'Compositions terminées',overview:'Vue d’ensemble',spaces:'Espaces clients',organizers:'Organisateurs',players:'Joueurs SWÉ',subscriptions:'Abonnements & modules',venues:'Complexes & terrains',places:'Lieux de match',visuals:'Visuels publics',payments:'Paiements & suivi',settings:'Paramètres plateforme',security:'Logs & sécurité',support:'Support'};E('pageTitle').textContent=titles[view]||'Super Admin';render(view)}
 async function rpc(name,args){const r=await sb.rpc(name,args);if(r.error)throw r.error;return r.data}
 async function safeRpc(name,args,fallback=[]){try{return await rpc(name,args)}catch(e){console.warn(name,e);return fallback}}
 let loadingDirectoryData=false;
@@ -321,11 +321,86 @@ function paintTestMatch(data){
 }
 
 let matchCenterRows=[],matchCenterMode='all',matchRefreshTimer=0;
+let matchCenterAuto=true,matchCenterRequest=0,matchCenterBusy=false,matchCenterMarkup=null,matchCenterLoaded=false;
+const MATCH_CENTER_REFRESH_MS=20000;
+function stopMatchCenter(){
+ clearTimeout(matchRefreshTimer);matchRefreshTimer=0;matchCenterRequest++;matchCenterBusy=false;
+}
+function matchCenterVisible(){return ready&&active==='matches'&&!!E('matchCenterBody')}
+function canPollMatchCenter(){return matchCenterVisible()&&matchCenterAuto&&document.visibilityState!=='hidden'&&!E('saModal')}
+function scheduleMatchCenter(){
+ clearTimeout(matchRefreshTimer);matchRefreshTimer=0;
+ if(matchCenterVisible()&&matchCenterAuto)matchRefreshTimer=setTimeout(()=>{if(canPollMatchCenter())refreshMatchCenter(true);else scheduleMatchCenter()},MATCH_CENTER_REFRESH_MS);
+}
+function matchCenterStatus(message){const el=E('matchCenterStatus');if(el)el.textContent=message}
+function matchCenterAutoLabel(){
+ const btn=E('matchCenterAuto');if(!btn)return;
+ btn.textContent=matchCenterAuto?'Auto : activé':'Auto : désactivé';
+ btn.setAttribute('aria-pressed',String(matchCenterAuto));btn.className='btn '+(matchCenterAuto?'primary':'ghost');
+}
 const matchStatusLabel=s=>({scheduled:'Programmé',live:'En direct',in_progress:'En direct',finished:'Terminé'})[s]||s;
 const tournamentAccent=f=>({fast_conquest:'linear-gradient(135deg,#3d1469,#7b2cbf)',conquest:'linear-gradient(135deg,#8b1e2d,#d45a27)',king_of_pitch:'linear-gradient(135deg,#8b5a00,#e6a11a)',league:'linear-gradient(135deg,#075c48,#10906d)'})[String(f||'').toLowerCase()]||'linear-gradient(135deg,#123a66,#2474b7)';
-function matchCard(m){return `<article class="card" style="margin:10px 0;border-left:5px solid ${['live','in_progress'].includes(m.match_status)?'#ef4444':m.match_status==='finished'?'#16a34a':'#2563eb'}"><div class="card-head"><div><span class="pill ${['live','in_progress'].includes(m.match_status)?'warn':''}">${esc(matchStatusLabel(m.match_status))}</span> <b>${esc(m.home_team_name)} ${Number(m.home_score)} – ${Number(m.away_score)} ${esc(m.away_team_name)}</b><div class="muted">Match ${Number(m.match_order)}${m.pitch?' · '+esc(m.pitch):''}</div></div><div class="actions"><button class="btn primary mini" data-match-edit="${esc(m.match_id)}">Score & statut</button><button class="btn ghost mini" data-match-compo="${esc(m.match_id)}">Compositions</button><button class="btn ghost mini" data-match-goals="${esc(m.match_id)}">Buteurs / passeurs</button>${m.is_test?`<button class="btn danger mini" data-match-delete="${esc(m.match_id)}">Supprimer le test</button>`:''}</div></div></article>`}
-function drawMatchCenter(){if(active!=='matches'||!E('matchCenterBody'))return;const q=(E('matchCenterSearch')?.value||'').trim().toLocaleLowerCase('fr'),rows=matchCenterRows.filter(m=>(matchCenterMode==='live'?['live','in_progress'].includes(m.match_status):true)&&(!q||[m.workspace_name,m.tournament_name,m.home_team_name,m.away_team_name,m.pitch].join(' ').toLocaleLowerCase('fr').includes(q)));const groups=new Map();rows.forEach(m=>{const key=String(m.tournament_id);if(!groups.has(key))groups.set(key,{name:m.tournament_name,date:m.tournament_date,format:m.tournament_format,workspace:m.workspace_name,rows:[]});groups.get(key).rows.push(m)});E('matchCenterBody').innerHTML=[...groups.values()].map(g=>`<section style="margin:22px 0"><div style="margin-bottom:10px;padding:16px 18px;border-radius:14px;background:${tournamentAccent(g.format)};color:#fff;box-shadow:0 10px 22px rgba(8,34,70,.18)"><h3 style="margin:0;color:#fff">🏆 ${esc(g.name||'Tournoi')}</h3><p style="margin:6px 0 0;color:#fff;opacity:.9">${esc(g.workspace||'Groupe')} · ${esc(g.date||'Date non renseignée')}${g.format?' · '+esc(g.format):''} · ${g.rows.length} match${g.rows.length>1?'s':''} affiché${g.rows.length>1?'s':''}</p></div>${g.rows.map(matchCard).join('')}</section>`).join('')||'<div class="card empty">Aucun match correspondant.</div>';bindMatchCenterActions()}
-async function renderMatchCenter(){clearTimeout(matchRefreshTimer);E('content').innerHTML=head('⚽ Centre global des matchs','Tous les matchs sont regroupés par tournoi. Scores, compositions, buteurs et passeurs restent modifiables par le Super Admin.','<div class="actions"><a class="btn ghost" href="/registration-preview.html" target="_blank" rel="noopener">Prévisualiser les 4 étapes ↗</a><button class="btn ghost" id="matchCenterRefresh">↻ Actualiser</button></div>')+'<div class="toolbar"><button class="btn primary" data-match-mode="all">Tous les matchs</button><button class="btn ghost" data-match-mode="live">🔴 Matchs en direct</button><input id="matchCenterSearch" placeholder="Rechercher un groupe, une équipe, un tournoi…"></div><div id="matchCenterBody"><div class="loading">Chargement des matchs…</div></div>';try{matchCenterRows=await rpc('super_admin_get_match_center_v1');if(active!=='matches')return;drawMatchCenter();E('matchCenterRefresh').onclick=renderMatchCenter;E('matchCenterSearch').oninput=drawMatchCenter;E('content').querySelectorAll('[data-match-mode]').forEach(b=>b.onclick=()=>{matchCenterMode=b.dataset.matchMode;E('content').querySelectorAll('[data-match-mode]').forEach(x=>x.className='btn '+(x.dataset.matchMode===matchCenterMode?'primary':'ghost'));drawMatchCenter()});matchRefreshTimer=setTimeout(()=>{if(active==='matches')renderMatchCenter()},20000)}catch(e){if(active==='matches')E('matchCenterBody').innerHTML='<div class="card error">'+esc(e.message)+'</div>'}}
+function matchCard(m){return `<article class="card" data-match-card="${esc(m.match_id)}" style="margin:10px 0;border-left:5px solid ${['live','in_progress'].includes(m.match_status)?'#ef4444':m.match_status==='finished'?'#16a34a':'#2563eb'}"><div class="card-head"><div><span class="pill ${['live','in_progress'].includes(m.match_status)?'warn':''}">${esc(matchStatusLabel(m.match_status))}</span> <b>${esc(m.home_team_name)} ${Number(m.home_score)} – ${Number(m.away_score)} ${esc(m.away_team_name)}</b><div class="muted">Match ${Number(m.match_order)}${m.pitch?' · '+esc(m.pitch):''}</div></div><div class="actions"><button class="btn primary mini" data-match-edit="${esc(m.match_id)}">Score & statut</button><button class="btn ghost mini" data-match-compo="${esc(m.match_id)}">Compositions</button><button class="btn ghost mini" data-match-goals="${esc(m.match_id)}">Buteurs / passeurs</button>${m.is_test?`<button class="btn danger mini" data-match-delete="${esc(m.match_id)}">Supprimer le test</button>`:''}</div></div></article>`}
+function drawMatchCenter(preserveScroll=false){if(active!=='matches'||!E('matchCenterBody'))return;const q=(E('matchCenterSearch')?.value||'').trim().toLocaleLowerCase('fr'),rows=matchCenterRows.filter(m=>(matchCenterMode==='live'?['live','in_progress'].includes(m.match_status):true)&&(!q||[m.workspace_name,m.tournament_name,m.home_team_name,m.away_team_name,m.pitch].join(' ').toLocaleLowerCase('fr').includes(q)));const groups=new Map();rows.forEach(m=>{const key=String(m.tournament_id);if(!groups.has(key))groups.set(key,{name:m.tournament_name,date:m.tournament_date,format:m.tournament_format,workspace:m.workspace_name,rows:[]});groups.get(key).rows.push(m)});const markup=[...groups.values()].map(g=>`<section style="margin:22px 0"><div style="margin-bottom:10px;padding:16px 18px;border-radius:14px;background:${tournamentAccent(g.format)};color:#fff;box-shadow:0 10px 22px rgba(8,34,70,.18)"><h3 style="margin:0;color:#fff">🏆 ${esc(g.name||'Tournoi')}</h3><p style="margin:6px 0 0;color:#fff;opacity:.9">${esc(g.workspace||'Groupe')} · ${esc(g.date||'Date non renseignée')}${g.format?' · '+esc(g.format):''} · ${g.rows.length} match${g.rows.length>1?'s':''} affiché${g.rows.length>1?'s':''}</p></div>${g.rows.map(matchCard).join('')}</section>`).join('')||'<div class="card empty">Aucun match correspondant.</div>';if(markup===matchCenterMarkup)return;
+ const body=E('matchCenterBody');
+ // Keep a visible match at the same viewport position, even when preceding rows change.
+ const anchor=preserveScroll?[...body.querySelectorAll('[data-match-card]')].find(el=>el.getBoundingClientRect().bottom>70):null;
+ const anchorId=anchor?.dataset.matchCard,anchorTop=anchor?.getBoundingClientRect().top;
+ const focused=preserveScroll&&body.contains(document.activeElement)?document.activeElement:null;
+ const focusAttrs=['data-match-edit','data-match-compo','data-match-goals','data-match-delete'];
+ const focusAttr=focused&&focusAttrs.find(attr=>focused.hasAttribute(attr)),focusId=focusAttr&&focused.getAttribute(focusAttr);
+ body.innerHTML=markup;matchCenterMarkup=markup;bindMatchCenterActions();
+ if(anchorId&&Number.isFinite(anchorTop)){
+  const next=[...body.querySelectorAll('[data-match-card]')].find(el=>el.dataset.matchCard===anchorId);
+  if(next)window.scrollBy(0,next.getBoundingClientRect().top-anchorTop);
+ }
+ if(focusAttr){const next=[...body.querySelectorAll('['+focusAttr+']')].find(el=>el.getAttribute(focusAttr)===focusId);next?.focus({preventScroll:true})}
+}
+async function refreshMatchCenter(background=false){
+ if(!matchCenterVisible())return;
+ if(background&&(!canPollMatchCenter()||matchCenterBusy)){scheduleMatchCenter();return}
+ clearTimeout(matchRefreshTimer);matchRefreshTimer=0;
+ const request=++matchCenterRequest;matchCenterBusy=true;
+ const button=E('matchCenterRefresh');if(button&&!background)button.disabled=true;
+ if(!background)matchCenterStatus('Actualisation…');
+ try{
+  const result=await rpc('super_admin_get_match_center_v1');
+  if(request!==matchCenterRequest||!matchCenterVisible())return;
+  // A dialog could have opened while the background request was running.
+  if(background&&!canPollMatchCenter())return;
+  matchCenterRows=Array.isArray(result)?result:[];matchCenterLoaded=true;
+  drawMatchCenter(true);
+  matchCenterStatus('Dernière synchronisation : '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+ }catch(e){
+  if(request!==matchCenterRequest||!matchCenterVisible())return;
+  // Keep the last successful list and active search on temporary failures.
+  if(!matchCenterLoaded){E('matchCenterBody').innerHTML='<div class="card error">'+esc(e.message||String(e))+'</div>';matchCenterMarkup=null}
+  matchCenterStatus('Synchronisation impossible · utilise Actualiser pour réessayer.');
+ }finally{
+  if(request===matchCenterRequest){
+   matchCenterBusy=false;
+   if(button)button.disabled=false;
+   scheduleMatchCenter();
+  }
+ }
+}
+async function renderMatchCenter(){
+ if(!E('matchCenterBody')){
+  stopMatchCenter();matchCenterMarkup=null;matchCenterLoaded=false;
+  E('content').innerHTML=head('⚽ Centre global des matchs','Tous les matchs sont regroupés par tournoi. Scores, compositions, buteurs et passeurs restent modifiables par le Super Admin.','<div class="actions"><a class="btn ghost" href="/registration-preview.html" target="_blank" rel="noopener">Prévisualiser les inscriptions ↗</a><button type="button" class="btn ghost" id="matchCenterRefresh">↻ Actualiser</button></div>')+
+   '<div class="toolbar"><button type="button" class="btn '+(matchCenterMode==='all'?'primary':'ghost')+'" data-match-mode="all" aria-pressed="'+(matchCenterMode==='all')+'">Tous les matchs</button><button type="button" class="btn '+(matchCenterMode==='live'?'primary':'ghost')+'" data-match-mode="live" aria-pressed="'+(matchCenterMode==='live')+'">🔴 Matchs en direct</button><input id="matchCenterSearch" aria-label="Rechercher un groupe, une équipe, un tournoi" placeholder="Rechercher un groupe, une équipe, un tournoi…"><button type="button" class="btn ghost" id="matchCenterAuto" aria-pressed="true" title="Synchronisation discrète toutes les 20 secondes, en pause pendant les corrections">Auto : activé</button><span class="muted" id="matchCenterStatus"></span></div><div id="matchCenterBody"><div class="loading">Chargement des matchs…</div></div>';
+  E('matchCenterRefresh').onclick=()=>refreshMatchCenter(false);
+  E('matchCenterSearch').oninput=()=>drawMatchCenter();
+  E('matchCenterAuto').onclick=()=>{matchCenterAuto=!matchCenterAuto;matchCenterAutoLabel();if(matchCenterAuto)scheduleMatchCenter();else{clearTimeout(matchRefreshTimer);matchRefreshTimer=0} };
+  matchCenterAutoLabel();
+  E('content').querySelectorAll('[data-match-mode]').forEach(b=>b.onclick=()=>{
+   matchCenterMode=b.dataset.matchMode;
+   E('content').querySelectorAll('[data-match-mode]').forEach(x=>{const selected=x.dataset.matchMode===matchCenterMode;x.className='btn '+(selected?'primary':'ghost');x.setAttribute('aria-pressed',String(selected))});drawMatchCenter();
+  });
+ }
+ // Existing callers also use this after saving an edit; refresh without remounting.
+ return refreshMatchCenter(false);
+}
 function bindMatchCenterActions(){E('matchCenterBody')?.querySelectorAll('[data-match-edit]').forEach(b=>b.onclick=()=>editGlobalMatch(b.dataset.matchEdit));E('matchCenterBody')?.querySelectorAll('[data-match-compo]').forEach(b=>b.onclick=()=>editGlobalComposition(b.dataset.matchCompo));E('matchCenterBody')?.querySelectorAll('[data-match-goals]').forEach(b=>b.onclick=()=>editGlobalGoals(b.dataset.matchGoals));E('matchCenterBody')?.querySelectorAll('[data-match-delete]').forEach(b=>b.onclick=async()=>{const m=matchCenterRows.find(x=>x.match_id===b.dataset.matchDelete);if(!confirmAction('Supprimer définitivement ce match test et ses buts ?'))return;b.disabled=true;try{await rpc('super_admin_delete_test_match_v1',{p_match_id:m.match_id});await renderMatchCenter()}catch(e){alert(e.message);b.disabled=false}})}
 function editGlobalMatch(id){const m=matchCenterRows.find(x=>String(x.match_id)===String(id));if(!m)return;modal('Modifier le match',`<div class="card soft"><b>${esc(m.workspace_name)}</b><div class="muted">${esc(m.home_team_name)} contre ${esc(m.away_team_name)}</div></div><div class="grid form-grid">${input('Score '+m.home_team_name,'gmHome',m.home_score,'number')}${input('Score '+m.away_team_name,'gmAway',m.away_score,'number')}${select('Statut','gmStatus',[['scheduled','Programmé'],['live','En direct'],['in_progress','En cours'],['finished','Terminé']],m.match_status)}</div>`,async()=>{await rpc('super_admin_update_match_v1',{p_match_id:m.match_id,p_home_score:Math.max(0,Number(E('gmHome').value)||0),p_away_score:Math.max(0,Number(E('gmAway').value)||0),p_status:E('gmStatus').value});await renderMatchCenter()})}
 async function editGlobalComposition(id){const m=matchCenterRows.find(x=>String(x.match_id)===String(id));if(!m)return;const d=await rpc('super_admin_get_match_composition_v1',{p_match_id:id}),home=new Set((d.home_player_ids||[]).map(String)),away=new Set((d.away_player_ids||[]).map(String));const cards=(d.players||[]).map(p=>`<div class="sa-composition-row"><b>${esc(p.name)}${p.is_group_member===false?' · Guest':''}</b><label><input type="radio" name="cp-${esc(p.id)}" value="home" ${home.has(String(p.id))?'checked':''}><span>${esc(m.home_team_name)}</span></label><label><input type="radio" name="cp-${esc(p.id)}" value="away" ${away.has(String(p.id))?'checked':''}><span>${esc(m.away_team_name)}</span></label><label><input type="radio" name="cp-${esc(p.id)}" value="none" ${!home.has(String(p.id))&&!away.has(String(p.id))?'checked':''}><span>Hors compo</span></label></div>`).join('');modal('Compositions · '+m.workspace_name,`<p class="muted">Tous les joueurs du groupe sont disponibles. Cette composition est propre à ce match.</p><div class="sa-composition-list"><div class="sa-composition-head"><b>Joueur</b><span>${esc(m.home_team_name)}</span><span>${esc(m.away_team_name)}</span><span>Hors compo</span></div>${cards}</div>`,async wrap=>{const h=[],a=[];(d.players||[]).forEach(p=>{const v=wrap.querySelector('input[name="cp-'+CSS.escape(p.id)+'"]:checked')?.value;if(v==='home')h.push(p.id);if(v==='away')a.push(p.id)});await rpc('super_admin_set_match_composition_v1',{p_match_id:id,p_home_player_ids:h,p_away_player_ids:a});await renderMatchCenter()})}
@@ -408,3 +483,4 @@ async function reconcileVisibleSession(){if(document.visibilityState==='hidden')
 async function boot(){document.documentElement.dataset.sweVersion=BUILD;bindAuth();nav();const ok=await ensureSuper();if(!ok)return showLogin();showShell();await refreshAll();window.addEventListener('pageshow',()=>setTimeout(reconcileVisibleSession,150));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(reconcileVisibleSession,150)})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+

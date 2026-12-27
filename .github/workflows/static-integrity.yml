@@ -26,3 +26,5 @@ jobs:
 
       - name: Validate registration preview workflows
         run: node --test tests/registration-preview-state.test.cjs
+      - name: Validate silent super-admin match refresh
+        run: node --test tests/superadmin-match-refresh.test.cjs
