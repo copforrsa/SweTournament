@@ -111,3 +111,6 @@
  .live-ranking-table:not(.is-detailed) td:nth-child(2){overflow-wrap:anywhere;min-width:64px}
  .live-ranking-table:not(.is-detailed) th:last-child,.live-ranking-table:not(.is-detailed) td:last-child{background:#e8f4eb;color:#174e32;font-weight:850}
 }
+/* The global return bar is sticky too. Keep the tournament navigation below it. */
+body:has(#sweAppReturn98) .live-nav{top:calc(53px + max(8px,env(safe-area-inset-top)))}
+body.swe-results-page{background:#edf3f0;color:#15382c}
