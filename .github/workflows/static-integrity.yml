@@ -23,3 +23,6 @@ jobs:
         run: node --test tests/service-worker.test.cjs tests/player-team-code.test.cjs
       - name: Validate King scoring and live rounds
         run: node --test tests/king-opening-points131.test.cjs tests/king-archive-ranking.test.cjs tests/king-custom-match-ranking.test.cjs tests/king-custom-match-three-points.test.cjs tests/live-king-rounds132.test.cjs tests/live-ranking-team-colors.test.cjs
+
+      - name: Validate registration preview workflows
+        run: node --test tests/registration-preview-state.test.cjs
