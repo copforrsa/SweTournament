@@ -453,7 +453,7 @@ async function loadPublicDiscovery(){
    const details=document.createElement('p');details.textContent=[t.tournament_date,t.start_time?String(t.start_time).slice(0,5):'',t.venue||'Lieu à confirmer',String(t.remaining_places)+' place(s) restante(s)'].filter(Boolean).join(' · ');
    const facts=document.createElement('p');facts.className='swe-player-discovery-facts';
    card.dataset.game=String(t.tournament_id);card.dataset.kind=category(info.team_size);
-   const format={classic:'Classique',conquest:'Conquête',fast_conquest:'Fast Conquête',king_of_pitch:'Roi du terrain',swe_crown:'La Couronne du SWÉ'}[info.format]||'Tournoi';
+   const format={classic:'Classique',conquest:'Conquête',fast_conquest:'Fast Conquête',king_of_pitch:'Roi du terrain',swe_crown:'Roi du terrain'}[info.format]||'Tournoi';
    const fee=Number(t.entry_fee_cents||0), onsite=Number(info.onsite_entry_fee_cents||0);
    facts.textContent=[format,info.team_size?info.team_size+' joueurs par équipe':'',fee?'Participation : '+(fee/100).toFixed(2)+' €':'',onsite?'Sur place : '+(onsite/100).toFixed(2)+' €':'',info.match_duration_minutes?'Matchs de '+info.match_duration_minutes+' min':'',info.registration_deadline?'Fin des inscriptions : '+new Date(info.registration_deadline).toLocaleString('fr-FR'):''].filter(Boolean).join(' · ');
    const briefing=document.createElement('p');briefing.className='swe-player-discovery-briefing';

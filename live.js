@@ -145,7 +145,7 @@ function render(data){
   document.querySelector('.live-hero h1').textContent=interrupted?'Tournoi interrompu':tournamentFinished?'🏆 Résultats du tournoi':'⚽ SWÉ LIVE';
   document.title=(interrupted?'Tournoi interrompu':tournamentFinished?'Résultats du tournoi':'SWÉ LIVE')+' • '+(tour.name||'SWÉ Tournament');
  }
- $('#liveTitle').textContent=(data.is_test?'🧪 TEST — ':'')+(tour.name||'Tournoi SWÉ')+(tour.tournament_date?' • '+tour.tournament_date:'')+(tour.format==='swe_crown'?' • 👑 La Couronne du SWÉ':tour.format==='conquest'?' • ⚔️ Conquête du terrain':'');
+ $('#liveTitle').textContent=(data.is_test?'🧪 TEST — ':'')+(tour.name||'Tournoi SWÉ')+(tour.tournament_date?' • '+tour.tournament_date:'')+(tour.format==='swe_crown'?' • 👑 Roi du terrain':tour.format==='conquest'?' • ⚔️ Conquête du terrain':'');
  const teams=(data.is_test||tour.teams_published_at?data.teams||[]:[]).filter(t=>String(t.tournament_id)===String(tournamentId));
  const teamIds=new Set(teams.map(t=>String(t.id)));
  const teamPlayers=(data.is_test?data.match_player_assignments||[]:data.team_players||[]).filter(tp=>teamIds.has(String(tp.team_id)));

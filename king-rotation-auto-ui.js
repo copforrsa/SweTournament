@@ -182,7 +182,7 @@ function mountOpening102(current,panel,teams){
  const signature=JSON.stringify(['opening102',current.id,prepared,teams.map(t=>[t.id,t.name]),pitches.map(p=>[p.id,p.name]),matches.map(m=>[m.id,m.status,m.home_team_id,m.away_team_id,m.pitch,m.home_score,m.away_score]),current.tie_break_method]);
  if(panel.dataset.signature===signature)return;
  panel.dataset.signature=signature;panel.replaceChildren();
- panel.append(make('h3',crown?'👑 La Couronne du SWÉ · Premier tour':'👑 Préparer le premier tour'));
+ panel.append(make('h3',crown?'👑 Roi du terrain · Premier tour':'👑 Préparer le premier tour'));
  if(crown&&count!==6){panel.append(make('p','Ce nouveau format nécessite exactement six équipes de cinq joueurs. Compose les équipes avant de préparer les trois rencontres.'));return;}
  if(count<3||count>7){panel.append(make('p',count<3?'Génère les équipes avant de préparer la rotation automatique (3 à 7 équipes).':'La préparation automatique est disponible pour 3 à 7 équipes.'));return;}
  const lead=make('p',count+' équipes · '+k+' terrain'+(k>1?'s':'')+' · '+(prepared?initial.length+' / '+k+' matchs de départ enregistrés':k+' match'+(k>1?'s':'')+' à préparer'));
@@ -285,7 +285,7 @@ function mount(){
     const signature=JSON.stringify(['crown',current.id,r,current.rotation_state?.complete,completed.length,matches.map(m=>[m.id,m.status,m.home_score,m.away_score]),teams.map(t=>[t.id,t.name])]);
     if(panel.dataset.signature===signature)return;
     panel.dataset.signature=signature;panel.replaceChildren();
-    panel.append(make('h3','👑 La Couronne du SWÉ'));
+    panel.append(make('h3','👑 Roi du terrain'));
     panel.append(make('p',current.rotation_state?.complete?'✅ 15 matchs terminés · le circuit ne génère plus de rencontres. Termine le tournoi depuis l’onglet Tournois.':'Tour '+r+' / 5 · '+playing.filter(m=>m.status==='finished').length+' / 3 résultats validés · '+completed.length+' / 15 matchs terminés'));
     const last=completed.filter(m=>m.rotation_role==='king').sort((a,b)=>a.match_order-b.match_order).at(-1);
     const holder=last?(last.home_score>last.away_score?last.home_team_id:last.away_score>last.home_score?last.away_team_id:null):null;

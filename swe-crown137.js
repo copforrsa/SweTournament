@@ -1,10 +1,10 @@
-/* Creation and management hints for the separate Couronne format. */
+/* Creation and management hints for the improved Roi du terrain format. */
 (()=>{'use strict';
 const byId=id=>document.getElementById(id);
 function creation(){
  const select=byId('tourFormat');if(!select)return;
  let note=byId('sweCrownCreation137');
- if(!note){note=document.createElement('div');note.id='sweCrownCreation137';note.className='player hidden';note.style.cssText='margin-top:8px;padding:12px;background:#fff5da;border:1px solid #d5ac55;border-radius:12px;color:#523d0d';note.innerHTML='<b>👑 La Couronne du SWÉ</b><p style="margin:6px 0">6 équipes de 5 · 30 joueurs · Carrefour, Mercedes, Boulogne · 5 tours de 3 matchs.</p><p style="margin:0">Prépare les trois premières rencontres ; les suivantes seront générées après validation des trois résultats. La priorité aux équipes inédites sur Carrefour garantit leur passage si les cinq tours sont joués.</p>';select.closest('label')?.after(note);}
+ if(!note){note=document.createElement('div');note.id='sweCrownCreation137';note.className='player hidden';note.style.cssText='margin-top:8px;padding:12px;background:#fff5da;border:1px solid #d5ac55;border-radius:12px;color:#523d0d';note.innerHTML='<b>👑 Roi du terrain · nouvelles règles</b><p style="margin:6px 0">6 équipes de 5 · 30 joueurs · Carrefour, Mercedes, Boulogne · 5 tours de 3 matchs.</p><p style="margin:0">Prépare les trois premières rencontres ; les suivantes seront générées après validation des trois résultats. La priorité aux équipes inédites sur Carrefour garantit leur passage si les cinq tours sont joués.</p>';select.closest('label')?.after(note);}
  note.classList.toggle('hidden',select.value!=='swe_crown');
  if(!select.dataset.crown137){
   select.dataset.crown137='1';select.addEventListener('change',()=>{if(select.value==='swe_crown'&&byId('tourMaxPlayers'))byId('tourMaxPlayers').value='30';creation();});

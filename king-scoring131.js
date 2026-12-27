@@ -44,7 +44,7 @@ function create(t,matches=[],{legacyTieBreak=true}={}){
   if(modern&&(m?.tie_break_method_used==='king_retains'||(onKing(m)&&!isOpening(m))))return null;
   return [m?.home_team_id,m?.away_team_id].some(id=>id!=null&&key(id)===key(m?.tie_break_winner_team_id))?m.tie_break_winner_team_id:null;
  };
- const regularLegend=crown?'La Couronne du SWÉ : victoire Carrefour 4 pts · victoire Mercedes ou Boulogne 3 pts · nul 1 pt · défaite 0 pt. Aucun départage.':modern?'Carrefour : 3 pts au premier match, 4 pts par victoire ensuite · autres terrains et matchs personnalisés : 3 pts · nul : 1 pt · défaite : 0 pt.':four?'Carrefour : 4 pts par victoire officielle · autres terrains et matchs personnalisés : 3 pts · nul : 1 pt · défaite : 0 pt.':'Victoire : 3 pts · nul : 1 pt · défaite : 0 pt.';
+ const regularLegend=crown?'Roi du terrain : victoire Carrefour 4 pts · victoire Mercedes ou Boulogne 3 pts · nul 1 pt · défaite 0 pt. Aucun départage.':modern?'Carrefour : 3 pts au premier match, 4 pts par victoire ensuite · autres terrains et matchs personnalisés : 3 pts · nul : 1 pt · défaite : 0 pt.':four?'Carrefour : 4 pts par victoire officielle · autres terrains et matchs personnalisés : 3 pts · nul : 1 pt · défaite : 0 pt.':'Victoire : 3 pts · nul : 1 pt · défaite : 0 pt.';
  const legend=regularLegend+(modern&&Object.keys(t?.rotation_state?.king_points_overrides||{}).length?' · Bonus exceptionnel attribué par l’organisateur, précisé sur la feuille du match.':'');
  return {king,crown,modern,four,onKing,isOpening,victoryPoints,pointDecision,winner,legend};
 }
