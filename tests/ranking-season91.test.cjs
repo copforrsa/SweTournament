@@ -33,6 +33,6 @@ test('selector and identical 10-row limits, filtered rerender and versioned load
   assert.match(html,/id="rankingSeason91"/);assert.match(html,/ranking-manager91\.css\?v=91/);
   assert.match(nav,/rankLimit91=10/);assert.match(nav,/index>=rankLimit91/);assert.match(nav,/rankingSeasonId/);
   assert.match(app,/window\.SWEApplyRankLimits\?\.\(\)/);
-  assert.match(read('assets/generated/swe-runtime-r550-part2.js'),/navigation-ranking-r9\.js\?v=91/);
+  assert.match(read('assets/generated/swe-runtime-r550-part2.js'),/navigation-ranking-r9\.js\?v=131-king-points/);
   assert.match(read('sw.js'),/ranking-season91/);
 });

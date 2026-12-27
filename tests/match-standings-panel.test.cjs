@@ -33,6 +33,7 @@ function setup(){
   {match_id:'outside',scorer_player_id:'player-5-0',assister_player_id:'player-5-1'}
  ]};
  w.currentTour=()=>w.S.tournaments[0];
+ w.eval(fs.readFileSync(path.join(root,'king-scoring131.js'),'utf8'));
  w.eval(fs.readFileSync(path.join(root,'match-standings-panel.js'),'utf8'));
  return {w,dom};
 }

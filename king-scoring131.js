@@ -1,0 +1,42 @@
+/* SWÉ — barème Roi du terrain, source commune admin / live / archives.
+   Le nouveau barème s'applique à partir du 27/12/2026, sans réécrire les anciennes éditions. */
+(function(root){
+'use strict';
+const FOUR_POINTS_FROM='2026-10-24',OPENING_THREE_FROM='2026-12-27';
+const key=v=>String(v??'');
+const isKing=t=>t?.format==='king_of_pitch'||t?.rotation_mode==='king_of_pitch';
+const date=t=>key(t?.tournament_date||t?.date).slice(0,10);
+const current=t=>isKing(t)&&date(t)>=OPENING_THREE_FROM;
+const royal=(t,m)=>isKing(t)&&!m?.king_custom_match&&(m?.rotation_role==='king'||
+ (t?.king_pitch_id&&m?.pitch_id&&key(m.pitch_id)===key(t.king_pitch_id))||
+ key(m?.pitch).trim().toLocaleLowerCase('fr')==='carrefour');
+const order=m=>Number(m?.match_order)>0?Number(m.match_order):Infinity;
+const round=m=>Number(key(m?.round_label).match(/\btour\s*(\d+)\b/i)?.[1])||0;
+function create(t,matches=[],{legacyTieBreak=true}={}){
+ const king=isKing(t),modern=current(t),four=king&&date(t)>=FOUR_POINTS_FROM;
+ const onKing=m=>royal(t,m);
+ const all=(matches||[]).filter(m=>!t?.id||!m?.tournament_id||key(m.tournament_id)===key(t.id));
+ const first=all.filter(onKing).map((m,i)=>({m,i})).sort((a,b)=>order(a.m)-order(b.m)||a.i-b.i)[0]?.m;
+ const isOpening=m=>{
+  if(!onKing(m))return false;
+  const r=round(m);if(r)return r===1;
+  const perRound=Number(t?.rotation_state?.matches_per_round);
+  if(perRound>0&&Number.isFinite(order(m)))return order(m)<=perRound;
+  return !!first&&(m===first||(m?.id!=null&&key(m.id)===key(first.id)));
+ };
+ const victoryPoints=m=>four&&onKing(m)&&!(modern&&isOpening(m))?4:3;
+ // La conservation du trône en cas de nul n'est pas une victoire. Le premier TAB,
+ // ainsi que les autres départages de rotation, désignent réellement un vainqueur.
+ const winner=m=>{
+  const h=Number(m?.home_score||0),a=Number(m?.away_score||0);
+  if(h>a)return m.home_team_id;if(a>h)return m.away_team_id;
+  if(!king||(!modern&&!legacyTieBreak))return null;
+  if(modern&&(m?.tie_break_method_used==='king_retains'||(onKing(m)&&!isOpening(m))))return null;
+  return [m?.home_team_id,m?.away_team_id].some(id=>id!=null&&key(id)===key(m?.tie_break_winner_team_id))?m.tie_break_winner_team_id:null;
+ };
+ const legend=modern?'Carrefour : 3 pts au premier match, 4 pts par victoire ensuite · autres terrains et matchs personnalisés : 3 pts · nul : 1 pt · défaite : 0 pt.':four?'Carrefour : 4 pts par victoire officielle · autres terrains et matchs personnalisés : 3 pts · nul : 1 pt · défaite : 0 pt.':'Victoire : 3 pts · nul : 1 pt · défaite : 0 pt.';
+ return {king,modern,four,onKing,isOpening,victoryPoints,winner,legend};
+}
+root.SWEKingScoring={create,isKing,current};
+if(typeof module==='object'&&module.exports)module.exports=root.SWEKingScoring;
+})(typeof window==='object'?window:globalThis);

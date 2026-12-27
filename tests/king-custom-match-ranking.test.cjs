@@ -3,6 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+require('../king-scoring131.js');
 const source=fs.readFileSync(path.resolve(__dirname,'../app.js'),'utf8');
 const rules=fs.readFileSync(path.resolve(__dirname,'../supabase/migrations/20261108084000_king_ignore_custom_future_matches.sql'),'utf8');
 const teams=[{id:'A',name:'Carrefour FC'},{id:'B',name:'South Side'}];
@@ -31,7 +32,7 @@ function getLive(matches){
  return view.innerHTML;
 }
 function getPublic(matches){
- const start=source.indexOf('    const publicKingFormat=latest.format');
+ const start=source.indexOf('    const publicKingScoring=globalThis.SWEKingScoring.create');
  const end=source.indexOf('    trs.sort(',start);
  assert.ok(start>=0&&end>start);
  return new Function('latest','lteams','lm',source.slice(start,end)+'\nreturn trs;')(tour,teams,matches);

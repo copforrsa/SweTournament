@@ -61,16 +61,17 @@ test('server marks only post-launch manual insert or structural changes as custo
  assert.match(sql,/MATCH_TEAM_ALREADY_ACTIVE/);
 });
 
-test('live, archive and public standings give Carrefour 4 only if the match was untouched',()=>{
- assert.match(app,/const onKing=m=>!m\.king_custom_match/);
- assert.match(app,/const isRoyalPitch=m=>!m\.king_custom_match/);
- assert.match(app,/const publicKingOfficialCarrefour=m=>!m\.king_custom_match/);
- assert.match(app,/const winPoints=publicKingFourPoints&&publicKingOfficialCarrefour\(m\)\?4:3/);
- assert.match(app,/const victoryPoints=\(fourPointRule&&royal\)\?4:3/);
- assert.match(app,/const hs=Number\(m\.home_score\|\|0\),as=Number\(m\.away_score\|\|0\),winPoints=fourPoints&&onKing\(m\)\?4:3/);
+test('all standings use the shared rule and custom fixtures remain worth 3 pts',()=>{
+ const rules=require('../king-scoring131.js');
+ assert.match(app,/kingScoring\.victoryPoints\(m\)/);
+ assert.match(app,/publicKingScoring\.victoryPoints\(m\)/);
+ const t={format:'king_of_pitch',tournament_date:'2026-12-27'};
+ const matches=[{id:'one',match_order:1,rotation_role:'king'},{id:'two',match_order:4,rotation_role:'king'},{id:'custom',match_order:9999,pitch:'Carrefour',king_custom_match:true}];
+ const scoring=rules.create(t,matches);
+ assert.deepEqual(matches.map(scoring.victoryPoints),[3,4,3]);
 });
 
 test('browser picks up new scoring code',()=>{
- assert.match(fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),/app\.js\?v=cooler-commitment-1/);
- assert.match(fs.readFileSync(path.resolve(__dirname,'../sw.js'),'utf8'),/SW_BUILD='cooler-commitment-1'/);
+ assert.match(fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),/app\.js\?v=131-king-points/);
+ assert.match(fs.readFileSync(path.resolve(__dirname,'../sw.js'),'utf8'),/SW_BUILD='king-points131'/);
 });

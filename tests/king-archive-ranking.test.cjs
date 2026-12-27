@@ -6,6 +6,7 @@ const path=require('node:path');
 
 // Exercise the same calculation used by the archived results screen,
 // rather than duplicating the ranking rules inside the test.
+require('../king-scoring131.js');
 const source=fs.readFileSync(path.resolve(__dirname,'../app.js'),'utf8');
 const outer=source.indexOf('async function showTournamentHistory(t){');
 const start=source.indexOf('  // Ne jamais attribuer un point pour un match programmé',outer);

@@ -16,7 +16,7 @@ test('archived ranking is isolated from the active tournament and player rows st
   w.rankingDataset=async()=>({goals:[],matches:[],tournaments:[]});w.renderTeamRanking=()=>{};
   w.renderRanking=async()=>{await w.rankingDataset();w.renderTeamRanking()};w.renderPlayers=()=>{};
   let clicks=0;d.getElementById('zoe').onclick=()=>clicks++;
-  w.eval(js);
+  w.eval(fs.readFileSync(path.join(__dirname,'..','king-scoring131.js'),'utf8'));w.eval(js);
   d.dispatchEvent(new w.Event('DOMContentLoaded'));
   const select=d.getElementById('sweRankingTournamentSelectR9');
   assert.ok(select);assert.equal(select.querySelectorAll('optgroup').length,2);assert.match(select.textContent,/Finale été/);
@@ -35,7 +35,7 @@ test('rankings show ten rows first and can be expanded',async()=>{
   const w=dom.window,d=w.document;
   w.S={activeTour:'live',rankingTournamentId:'live',rankMode:'day',tournaments:[{id:'live',name:'SWÉ actuel',status:'open'}],seasons:[]};
   w.sb={};w.rankingDataset=async()=>({goals:[],matches:[],tournaments:[]});w.renderTeamRanking=()=>{};w.renderRanking=async()=>{};w.renderPlayers=()=>{};
-  w.eval(js);d.dispatchEvent(new w.Event('DOMContentLoaded'));
+  w.eval(fs.readFileSync(path.join(__dirname,'..','king-scoring131.js'),'utf8'));w.eval(js);d.dispatchEvent(new w.Event('DOMContentLoaded'));
   assert.equal([...d.querySelectorAll('#scorerRank .rank')].filter(x=>!x.hidden).length,10);
   const more=d.getElementById('sweMorescorerRank');assert.ok(more);assert.match(more.textContent,/3 buteurs/);
   more.click();assert.equal([...d.querySelectorAll('#scorerRank .rank')].filter(x=>!x.hidden).length,13);assert.equal(more.textContent,'Réduire');

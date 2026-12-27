@@ -4301,23 +4301,17 @@ async function showTournamentHistory(t){
   const teamMap=new Map((teams||[]).map(x=>[x.id,x.name]));
   // Ne jamais attribuer un point pour un match programmé (ex. 0–0 après archivage).
   const finishedMatches=(matches||[]).filter(m=>m.status==='finished');
-  const kingFormat=t.format==='king_of_pitch'||t.rotation_mode==='king_of_pitch';
-  // Le barème à 4 pts s'applique au Roi du Terrain depuis son adoption le 24/10/2026.
-  // Les éditions antérieures conservent le barème qui était en vigueur à l'époque.
-  const fourPointRule=kingFormat&&String(t.tournament_date||t.date||'')>='2026-10-24';
-  const isRoyalPitch=m=>!m.king_custom_match&&(m.rotation_role==='king'||
-    (t.king_pitch_id&&m.pitch_id&&String(m.pitch_id)===String(t.king_pitch_id))||
-    String(m.pitch||'').trim().toLocaleLowerCase('fr')==='carrefour');
+  const kingScoring=globalThis.SWEKingScoring.create(t,matches);
+  const kingFormat=kingScoring.king;
   const stats=(teams||[]).map(x=>({id:x.id,name:x.name,mj:0,v:0,n:0,d:0,bp:0,bc:0,roi:0,pts:0}));
   const sm=new Map(stats.map(x=>[x.id,x]));
   finishedMatches.forEach(m=>{
     const h=sm.get(m.home_team_id),a=sm.get(m.away_team_id);if(!h||!a)return;
     const hs=Number(m.home_score||0),as=Number(m.away_score||0);
-    const royal=kingFormat&&isRoyalPitch(m);
-    const victoryPoints=(fourPointRule&&royal)?4:3;
+    const royal=kingScoring.onKing(m);
+    const victoryPoints=kingScoring.victoryPoints(m);
     h.mj++;a.mj++;h.bp+=hs;h.bc+=as;a.bp+=as;a.bc+=hs;
-    const winner=hs>as?m.home_team_id:as>hs?m.away_team_id:
-      kingFormat&&[m.home_team_id,m.away_team_id].includes(m.tie_break_winner_team_id)?m.tie_break_winner_team_id:null;
+    const winner=kingScoring.winner(m);
     if(winner===m.home_team_id){h.v++;a.d++;h.pts+=victoryPoints;if(royal)h.roi++}
     else if(winner===m.away_team_id){a.v++;h.d++;a.pts+=victoryPoints;if(royal)a.roi++}
     else{h.n++;a.n++;h.pts++;a.pts++}
@@ -4370,7 +4364,7 @@ async function showTournamentHistory(t){
       '<article><span>🔥 BUTS MARQUÉS</span><b>'+goals.length+'</b></article>'+
     '</section>'+
     '<section class="history-results-grid">'+
-      '<article class="history-card history-ranking"><h2>'+(tournamentInterrupted(t)?'Classement partiel':'🏆 Classement final')+'</h2>'+(teamRows||'<p class="muted">Aucun classement.</p>')+(kingFormat?'<p class="muted small">👑 Victoire à Carrefour : '+(fourPointRule?'4':'3')+' pts · autres terrains : 3 pts · match nul : 1 pt. Seuls les matchs terminés comptent.</p>':'')+'</article>'+
+      '<article class="history-card history-ranking"><h2>'+(tournamentInterrupted(t)?'Classement partiel':'🏆 Classement final')+'</h2>'+(teamRows||'<p class="muted">Aucun classement.</p>')+(kingFormat?'<p class="muted small">👑 '+kingScoring.legend+' Seuls les matchs terminés comptent.</p>':'')+'</article>'+
       '<article class="history-card"><h2>⚽ Buteurs du tournoi</h2>'+(scorerRows||'<p class="muted">Aucun buteur.</p>')+'</article>'+
       '<article class="history-card"><h2>🎯 Passeurs du tournoi</h2>'+(assistRows||'<p class="muted">Aucun passeur.</p>')+'</article>'+
     '</section>'+
@@ -5195,7 +5189,7 @@ function confirmKingMatchChange(t,action,match){
   const deleting=action==='supprimer';
   const body=deleting?
     'Cette suppression peut supprimer les buts liés et modifier la rotation des équipes ainsi que le classement.':
-    'Une rencontre créée ou modifiée pendant le circuit devient un match personnalisé : une victoire rapporte 3 points, même sur Carrefour (au lieu de 4 pour un match officiel non modifié).';
+    'Une rencontre créée ou modifiée pendant le circuit devient un match personnalisé : une victoire rapporte 3 points, même sur Carrefour (au lieu de 4 pour un match officiel non modifié après le premier match).';
   const rotation=match?.rotation_generated?
     '\n\nAttention : cette rencontre participe au circuit automatique. Modifier ses équipes ou la supprimer peut perturber les rotations suivantes.':'';
   return confirm('⚠️ Roi du terrain déjà lancé\n\n'+body+rotation+'\n\nConfirmer la modification ?');
@@ -6013,15 +6007,13 @@ async function renderRanking(){
     const tTeams=seasonTeams.filter(x=>x.tournament_id===tour.id);
     const rows=(tTeams||[]).map(x=>({id:x.id,name:x.name,mj:0,v:0,n:0,d:0,bp:0,bc:0,pts:0}));
     const sm=new Map(rows.map(x=>[x.id,x]));
+    const kingScoring=globalThis.SWEKingScoring.create(tour,matches.filter(m=>m.tournament_id===tour.id),{legacyTieBreak:false});
     tourMatches.forEach(m=>{
       const a=sm.get(m.home_team_id),b=sm.get(m.away_team_id);if(!a||!b)return;
       a.mj++;b.mj++;a.bp+=Number(m.home_score||0);a.bc+=Number(m.away_score||0);b.bp+=Number(m.away_score||0);b.bc+=Number(m.home_score||0);
-      const winPoints=(tour.format==='king_of_pitch'||tour.rotation_mode==='king_of_pitch')&&
-        String(tour.tournament_date||tour.date||'')>='2026-10-24'&&
-        (m.rotation_role==='king'||(tour.king_pitch_id&&m.pitch_id&&String(m.pitch_id)===String(tour.king_pitch_id))||
-         String(m.pitch||'').trim().toLocaleLowerCase('fr')==='carrefour')?4:3;
-      if(Number(m.home_score)>Number(m.away_score)){a.v++;b.d++;a.pts+=winPoints}
-      else if(Number(m.away_score)>Number(m.home_score)){b.v++;a.d++;b.pts+=winPoints}
+      const winPoints=kingScoring.victoryPoints(m),winner=kingScoring.winner(m);
+      if(winner===m.home_team_id){a.v++;b.d++;a.pts+=winPoints}
+      else if(winner===m.away_team_id){b.v++;a.d++;b.pts+=winPoints}
       else{a.n++;b.n++;a.pts++;b.pts++}
     });
     rows.sort((a,b)=>b.pts-a.pts||(b.bp-b.bc)-(a.bp-a.bc)||b.bp-a.bp||a.name.localeCompare(b.name));
@@ -6108,19 +6100,14 @@ function renderTeamRanking(){
   $('#teamRank').innerHTML=ids.map((id,i)=>'<div class="rank"><b>'+(i+1)+'</b><span>'+esc(S.teams.find(t=>t.id===id)?.name||'Équipe')+'</span><b class="right">'+(state.finalRanking?(i===0?'🏆 Champion':''):(standings.find(r=>r.id===id)?.points||0)+' pts')+'</b></div>').join('');
   return;
  }
- const isKing=tour?.format==='king_of_pitch'||tour?.rotation_mode==='king_of_pitch';
- const fourPoints=isKing&&String(tour.tournament_date||tour.date||'')>='2026-10-24';
- const onKing=m=>!m.king_custom_match&&(m.rotation_role==='king'||
-   (tour?.king_pitch_id&&m.pitch_id&&String(m.pitch_id)===String(tour.king_pitch_id))||
-   String(m.pitch||'').trim().toLocaleLowerCase('fr')==='carrefour');
+ const kingScoring=globalThis.SWEKingScoring.create(tour,S.matches);
  const rows=S.teams.map(x=>({id:x.id,name:x.name,mj:0,v:0,n:0,d:0,bp:0,bc:0,pts:0})),
    map=new Map(rows.map(x=>[x.id,x]));
  S.matches.filter(m=>m.status==='finished').forEach(m=>{
   const h=map.get(m.home_team_id),a=map.get(m.away_team_id);if(!h||!a)return;
-  const hs=Number(m.home_score||0),as=Number(m.away_score||0),winPoints=fourPoints&&onKing(m)?4:3;
+  const hs=Number(m.home_score||0),as=Number(m.away_score||0),winPoints=kingScoring.victoryPoints(m);
   h.mj++;a.mj++;h.bp+=hs;h.bc+=as;a.bp+=as;a.bc+=hs;
-  const winner=hs>as?m.home_team_id:as>hs?m.away_team_id:
-    isKing&&[m.home_team_id,m.away_team_id].includes(m.tie_break_winner_team_id)?m.tie_break_winner_team_id:null;
+  const winner=kingScoring.winner(m);
   if(winner===m.home_team_id){h.v++;a.d++;h.pts+=winPoints}
   else if(winner===m.away_team_id){a.v++;h.d++;a.pts+=winPoints}
   else{h.n++;a.n++;h.pts++;a.pts++}
@@ -6140,7 +6127,7 @@ function subscribeRealtime(){if(S.channel)sb.removeChannel(S.channel);let timer;
 if('serviceWorker' in navigator){
   // Do not mistake a service worker claiming an already-current page for an update.
   // Never interrupt the public registration/payment forms or a live score entry.
-  const pageBuild104='team-editor112', dismissedKey104='swe-update-dismissed-build104';
+  const pageBuild104='king-points131', dismissedKey104='swe-update-dismissed-build104';
   let dismissed104='', latest104='', previousController104=navigator.serviceWorker.controller;
   function controllerBuild104(worker){
     return new Promise(resolve=>{
@@ -8973,11 +8960,14 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     const tt=teams.filter(x=>x.tournament_id===tournamentId);
     const rows=tt.map(x=>({id:x.id,name:x.name,mj:0,v:0,n:0,d:0,bp:0,bc:0,pts:0}));
     const map=new Map(rows.map(x=>[x.id,x]));
-    matches.filter(m=>m.tournament_id===tournamentId).forEach(m=>{
+    const tournamentMatches=matches.filter(m=>m.tournament_id===tournamentId);
+    const kingScoring=globalThis.SWEKingScoring.create(ft,tournamentMatches,{legacyTieBreak:false});
+    tournamentMatches.filter(m=>!kingScoring.king||m.status==='finished').forEach(m=>{
       const home=map.get(m.home_team_id),away=map.get(m.away_team_id); if(!home||!away)return;
       home.mj++;away.mj++;home.bp+=Number(m.home_score||0);home.bc+=Number(m.away_score||0);away.bp+=Number(m.away_score||0);away.bc+=Number(m.home_score||0);
-      if(Number(m.home_score)>Number(m.away_score)){home.v++;away.d++;home.pts+=3}
-      else if(Number(m.away_score)>Number(m.home_score)){away.v++;home.d++;away.pts+=3}
+      const winner=kingScoring.winner(m),winPoints=kingScoring.victoryPoints(m);
+      if(winner===m.home_team_id){home.v++;away.d++;home.pts+=winPoints}
+      else if(winner===m.away_team_id){away.v++;home.d++;away.pts+=winPoints}
       else{home.n++;away.n++;home.pts++;away.pts++}
     });
     rows.sort((a,b)=>b.pts-a.pts||(b.bp-b.bc)-(a.bp-a.bc)||b.bp-a.bp||a.name.localeCompare(b.name));
@@ -9158,18 +9148,14 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       renderTournamentTop();
       if(btnTop)btnTop.onclick=()=>{publicTournamentTopExpanded=!publicTournamentTopExpanded;renderTournamentTop();};
     }
-    const publicKingFormat=latest.format==='king_of_pitch'||latest.rotation_mode==='king_of_pitch';
-    const publicKingFourPoints=publicKingFormat&&String(latest.tournament_date||latest.date||'')>='2026-10-24';
-    const publicKingOfficialCarrefour=m=>!m.king_custom_match&&
-      (m.rotation_role==='king'||String(m.pitch||'').trim().toLocaleLowerCase('fr')==='carrefour');
+    const publicKingScoring=globalThis.SWEKingScoring.create(latest,lm);
     const trs=lteams.map(x=>({id:x.id,name:x.name,mj:0,v:0,n:0,d:0,bp:0,bc:0,pts:0}));
     const trm=new Map(trs.map(x=>[x.id,x]));
     lm.filter(m=>m.status==='finished').forEach(m=>{
       const h=trm.get(m.home_team_id),a=trm.get(m.away_team_id);if(!h||!a)return;
-      const winPoints=publicKingFourPoints&&publicKingOfficialCarrefour(m)?4:3;
+      const winPoints=publicKingScoring.victoryPoints(m);
       h.mj++;a.mj++;h.bp+=m.home_score;h.bc+=m.away_score;a.bp+=m.away_score;a.bc+=m.home_score;
-      const winner=m.home_score>m.away_score?m.home_team_id:m.away_score>m.home_score?m.away_team_id:
-        publicKingFormat&&[m.home_team_id,m.away_team_id].includes(m.tie_break_winner_team_id)?m.tie_break_winner_team_id:null;
+      const winner=publicKingScoring.winner(m);
       if(winner===m.home_team_id){h.v++;a.d++;h.pts+=winPoints}
       else if(winner===m.away_team_id){a.v++;h.d++;a.pts+=winPoints}
       else{h.n++;a.n++;h.pts++;a.pts++}

@@ -39,20 +39,16 @@ try{const nativeDataset=rankingDataset;rankingDataset=async function(){const s=s
 try{const nativeTeams=renderTeamRanking;renderTeamRanking=function(){
  const s=state();if(s?.rankMode!=='day'||!rankCache||rankCache.id!==rankingTourId())return nativeTeams();
  const tour=(s.tournaments||[]).find(t=>String(t.id)===String(rankCache.id))||{};
- const isKing=tour.format==='king_of_pitch'||tour.rotation_mode==='king_of_pitch';
- const fourPoints=isKing&&String(tour.tournament_date||tour.date||'')>='2026-10-24';
- const kingMatch=m=>m.rotation_role==='king'||
-   (tour.king_pitch_id&&m.pitch_id&&String(m.pitch_id)===String(tour.king_pitch_id))||
-   String(m.pitch||'').trim().toLocaleLowerCase('fr')==='carrefour';
+ const kingScoring=window.SWEKingScoring.create(tour,rankCache.matches,{legacyTieBreak:false});
  const rows=rankCache.teams.map(x=>({id:x.id,name:x.name,mj:0,v:0,n:0,d:0,bp:0,bc:0,pts:0})),
        map=new Map(rows.map(x=>[String(x.id),x]));
  rankCache.matches.filter(m=>m.status==='finished').forEach(m=>{
   const h=map.get(String(m.home_team_id)),a=map.get(String(m.away_team_id));if(!h||!a)return;
   const hs=Number(m.home_score||0),as=Number(m.away_score||0);
-  const winPts=fourPoints&&kingMatch(m)?4:3;
+  const winPts=kingScoring.victoryPoints(m),winner=kingScoring.winner(m);
   h.mj++;a.mj++;h.bp+=hs;h.bc+=as;a.bp+=as;a.bc+=hs;
-  if(hs>as){h.v++;a.d++;h.pts+=winPts}
-  else if(as>hs){a.v++;h.d++;a.pts+=winPts}
+  if(winner!=null&&String(winner)===String(m.home_team_id)){h.v++;a.d++;h.pts+=winPts}
+  else if(winner!=null&&String(winner)===String(m.away_team_id)){a.v++;h.d++;a.pts+=winPts}
   else{h.n++;a.n++;h.pts++;a.pts++}
  });
  rows.sort((a,b)=>b.pts-a.pts||(b.bp-b.bc)-(a.bp-a.bc)||b.bp-a.bp||a.name.localeCompare(b.name,'fr'));
