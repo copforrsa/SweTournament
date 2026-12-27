@@ -145,7 +145,7 @@ function render(data){
   document.querySelector('.live-hero h1').textContent=interrupted?'Tournoi interrompu':tournamentFinished?'🏆 Résultats du tournoi':'⚽ SWÉ LIVE';
   document.title=(interrupted?'Tournoi interrompu':tournamentFinished?'Résultats du tournoi':'SWÉ LIVE')+' • '+(tour.name||'SWÉ Tournament');
  }
- $('#liveTitle').textContent=(data.is_test?'🧪 TEST — ':'')+(tour.name||'Tournoi SWÉ')+(tour.tournament_date?' • '+tour.tournament_date:'')+(tour.format==='conquest'?' • ⚔️ Conquête du terrain':'');
+ $('#liveTitle').textContent=(data.is_test?'🧪 TEST — ':'')+(tour.name||'Tournoi SWÉ')+(tour.tournament_date?' • '+tour.tournament_date:'')+(tour.format==='swe_crown'?' • 👑 La Couronne du SWÉ':tour.format==='conquest'?' • ⚔️ Conquête du terrain':'');
  const teams=(data.is_test||tour.teams_published_at?data.teams||[]:[]).filter(t=>String(t.tournament_id)===String(tournamentId));
  const teamIds=new Set(teams.map(t=>String(t.id)));
  const teamPlayers=(data.is_test?data.match_player_assignments||[]:data.team_players||[]).filter(tp=>teamIds.has(String(tp.team_id)));
@@ -223,7 +223,7 @@ function render(data){
       :'<div class="live-title swe-conquest-champion swe-conquest-pending"><small>⚔️ LA COURONNE DE CONQUÊTE</small><div class="swe-conquest-hero">'+conquestTrophy+'<div><span class="swe-conquest-kicker">FINALE À JOUER</span><b>'+esc(finalMatch?(teamMap.get(String(finalMatch.home_team_id))?.name||'?')+' — '+(teamMap.get(String(finalMatch.away_team_id))?.name||'?'):'En attente de la finale')+'</b><p>La couronne attend ses conquérants.</p></div></div><div class="swe-conquest-final-score"><span>FINALE</span><strong>'+finalScore+'</strong><em>'+(finalMatch?matchState(finalMatch):'Tableau en préparation')+'</em></div><div class="swe-conqueror-list"><span>LES CONQUÉRANTS</span><div>'+conquerorChips+'</div></div></div>')
     :(winner?'<div class="live-title"><small>🏆 VAINQUEUR DU TOURNOI</small><div class="swe-award-name"><span class="swe-award-emblem" aria-hidden="true">🏆</span><b>'+esc(winner.name)+'</b></div><div class="king-match-count"><strong>'+winner.v+'</strong><span>victoire'+(winner.v>1?'s':'')+' pendant le tournoi</span></div><span>'+winner.pts+' pts · '+winner.v+' victoire'+(winner.v>1?'s':'')+' · '+winner.n+' nul'+(winner.n>1?'s':'')+'</span></div>':'');
   const conquestCard=conquestMode?'<div class="live-title swe-conquest-bracket-card"><div class="swe-conquest-bracket-head"><small>⚔️ PARCOURS DE CONQUÊTE</small><b>Tableau des rencontres</b><span>Les rencontres jusqu’à la couronne</span></div><table class="live-table swe-conquest-table"><thead><tr><th>Tour</th><th>Rencontre</th><th>Score</th></tr></thead><tbody>'+conquestMatches.map(m=>'<tr><td><span class="swe-conquest-stage">'+esc(String(m.round_label||'Conquête').replace(/^Conquête\\s*·\\s*/,''))+'</span></td><td><b><span class="swe-bracket-team'+teamResultClass(m,m.home_team_id)+'">'+esc(teamMap.get(String(m.home_team_id))?.name||'?')+'</span> <i>vs</i> <span class="swe-bracket-team'+teamResultClass(m,m.away_team_id)+'">'+esc(teamMap.get(String(m.away_team_id))?.name||'?')+'</span></b><br><small>'+matchState(m)+'</small></td><td><strong>'+Number(m.home_score||0)+'<em>—</em>'+Number(m.away_score||0)+'</strong></td></tr>').join('')+'</tbody></table></div>':'';
-  const kingCard=!conquestMode&&king?'<div class="live-title king"><small>'+ (tournamentFinished?'👑 ROI DU TERRAIN · CARREFOUR':'👑 ROI PROVISOIRE · CARREFOUR') +'</small><div class="swe-award-name"><span class="swe-award-emblem" aria-hidden="true">👑</span><b>'+esc(king.name)+'</b></div><div class="king-match-count"><strong>'+king.played+'</strong><span>match'+(king.played>1?'s':'')+' disputé'+(king.played>1?'s':'')+' sur les Terres du Roi</span></div><span>'+king.points+' pt'+(king.points>1?'s':'')+' · '+king.wins+' victoire'+(king.wins>1?'s':'')+(king.draws?' · '+king.draws+' nul'+(king.draws>1?'s':''):'')+'</span></div>':'';
+  const kingCard=!conquestMode&&king?'<div class="live-title king"><small>'+ (kingScoring.crown?'👑 MEILLEUR BILAN À CARREFOUR':tournamentFinished?'👑 ROI DU TERRAIN · CARREFOUR':'👑 ROI PROVISOIRE · CARREFOUR') +'</small><div class="swe-award-name"><span class="swe-award-emblem" aria-hidden="true">👑</span><b>'+esc(king.name)+'</b></div><div class="king-match-count"><strong>'+king.played+'</strong><span>match'+(king.played>1?'s':'')+' disputé'+(king.played>1?'s':'')+' sur les Terres du Roi</span></div><span>'+king.points+' pt'+(king.points>1?'s':'')+' · '+king.wins+' victoire'+(king.wins>1?'s':'')+(king.draws?' · '+king.draws+' nul'+(king.draws>1?'s':''):'')+'</span></div>':'';
   titles.classList.toggle('swe-conquest-showcase',conquestMode);
   titles.innerHTML=winnerCard+conquestCard+kingCard;
  }
@@ -260,7 +260,7 @@ function render(data){
       const hs=Number(m.home_score||0),as=Number(m.away_score||0),st=matchState(m);
       const tieWinner=finished&&hs===as?m.tie_break_winner_team_id:null;
       const roundOne=kingScoring.isOpening(m);
-      const royalDraw=kingFormat&&onKingPitch(m)&&!roundOne;
+      const royalDraw=kingFormat&&!kingScoring.crown&&onKingPitch(m)&&!roundOne;
       const winner=finished?(kingFormat?kingScoring.winner(m):matchWinnerId(m)):null;
       const round=roundByMatch.get(String(m.id)),royal=kingFormat&&onKingPitch(m),royalHolder=royal&&round?(finished?round.holderAfter:round.holderBefore):null;
       const isKingSide=teamId=>royalHolder!=null&&String(royalHolder)===String(teamId);
@@ -289,7 +289,7 @@ function render(data){
     }));
     if(roundModel&&roundModel.rounds.length){
       const rounds=roundModel.rounds,holder=teamMap.get(String(roundModel.holder||''));
-      const kingBanner='<div class="live-reigning"><span class="live-reigning-icon" aria-hidden="true">👑</span><div><small>'+ (tournamentFinished?'Dernier Roi de Carrefour':'Roi en titre · Carrefour')+'</small><strong>'+esc(holder?.name||'Couronne à conquérir')+'</strong></div>'+(!holder?'<span class="live-reigning-note">En attente du premier résultat</span>':'')+'</div>';
+      const kingBanner='<div class="live-reigning"><span class="live-reigning-icon" aria-hidden="true">👑</span><div><small>'+ (tournamentFinished?'Dernier Roi de Carrefour':'Roi en titre · Carrefour')+'</small><strong>'+esc(holder?.name||'Couronne à conquérir')+'</strong></div>'+(!holder?'<span class="live-reigning-note">'+(kingScoring.crown?'Couronne vacante':'En attente du premier résultat')+'</span>':'')+'</div>';
       const counts=roundModel.counts;
       if(!counts[liveFilter])liveFilter='all';
       const controls='<div class="live-match-filters live-king-filters" aria-label="Filtrer les matchs (tours complets affichés)">'+[['all','Tous'],['live','En cours'],['finished','Terminés'],['scheduled','À jouer']].map(([id,label])=>'<button type="button" data-live-filter="'+id+'" aria-pressed="'+(liveFilter===id)+'" title="'+(id==='all'?'Tous les matchs':label+' · tours complets')+'">'+label+(id==='all'?'<span class="live-filter-full"> les matchs</span>':'')+' <b>'+counts[id]+'</b></button>').join('')+'</div>';
@@ -297,13 +297,14 @@ function render(data){
       const roundsHtml=rounds.map((r,i)=>{
         const roundKing=teamMap.get(String((r.kingDecided?r.holderAfter:r.holderBefore)||''));
         const badge=r.status==='finished'?'Terminé':r.status==='live'?'En cours':'À jouer';
-        const royalNote=roundKing?'<div class="live-round-king">👑 <span>'+ (r.kingDecided?'Roi du tour':'Roi en titre')+' : <b>'+esc(roundKing.name)+'</b></span></div>':'';
+        const royalNote=kingScoring.crown&&r.kingMatch&&isFinished(r.kingMatch)&&Number(r.kingMatch.home_score)===Number(r.kingMatch.away_score)?'<div class="live-round-king">👑 Couronne vacante · les deux équipes descendent</div>':roundKing?'<div class="live-round-king">👑 <span>'+ (r.kingDecided?'Roi du tour':'Roi en titre')+' : <b>'+esc(roundKing.name)+'</b></span></div>':'';
         const rest=(r.rest?'<div class="live-round-rest">🪑 Au repos : <b>'+esc(teamMap.get(String(r.rest))?.name||'Équipe')+'</b></div>':'')+(!tournamentFinished&&i===0&&tour.rotation_state?.stop_after_round&&r.status==='finished'?'<div class="live-round-rest">⏸️ Rotation en pause</div>':'');
         const cards=r.slots.map(slot=>slot.match?matchCards.get(String(slot.match.id)):'<article class="live-match live-match-placeholder'+(slot.role==='king'?' is-royal':'')+'"><div class="live-match-pitch"><small>'+labels[slot.role][0]+'</small><strong>'+esc(roundModel.pitchNames.get(slot.role)||labels[slot.role][1])+'</strong></div><p>'+(tournamentFinished?'Match non disputé':'Match à préparer')+'</p></article>').join('');
         return '<section class="live-king-round'+(i===0?' is-latest':'')+'" data-king-round="'+r.number+'" data-round-status="'+r.status+'" data-count-live="'+r.counts.live+'" data-count-finished="'+r.counts.finished+'" data-count-scheduled="'+r.counts.scheduled+'"><header class="live-round-head"><div class="live-round-title"><h3>Tour '+r.number+'</h3><span class="live-match-status '+r.status+'">'+badge+'</span></div><span class="live-round-count"><b>'+r.completed+' / '+r.expected+'</b> matchs terminés</span><div class="live-round-progress" aria-hidden="true"><span style="width:'+Math.round(r.completed/r.expected*100)+'%"></span></div></header>'+(royalNote||rest?'<div class="live-round-info">'+royalNote+rest+'</div>':'')+'<div class="live-match-list live-round-grid" style="--round-columns:'+r.expected+'">'+cards+'</div></section>';
       }).join('');
       const custom=roundModel.custom.length?'<section class="live-match-group live-custom-matches"><h3>Matchs personnalisés</h3><div class="live-match-list">'+roundModel.custom.map(m=>matchCards.get(String(m.id))).join('')+'</div></section>':'';
-      return kingBanner+controls+roundsHtml+custom;
+      const coverage=kingScoring.crown?'<p class="live-king-rest"><strong>Passage à Carrefour : '+new Set(matches.filter(m=>isFinished(m)&&onKingPitch(m)).flatMap(m=>[String(m.home_team_id),String(m.away_team_id)])).size+' / '+teams.length+' équipes</strong></p>':'';
+      return kingBanner+coverage+controls+roundsHtml+custom;
     }
     const counts={all:matches.length,live:matches.filter(m=>stateKey(m)==='live').length,finished:matches.filter(isFinished).length,scheduled:matches.filter(m=>stateKey(m)==='scheduled').length};
     const filters=[['all','Tous'],['live','En cours'],['finished','Terminés'],['scheduled','À jouer']];

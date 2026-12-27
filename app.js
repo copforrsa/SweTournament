@@ -671,7 +671,7 @@ function hasTemporaryAdmin(){
   return new Date(S.myPermissions.temporary_admin_until).getTime()>Date.now();
 }
 function hasAdminOps(){return isAdmin()||hasTemporaryAdmin()}
-function formatLabel(t){if(t?.format==='fast_conquest')return '⚔️ Fast Conquête';return t?.format==='king_of_pitch'?'Roi du terrain':(t?.format==='league'?'Ligue':'Classique')}
+function formatLabel(t){if(t?.format==='swe_crown')return '👑 La Couronne du SWÉ';if(t?.format==='fast_conquest')return '⚔️ Fast Conquête';return t?.format==='king_of_pitch'?'Roi du terrain':(t?.format==='league'?'Ligue':'Classique')}
 function registrationLink(t){
   if(!t||!S.workspace?.public_token)return '';
   if(t.format!=='league'&&t.short_code)return APP_URL+'?s='+encodeURIComponent(String(t.short_code).toUpperCase());
@@ -4252,7 +4252,7 @@ function renderTournaments(){
     box.appendChild(archiveSection);
     finished.forEach(t=>{
       const d=document.createElement('article');d.className='tournament-archive-card';
-      const format=t.format==='fast_conquest'?'⚔️ Fast Conquête':t.format==='king_of_pitch'?'👑 Roi du terrain':t.format==='league'?'🏁 Championnat':t.format==='conquest'?'⚔️ Conquête':'⚽ Tournoi';
+      const format=t.format==='swe_crown'?'👑 La Couronne du SWÉ':t.format==='fast_conquest'?'⚔️ Fast Conquête':t.format==='king_of_pitch'?'👑 Roi du terrain':t.format==='league'?'🏁 Championnat':t.format==='conquest'?'⚔️ Conquête':'⚽ Tournoi';
       d.innerHTML='<div class="tournament-archive-mark">🏆</div><div class="tournament-archive-main"><div class="tournament-archive-top"><div><span class="tournament-archive-kicker">TERMINÉ</span><h3>'+esc(t.name||((t.format==='fast_conquest'?'Fast Conquête du ':'Tournoi du ')+(t.format==='fast_conquest'?String(t.tournament_date||'').split('-').reverse().join('.'):t.tournament_date)))+'</h3></div><span class="tournament-archive-date">📅 '+esc(t.tournament_date||'Date non renseignée')+'</span></div><div class="tournament-archive-meta"><span>'+esc(format)+'</span><span>🏆 Saison : '+esc(seasonNameForTournament(t))+'</span></div></div>';
       const actions=document.createElement('div');actions.className='tournament-archive-actions';
       const view=document.createElement('button');view.textContent='Voir les résultats';view.className='primary';
@@ -4462,6 +4462,12 @@ $('#createTournament').onclick=async()=>{
     };
     row.cooler_required=$('#cooler75').value==='required';
     if(row.cooler_required&&(!row.admin_payment_link_enabled||row.admin_payment_provider!=='Revolut'||!row.admin_payment_link||!row.entry_fee_cents||!row.revolut_extras?.length))throw Error('Glacière obligatoire — active ton lien Revolut, indique le prix du SWÉ et au moins une contribution.');
+    if(row.format==='swe_crown'){
+      const pitchNames=selectedPitches.map(p=>String(p.name||'').trim().toLowerCase());
+      if(pitchNames.length!==3||!['carrefour','mercedes','boulogne'].every(n=>pitchNames.includes(n)))throw new Error('La Couronne du SWÉ nécessite Carrefour, Mercedes et Boulogne.');
+      if(row.max_players!==30)throw new Error('La Couronne du SWÉ se joue à 6 équipes de 5 : fixe la capacité à 30 joueurs.');
+      row.rotation_mode='swe_crown';row.rotation_state={version:1,initialized:false,team_count:6,matches_per_round:3,max_rounds:5};
+    }
     if(row.format==='fast_conquest'&&(!row.fast_team_mode||pitchIds.length!==3))throw new Error('Choisis le mode de composition et exactement trois terrains pour Fast Conquête.');
     if(row.discovery_mode!=='unlisted'&&!row.allow_external_players)throw new Error('Active « Accepter des joueurs externes » pour rendre ce Swé visible aux joueurs solo.');
     if(row.admin_payment_link_enabled&&(!row.admin_payment_provider||!row.admin_payment_link))throw new Error('Choisis la solution de paiement et ajoute ton lien HTTPS avant de l’afficher.');
@@ -5020,12 +5026,12 @@ function renderMatches(){
   const isLeagueMatch=current?.format==='league';
   const req=$('#leaguePitchRequirement');
   if(req)req.classList.toggle('hidden',!isLeagueMatch);
-  const kingPrep=current?.format==='king_of_pitch'&&!current.rotation_state?.initialized&&S.teams.length>=3&&S.teams.length<=7;
+  const kingPrep=current?.format==='swe_crown'||current?.format==='king_of_pitch'&&!current.rotation_state?.initialized&&S.teams.length>=3&&S.teams.length<=7;
   const createAdminCard=$('#matchCreateAdminCard');
   if(createAdminCard)createAdminCard.classList.toggle('swe-king-opening-hidden102',!!kingPrep);
   const rr=$('#roundRobin');
   if(rr){
-    const autoRotation=current?.format==='king_of_pitch'&&(current.rotation_state?.initialized||kingPrep);
+    const autoRotation=current?.format==='swe_crown'||current?.format==='king_of_pitch'&&(current.rotation_state?.initialized||kingPrep);
     rr.classList.toggle('hidden',!!autoRotation);
     rr.disabled=!!isLeagueMatch||!!autoRotation;
     rr.title=autoRotation?'Termine les matchs en cours : le circuit crée la suite automatiquement.':isLeagueMatch?'En Ligue, crée chaque match individuellement afin d’indiquer son terrain.':'';
@@ -5070,7 +5076,7 @@ function renderMatches(){
     }
     d.appendChild(buildMatchPlayerManager(m,home,away));
 
-    if(canManageMatchStructure()&&!(current?.rotation_state?.opening_prepared&&!current.rotation_state?.initialized&&m.rotation_generated)){
+    if(current?.format!=='swe_crown'&&canManageMatchStructure()&&!(current?.rotation_state?.opening_prepared&&!current.rotation_state?.initialized&&m.rotation_generated)){
       const actions=document.createElement('div');actions.className='row';actions.style.marginTop='8px';
       const edit=document.createElement('button');edit.textContent='Modifier';
       const del=document.createElement('button');del.textContent='Supprimer';del.className='danger';
@@ -5202,6 +5208,7 @@ function confirmKingMatchChange(t,action,match){
 $('#addMatch').onclick=async()=>{
   if(isCoorg()&&!hasTemporaryAdmin()&&!S.myPermissions.can_enter_scores)return toast('Tu n’es pas autorisé à saisir les scores.');
   const t=currentTour(),home=$('#homeTeam').value,away=$('#awayTeam').value,pitch=$('#pitch').value;
+  if(t?.format==='swe_crown')return toast('Utilise la préparation du circuit La Couronne du SWÉ.');
   if(t?.format==='king_of_pitch'&&!t.rotation_state?.initialized&&S.teams.length>=3&&S.teams.length<=7)return toast('Utilise « Préparer le premier tour » pour choisir les premières rencontres.');
   if(!t||!home||!away||home===away)return toast('Choisis deux équipes différentes');
   if(kingCircuitStarted(t)){
@@ -5212,7 +5219,7 @@ $('#addMatch').onclick=async()=>{
   const {error}=await sb.from('matches').insert({tournament_id:t.id,home_team_id:home,away_team_id:away,match_order:kingCircuitStarted(t)?Math.max(9999,...S.matches.map(m=>Number(m.match_order)||0))+1:Math.max(0,...S.matches.map(m=>Number(m.match_order)||0))+1,pitch:pitch||null,round_label:$('#roundLabel').value.trim()||null,...(kingCircuitStarted(t)?{king_custom_match:true}:{})});
   if(error)toast(error.message);else{ $('#pitch').value='';$('#roundLabel').value='';await loadTournament();renderMatches();document.dispatchEvent(new Event('swe:rendered'));toast('Match créé ✅'); }
 };
-$('#roundRobin').onclick=async()=>{const t=currentTour();if(t?.format==='king_of_pitch'&&(t.rotation_state?.initialized||S.teams.length>=3&&S.teams.length<=7))return toast('Utilise la préparation du premier tour, puis termine les matchs en cours. Termine les matchs en cours pour créer la suite automatiquement.');if(!t||S.teams.length<2)return toast('Crée les équipes d’abord');if(t.format==='league')return toast('En Ligue, crée les matchs un par un afin d’indiquer le terrain de chaque match.');const existing=new Set(S.matches.map(m=>[m.home_team_id,m.away_team_id].sort().join('|'))),rows=[];let n=S.matches.length+1;for(let i=0;i<S.teams.length;i++)for(let j=i+1;j<S.teams.length;j++){const key=[S.teams[i].id,S.teams[j].id].sort().join('|');if(!existing.has(key))rows.push({tournament_id:t.id,home_team_id:S.teams[i].id,away_team_id:S.teams[j].id,match_order:n++})}if(!rows.length)return toast('Tous les matchs existent déjà');const {error}=await sb.from('matches').insert(rows);error?toast(error.message):toast(rows.length+' matchs générés')};
+$('#roundRobin').onclick=async()=>{const t=currentTour();if(t?.format==='swe_crown')return toast('Les matchs sont générés automatiquement par La Couronne du SWÉ.');if(t?.format==='king_of_pitch'&&(t.rotation_state?.initialized||S.teams.length>=3&&S.teams.length<=7))return toast('Utilise la préparation du premier tour, puis termine les matchs en cours. Termine les matchs en cours pour créer la suite automatiquement.');if(!t||S.teams.length<2)return toast('Crée les équipes d’abord');if(t.format==='league')return toast('En Ligue, crée les matchs un par un afin d’indiquer le terrain de chaque match.');const existing=new Set(S.matches.map(m=>[m.home_team_id,m.away_team_id].sort().join('|'))),rows=[];let n=S.matches.length+1;for(let i=0;i<S.teams.length;i++)for(let j=i+1;j<S.teams.length;j++){const key=[S.teams[i].id,S.teams[j].id].sort().join('|');if(!existing.has(key))rows.push({tournament_id:t.id,home_team_id:S.teams[i].id,away_team_id:S.teams[j].id,match_order:n++})}if(!rows.length)return toast('Tous les matchs existent déjà');const {error}=await sb.from('matches').insert(rows);error?toast(error.message):toast(rows.length+' matchs générés')};
 
 
 function setupIce70(){

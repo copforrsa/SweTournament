@@ -3,6 +3,7 @@
 (function(){
   'use strict';
   const THEMES=Object.freeze({
+    swe_crown:Object.freeze({name:'La Couronne du SWÉ',background:'#9A6700',dark:'#654600',soft:'#FFF5D9'}),
     king_of_pitch:Object.freeze({name:'Roi du terrain',background:'#1769E0',dark:'#0D397A',soft:'#EAF2FF'}),
     conquest:Object.freeze({name:'Conquête',background:'#800020',dark:'#4D0013',soft:'#FFF0F3'}),
     fast_conquest:Object.freeze({name:'Fast Conquête',background:'#F28C28',dark:'#924300',soft:'#FFF3E5'})

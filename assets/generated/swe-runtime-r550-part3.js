@@ -1324,11 +1324,13 @@ function mountOddTeamCircuit(current,panel,count){
 function mountOpening102(current,panel,teams){
  const count=teams.length,k=Math.floor(count/2),matches=(S.matches||[]).filter(m=>String(m.tournament_id)===String(current.id)).sort((a,b)=>a.match_order-b.match_order);
  const pitches=(current.reserved_pitch_ids||[]).map(id=>(S.sportsPitches||[]).find(p=>String(p.id)===String(id))).filter(Boolean);
+ const crown=current.format==='swe_crown';
  const prepared=!!current.rotation_state?.opening_prepared,initial=matches.filter(m=>Number(m.match_order)>=1&&Number(m.match_order)<=k&&m.rotation_generated),done=initial.filter(m=>m.status==='finished').length;
  const signature=JSON.stringify(['opening102',current.id,prepared,teams.map(t=>[t.id,t.name]),pitches.map(p=>[p.id,p.name]),matches.map(m=>[m.id,m.status,m.home_team_id,m.away_team_id,m.pitch,m.home_score,m.away_score]),current.tie_break_method]);
  if(panel.dataset.signature===signature)return;
  panel.dataset.signature=signature;panel.replaceChildren();
- panel.append(make('h3','👑 Préparer le premier tour'));
+ panel.append(make('h3',crown?'👑 La Couronne du SWÉ · Premier tour':'👑 Préparer le premier tour'));
+ if(crown&&count!==6){panel.append(make('p','Ce nouveau format nécessite exactement six équipes de cinq joueurs. Compose les équipes avant de préparer les trois rencontres.'));return;}
  if(count<3||count>7){panel.append(make('p',count<3?'Génère les équipes avant de préparer la rotation automatique (3 à 7 équipes).':'La préparation automatique est disponible pour 3 à 7 équipes.'));return;}
  const lead=make('p',count+' équipes · '+k+' terrain'+(k>1?'s':'')+' · '+(prepared?initial.length+' / '+k+' matchs de départ enregistrés':k+' match'+(k>1?'s':'')+' à préparer'));
  lead.style.fontWeight='800';panel.append(lead);
@@ -1363,7 +1365,7 @@ function mountOpening102(current,panel,teams){
  const remaining=teams.filter(t=>!occupiedTeams.has(String(t.id)));
  const usedPitchNames=new Set(matches.map(m=>String(m.pitch||'').trim().toLowerCase()));
  const available=pitches.filter(p=>!usedPitchNames.has(String(p.name||'').trim().toLowerCase()));
- const preferred=k===1?[current.king_pitch_id]:k===2?[current.king_pitch_id,current.stream_pitch_id]:[current.king_pitch_id,current.middle_pitch_id,current.stream_pitch_id];
+ const preferred=crown?['carrefour','mercedes','boulogne'].map(n=>pitches.find(p=>String(p.name).trim().toLowerCase()===n)?.id):k===1?[current.king_pitch_id]:k===2?[current.king_pitch_id,current.stream_pitch_id]:[current.king_pitch_id,current.middle_pitch_id,current.stream_pitch_id];
  const picks=[],selectedPitches=new Set();let nextTeam=0;
  const choose=(label,items,value,disabled=false)=>{
    const wrap=make('label');wrap.style.cssText='display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px;font-weight:700;';
@@ -1377,7 +1379,7 @@ function mountOpening102(current,panel,teams){
    if(p)selectedPitches.add(String(p.id));
    const field=make('section');field.style.cssText='padding:12px;margin:10px 0;border:1px solid #e1d5b9;border-radius:12px;background:#fff;';
    const label=make('p','Match '+(i+1)+' · '+roleTitles[i]);label.style.cssText='font-weight:800;margin:0 0 8px;';field.append(label);
-   const pitch=choose('Terrain',pitches,p?.id,!!m);
+   const pitch=choose('Terrain',pitches,p?.id,!!m||crown);
    const h=choose('Équipe 1',teams,m?.home_team_id||remaining[nextTeam++]?.id,!!m);
    const a=choose('Équipe 2',teams,m?.away_team_id||remaining[nextTeam++]?.id,!!m);
    const row=make('div');row.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;';row.append(h.wrap,a.wrap);field.append(pitch.wrap,row);
@@ -1396,7 +1398,7 @@ function mountOpening102(current,panel,teams){
    if(roster.some(m=>!m.home_team_id||!m.away_team_id||!m.pitch_id)||new Set(roster.flatMap(m=>[m.home_team_id,m.away_team_id])).size!==2*k||new Set(roster.map(m=>m.pitch_id)).size!==k){feedback.textContent='Choisis des équipes et des terrains tous distincts.';return;}
    pending=true;button.disabled=true;feedback.textContent='Enregistrement du premier tour…';
    try{
-    const {data,error}=await sb.rpc('swe_king_prepare_initial102',{p_tournament_id:current.id,p_matches:roster,p_tie_break_method:current.tie_break_method||'shifumi_1'});
+    const {data,error}=crown?await sb.rpc('swe_crown_prepare_v1',{p_tournament_id:current.id,p_matches:roster}):await sb.rpc('swe_king_prepare_initial102',{p_tournament_id:current.id,p_matches:roster,p_tie_break_method:current.tie_break_method||'shifumi_1'});
     if(error)throw error;
     await refresh();toast(data?.rotation?.generated?'👑 Tour suivant créé automatiquement':'👑 Premier tour préparé. Rotation automatique après '+k+' résultat'+(k>1?'s':'')+'.');
    }catch(error){feedback.textContent=error?.message||'Préparation impossible';button.disabled=false;}
@@ -1407,7 +1409,7 @@ function mountOpening102(current,panel,teams){
 function mount(){
   const current=tour();
   let panel=document.getElementById('sweKingCircuit');
-  if(!current||current.format!=='king_of_pitch'||S.publicMode){
+  if(!current||!['king_of_pitch','swe_crown'].includes(current.format)||S.publicMode){
     panel?.remove();return;
   }
   const anchor=document.getElementById('matchCompetitionStatus');
@@ -1420,6 +1422,28 @@ function mount(){
   }
   const teams=(S.teams||[]).filter(x=>String(x.tournament_id)===String(current.id));
   const teamCount=teams.length;
+  if(current.format==='swe_crown'){
+    const create=document.getElementById('matchCreateAdminCard');if(create)create.classList.add('swe-king-opening-hidden102');
+    if(!current.rotation_state?.initialized){mountOpening102(current,panel,teams);return;}
+    const matches=(S.matches||[]).filter(m=>String(m.tournament_id)===String(current.id));
+    const r=Number(current.rotation_state?.round||1), completed=matches.filter(m=>m.status==='finished'),
+      playing=matches.filter(m=>Math.ceil(Number(m.match_order)/3)===r),
+      visited=new Set(completed.filter(m=>m.rotation_role==='king').flatMap(m=>[String(m.home_team_id),String(m.away_team_id)]));
+    const signature=JSON.stringify(['crown',current.id,r,current.rotation_state?.complete,completed.length,matches.map(m=>[m.id,m.status,m.home_score,m.away_score]),teams.map(t=>[t.id,t.name])]);
+    if(panel.dataset.signature===signature)return;
+    panel.dataset.signature=signature;panel.replaceChildren();
+    panel.append(make('h3','👑 La Couronne du SWÉ'));
+    panel.append(make('p',current.rotation_state?.complete?'✅ 15 matchs terminés · le circuit ne génère plus de rencontres. Termine le tournoi depuis l’onglet Tournois.':'Tour '+r+' / 5 · '+playing.filter(m=>m.status==='finished').length+' / 3 résultats validés · '+completed.length+' / 15 matchs terminés'));
+    const last=completed.filter(m=>m.rotation_role==='king').sort((a,b)=>a.match_order-b.match_order).at(-1);
+    const holder=last?(last.home_score>last.away_score?last.home_team_id:last.away_score>last.home_score?last.away_team_id:null):null;
+    const name=id=>teams.find(t=>String(t.id)===String(id))?.name||'Équipe';
+    panel.append(make('p',holder?'👑 Roi en titre : '+name(holder):'👑 Couronne à conquérir'));
+    panel.append(make('p','Passage à Carrefour : '+visited.size+' / 6 équipes'));
+    const list=make('div');list.style.cssText='display:flex;flex-wrap:wrap;gap:6px';
+    for(const t of teams){const chip=make('span',(visited.has(String(t.id))?'✓ ':'⏳ ')+t.name);chip.style.cssText='padding:5px 9px;border-radius:8px;font-size:12px;background:'+(visited.has(String(t.id))?'#e4f3e8':'#fff0c8')+';color:#173b2a';list.append(chip);}panel.append(list);
+    const hint=make('p','La victoire conserve le Roi ; un nul libère les deux places. Les buts des autres terrains départagent les prétendants, avec priorité aux équipes encore jamais venues à Carrefour, puis aux rencontres inédites à égalité.');hint.className='muted';panel.append(hint);
+    return;
+  }
   const live=!!current.rotation_state?.initialized&&current.rotation_mode==='king_of_pitch';
   if(!live && teamCount!==2){mountOpening102(current,panel,teams);return;}
   if(teamCount===3||teamCount===5||teamCount===7){mountOddTeamCircuit(current,panel,teamCount);return;}
@@ -1580,6 +1604,7 @@ else start();
 (function(){
   'use strict';
   const THEMES=Object.freeze({
+    swe_crown:Object.freeze({name:'La Couronne du SWÉ',background:'#9A6700',dark:'#654600',soft:'#FFF5D9'}),
     king_of_pitch:Object.freeze({name:'Roi du terrain',background:'#1769E0',dark:'#0D397A',soft:'#EAF2FF'}),
     conquest:Object.freeze({name:'Conquête',background:'#800020',dark:'#4D0013',soft:'#FFF0F3'}),
     fast_conquest:Object.freeze({name:'Fast Conquête',background:'#F28C28',dark:'#924300',soft:'#FFF3E5'})

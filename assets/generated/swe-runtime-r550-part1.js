@@ -367,7 +367,7 @@ function renderStableMatches(allowHydrate=true){
     // terrain doivent tous rester accessibles, un onglet par match. Dans les
     // autres formats, on conserve un seul match courant par terrain.
     const qualificationPoules=t.format==='conquest'&&rows.some(m=>m.competition_type==='championship_qualification'&&m.format_stage==='qualification');
-    const conquest=t.format==='conquest'||qualificationPoules||t.format==='fast_conquest'||/conqu[êe]te/i.test([t.name,t.format,t.reservation_reference].filter(Boolean).join(' '));
+    const conquest=t.format==='swe_crown'||t.format==='conquest'||qualificationPoules||t.format==='fast_conquest'||/conqu[êe]te/i.test([t.name,t.format,t.reservation_reference].filter(Boolean).join(' '));
     let current;
     if(conquest){
       current=rows;
@@ -418,7 +418,7 @@ function renderStableMatches(allowHydrate=true){
         group.appendChild(button);
       }else tabs.appendChild(button);
     });
-    if(conquest&&t.format!=='fast_conquest'&&!qualificationPoules)for(const title of ['Barrages','Demi-finales','Finale']){let group=rounds.get(title);if(!group){const section=document.createElement('section');section.className='swe4300-round';const heading=document.createElement('h3');heading.textContent=title;group=document.createElement('div');group.className='swe4300-round-games';const note=document.createElement('p');note.className='muted';note.textContent='Les matchs apparaîtront après qualification.';section.append(heading,group,note);rounds.set(title,group)}tabs.appendChild(group.parentElement)}
+    if(conquest&&t.format!=='swe_crown'&&t.format!=='fast_conquest'&&!qualificationPoules)for(const title of ['Barrages','Demi-finales','Finale']){let group=rounds.get(title);if(!group){const section=document.createElement('section');section.className='swe4300-round';const heading=document.createElement('h3');heading.textContent=title;group=document.createElement('div');group.className='swe4300-round-games';const note=document.createElement('p');note.className='muted';note.textContent='Les matchs apparaîtront après qualification.';section.append(heading,group,note);rounds.set(title,group)}tabs.appendChild(group.parentElement)}
     if(t.format==='conquest'){
       const roster=(state.teams||[]).filter(team=>String(team.tournament_id)===String(t.id));
       for(const [title,group] of rounds){
@@ -451,14 +451,14 @@ function renderStableMatches(allowHydrate=true){
       });
       box.appendChild(picker);
       box.appendChild(buildCard(selectedFinished,rows.indexOf(selectedFinished)));
-      if(canManageDeletion())box.appendChild(deletionButton(t,selectedFinished));
+      if(canManageDeletion()&&t.format!=='swe_crown')box.appendChild(deletionButton(t,selectedFinished));
     }else{
       const selected=current.find(m=>String(m.id)===selectedKey)||current[0];
       const selectedGroup=selected?(selected.competition_type==='championship_qualification'?(selected.round_label||'Qualifications'):matchSection(selected)):null;
       const roundGroup=selectedGroup?rounds.get(selectedGroup):null;
       const detailHost=roundGroup?.parentElement||box;
       if(selected)detailHost.appendChild(buildCard(selected,rows.indexOf(selected)));
-      if(selected && canManageDeletion())detailHost.appendChild(deletionButton(t,selected));
+      if(selected && canManageDeletion()&&t.format!=='swe_crown')detailHost.appendChild(deletionButton(t,selected));
     }
   }
   box.__sweMatchSignature=JSON.stringify([t,rows,state.teams,state.teamPlayers,state.matchAssignments,state.goals,state.players,state.tPlayers,state.sportsPitches,canEditScores(),adminUser(),canManageDeletion(),selectedMatchByTournament.get(String(t.id)),selectedFinishedMatchByTournament.get(String(t.id)),window.SWE_QUICK_MATCH_UI?.getRevision?.(),window.SWE_FAST_CONQUEST_CONTEXT?.version]);
@@ -1014,7 +1014,7 @@ async function loadPublicDiscovery(){
    const details=document.createElement('p');details.textContent=[t.tournament_date,t.start_time?String(t.start_time).slice(0,5):'',t.venue||'Lieu à confirmer',String(t.remaining_places)+' place(s) restante(s)'].filter(Boolean).join(' · ');
    const facts=document.createElement('p');facts.className='swe-player-discovery-facts';
    card.dataset.game=String(t.tournament_id);card.dataset.kind=category(info.team_size);
-   const format={classic:'Classique',conquest:'Conquête',fast_conquest:'Fast Conquête',king_of_pitch:'Roi du terrain'}[info.format]||'Tournoi';
+   const format={classic:'Classique',conquest:'Conquête',fast_conquest:'Fast Conquête',king_of_pitch:'Roi du terrain',swe_crown:'La Couronne du SWÉ'}[info.format]||'Tournoi';
    const fee=Number(t.entry_fee_cents||0), onsite=Number(info.onsite_entry_fee_cents||0);
    facts.textContent=[format,info.team_size?info.team_size+' joueurs par équipe':'',fee?'Participation : '+(fee/100).toFixed(2)+' €':'',onsite?'Sur place : '+(onsite/100).toFixed(2)+' €':'',info.match_duration_minutes?'Matchs de '+info.match_duration_minutes+' min':'',info.registration_deadline?'Fin des inscriptions : '+new Date(info.registration_deadline).toLocaleString('fr-FR'):''].filter(Boolean).join(' · ');
    const briefing=document.createElement('p');briefing.className='swe-player-discovery-briefing';
@@ -1520,7 +1520,7 @@ window.SWEApplyMobileCoorgRights=apply;
 
   function matchFromCard(card){const cards=[...document.querySelectorAll('#matchesList .card.match')],idx=cards.indexOf(card);return idx>=0?S.matches?.[idx]:null}
   document.addEventListener('click',e=>{if(!offlineMode())return;const b=e.target.closest('button');if(!b)return;
-    if(['addMatch','roundRobin'].includes(b.id)){const t=currentTour();if(t?.rotation_mode==='king_of_pitch'&&t.rotation_state?.initialized){e.preventDefault();e.stopImmediatePropagation();return toast('Le circuit est actif. Termine les matchs en cours pour créer la suite automatiquement.')}}
+    if(['addMatch','roundRobin'].includes(b.id)){const t=currentTour();if(t?.format==='swe_crown'||t?.rotation_mode==='king_of_pitch'&&t.rotation_state?.initialized){e.preventDefault();e.stopImmediatePropagation();return toast('Le circuit est actif. Termine les matchs en cours pour créer la suite automatiquement.')}}
     if(b.id==='addMatch'){e.preventDefault();e.stopImmediatePropagation();const t=currentTour(),home=document.getElementById('homeTeam')?.value,away=document.getElementById('awayTeam')?.value,pitch=document.getElementById('pitch')?.value;if(!t||!home||!away||home===away)return toast('Choisis deux équipes différentes');if(t.format==='league'&&!pitch)return toast('Pour un match de Ligue, indique obligatoirement le terrain.');const row={id:uid(),tournament_id:t.id,home_team_id:home,away_team_id:away,match_order:(S.matches?.length||0)+1,pitch:pitch||null,round_label:document.getElementById('roundLabel')?.value.trim()||null,home_score:0,away_score:0,status:'scheduled'};queue('insert_match',{row});S.matches.push(row);renderMatches();toast('📴 Match créé sur ce téléphone.');return}
     if(b.id==='roundRobin'){e.preventDefault();e.stopImmediatePropagation();const t=currentTour();if(!t||S.teams.length<2)return toast('Crée les équipes d’abord');if(t.format==='league')return toast('En Ligue, crée les matchs un par un.');const existing=new Set(S.matches.map(m=>[m.home_team_id,m.away_team_id].sort().join('|'))),rows=[];let n=S.matches.length+1;for(let i=0;i<S.teams.length;i++)for(let j=i+1;j<S.teams.length;j++){const key=[S.teams[i].id,S.teams[j].id].sort().join('|');if(!existing.has(key))rows.push({id:uid(),tournament_id:t.id,home_team_id:S.teams[i].id,away_team_id:S.teams[j].id,match_order:n++,home_score:0,away_score:0,status:'scheduled'})}rows.forEach(row=>queue('insert_match',{row}));S.matches.push(...rows);renderMatches();toast('📴 '+rows.length+' matchs créés hors connexion.');return}
     const card=b.closest('.card.match'),m=card?matchFromCard(card):null;if(!m)return;

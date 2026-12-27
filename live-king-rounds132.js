@@ -64,6 +64,7 @@ function create(tour,teams,matches,scoring){
   if(m&&done(m)){
    const result=scoring.winner(m);
    if(validTeam(m,result))holder=result;
+   else if(scoring.crown)holder=null;
    else if(validTeam(m,m.tie_break_winner_team_id))holder=m.tie_break_winner_team_id;
    else if(!scoring.isOpening(m)&&validTeam(m,holder)){} // retain existing title
    else if(r.number===currentNumber&&validTeam(m,serverHolder))holder=serverHolder;

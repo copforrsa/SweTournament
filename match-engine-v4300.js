@@ -363,7 +363,7 @@ function renderStableMatches(allowHydrate=true){
     // terrain doivent tous rester accessibles, un onglet par match. Dans les
     // autres formats, on conserve un seul match courant par terrain.
     const qualificationPoules=t.format==='conquest'&&rows.some(m=>m.competition_type==='championship_qualification'&&m.format_stage==='qualification');
-    const conquest=t.format==='conquest'||qualificationPoules||t.format==='fast_conquest'||/conqu[êe]te/i.test([t.name,t.format,t.reservation_reference].filter(Boolean).join(' '));
+    const conquest=t.format==='swe_crown'||t.format==='conquest'||qualificationPoules||t.format==='fast_conquest'||/conqu[êe]te/i.test([t.name,t.format,t.reservation_reference].filter(Boolean).join(' '));
     let current;
     if(conquest){
       current=rows;
@@ -414,7 +414,7 @@ function renderStableMatches(allowHydrate=true){
         group.appendChild(button);
       }else tabs.appendChild(button);
     });
-    if(conquest&&t.format!=='fast_conquest'&&!qualificationPoules)for(const title of ['Barrages','Demi-finales','Finale']){let group=rounds.get(title);if(!group){const section=document.createElement('section');section.className='swe4300-round';const heading=document.createElement('h3');heading.textContent=title;group=document.createElement('div');group.className='swe4300-round-games';const note=document.createElement('p');note.className='muted';note.textContent='Les matchs apparaîtront après qualification.';section.append(heading,group,note);rounds.set(title,group)}tabs.appendChild(group.parentElement)}
+    if(conquest&&t.format!=='swe_crown'&&t.format!=='fast_conquest'&&!qualificationPoules)for(const title of ['Barrages','Demi-finales','Finale']){let group=rounds.get(title);if(!group){const section=document.createElement('section');section.className='swe4300-round';const heading=document.createElement('h3');heading.textContent=title;group=document.createElement('div');group.className='swe4300-round-games';const note=document.createElement('p');note.className='muted';note.textContent='Les matchs apparaîtront après qualification.';section.append(heading,group,note);rounds.set(title,group)}tabs.appendChild(group.parentElement)}
     if(t.format==='conquest'){
       const roster=(state.teams||[]).filter(team=>String(team.tournament_id)===String(t.id));
       for(const [title,group] of rounds){
@@ -447,14 +447,14 @@ function renderStableMatches(allowHydrate=true){
       });
       box.appendChild(picker);
       box.appendChild(buildCard(selectedFinished,rows.indexOf(selectedFinished)));
-      if(canManageDeletion())box.appendChild(deletionButton(t,selectedFinished));
+      if(canManageDeletion()&&t.format!=='swe_crown')box.appendChild(deletionButton(t,selectedFinished));
     }else{
       const selected=current.find(m=>String(m.id)===selectedKey)||current[0];
       const selectedGroup=selected?(selected.competition_type==='championship_qualification'?(selected.round_label||'Qualifications'):matchSection(selected)):null;
       const roundGroup=selectedGroup?rounds.get(selectedGroup):null;
       const detailHost=roundGroup?.parentElement||box;
       if(selected)detailHost.appendChild(buildCard(selected,rows.indexOf(selected)));
-      if(selected && canManageDeletion())detailHost.appendChild(deletionButton(t,selected));
+      if(selected && canManageDeletion()&&t.format!=='swe_crown')detailHost.appendChild(deletionButton(t,selected));
     }
   }
   box.__sweMatchSignature=JSON.stringify([t,rows,state.teams,state.teamPlayers,state.matchAssignments,state.goals,state.players,state.tPlayers,state.sportsPitches,canEditScores(),adminUser(),canManageDeletion(),selectedMatchByTournament.get(String(t.id)),selectedFinishedMatchByTournament.get(String(t.id)),window.SWE_QUICK_MATCH_UI?.getRevision?.(),window.SWE_FAST_CONQUEST_CONTEXT?.version]);
