@@ -44,7 +44,9 @@ test('Smaller tournaments retain their real match count and odd-team rest inform
 test('Live loads round model and updated stylesheet before rendering',()=>{
  const html=require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../live.html'),'utf8');
  assert(html.indexOf('live-king-rounds132.js')>=0&&html.indexOf('./live.js?v=')>html.indexOf('live-king-rounds132.js'));
- assert.match(html,/live-dashboard130\.css\?v=133-mobile/);
+ const dashboardVersion=html.match(/live-dashboard130\.css\?v=(\d+)-[^"']+/);
+ assert.ok(dashboardVersion&&Number(dashboardVersion[1])>=133,'Live loads mobile dashboard revision 133 or newer');
+ assert.ok(html.indexOf('live-dashboard130.css?v=')<html.indexOf('./live.js?v='),'stylesheet precedes live rendering');
 });
 
 test('Filter counts are individual matches, and a mixed tour remains visible under either matching filter',()=>{
