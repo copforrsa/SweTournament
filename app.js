@@ -4303,7 +4303,7 @@ async function showTournamentHistory(t){
   const finishedMatches=(matches||[]).filter(m=>m.status==='finished');
   const kingScoring=globalThis.SWEKingScoring.create(t,matches);
   const kingFormat=kingScoring.king;
-  const stats=(teams||[]).map(x=>({id:x.id,name:x.name,mj:0,v:0,n:0,d:0,bp:0,bc:0,roi:0,pts:0}));
+  const stats=(teams||[]).map(x=>({id:x.id,name:x.name,color:x.color,mj:0,v:0,n:0,d:0,bp:0,bc:0,roi:0,pts:0}));
   const sm=new Map(stats.map(x=>[x.id,x]));
   finishedMatches.forEach(m=>{
     const h=sm.get(m.home_team_id),a=sm.get(m.away_team_id);if(!h||!a)return;
@@ -4330,7 +4330,7 @@ async function showTournamentHistory(t){
   const panel=$('#tournamentHistoryPage');
   if(!panel)return toast('La page des résultats est indisponible.');
 
-  const teamRows=stats.map((x,i)=>'<div class="rank"><b>'+(i+1)+'</b><span>'+esc(x.name)+' <span class="muted">('+x.mj+' MJ • '+(x.bp-x.bc>=0?'+':'')+(x.bp-x.bc)+' • BP '+x.bp+' / BC '+x.bc+(kingFormat?' • 👑 '+x.roi:'')+')</span></span><b class="right">'+x.pts+' pts</b></div>').join('');
+  const teamRows=stats.map((x,i)=>'<div class="rank history-ranking-row"><b>'+(i+1)+'</b><span class="history-ranking-team-cell">'+historyRankingTeamLabel(x)+'<span class="muted history-ranking-team-meta">('+x.mj+' MJ • '+(x.bp-x.bc>=0?'+':'')+(x.bp-x.bc)+' • BP '+x.bp+' / BC '+x.bc+(kingFormat?' • 👑 '+x.roi:'')+')</span></span><b class="right">'+x.pts+' pts</b></div>').join('');
   const scorerRows=scor.map(x=>'<div class="rank '+(x.is_group_member===false?'guest-row':'')+'"><b>'+x.rank+'</b><span>'+esc(x.name)+(x.is_group_member===false?' <span class="guest-badge">'+esc(guestLabel(p(x.id)))+'</span>':'')+'</span><b class="right">'+x.g+' but'+(x.g>1?'s':'')+'</b></div>').join('');
   const assistRows=ass.map(x=>'<div class="rank '+(x.is_group_member===false?'guest-row':'')+'"><b>'+x.rank+'</b><span>'+esc(x.name)+(x.is_group_member===false?' <span class="guest-badge">'+esc(guestLabel(p(x.id)))+'</span>':'')+'</span><b class="right">'+x.a+' passe'+(x.a>1?'s':'')+'</b></div>').join('');
   const matchRows=finishedMatches.map((m,i)=>{
@@ -4546,6 +4546,10 @@ function sweTeamColor(team){
   const name=String(team?.name||'').trim().toLowerCase();
   const aliases={noir:'#111827',noirs:'#111827',bleu:'#2563eb',bleus:'#2563eb',blanc:'#f8fafc',blancs:'#f8fafc',rouge:'#dc2626',rouges:'#dc2626',vert:'#16a34a',verts:'#16a34a',jaune:'#eab308',jaunes:'#eab308',orange:'#f97316',oranges:'#f97316',violet:'#7c3aed',violets:'#7c3aed',rose:'#ec4899',roses:'#ec4899',marron:'#78350f',marrons:'#78350f',gris:'#64748b'};
   return aliases[name]||'#64748b';
+}
+function historyRankingTeamLabel(team){
+  const color=sweTeamColor(team),safeColor=/^#[0-9a-f]{6}$/i.test(color)?color:'#64748b';
+  return '<span class="history-ranking-team"><span class="history-ranking-color-dot" style="--team-color:'+esc(safeColor)+'" aria-hidden="true"></span><b>'+esc(team?.name||'?')+'</b></span>';
 }
 function sweTeamColorLabel(team){return SWE_TEAM_COLOR_META[sweTeamColor(team)]||'Couleur personnalisée';}
 function sweTeamTextColor(hex){return ['#f8fafc','#eab308'].includes(String(hex).toLowerCase())?'#111827':'#ffffff';}
@@ -6828,7 +6832,7 @@ async function loadPublicPage(token,bootState){
     const tgoals=goals.filter(g=>mids.has(g.match_id));
     const tmap2=new Map(tteams.map(x=>[x.id,x.name]));
     const pmap2=new Map(players.map(x=>[x.id,x]));
-    const standings=tteams.map(x=>({id:x.id,name:x.name,mj:0,v:0,n:0,d:0,bp:0,bc:0,pts:0}));
+    const standings=tteams.map(x=>({id:x.id,name:x.name,color:x.color,mj:0,v:0,n:0,d:0,bp:0,bc:0,pts:0}));
     const sm=new Map(standings.map(x=>[x.id,x]));
     tmatches.forEach(m=>{
       const a=sm.get(m.home_team_id),z=sm.get(m.away_team_id);if(!a||!z)return;
@@ -6836,7 +6840,7 @@ async function loadPublicPage(token,bootState){
       if(m.home_score>m.away_score){a.v++;z.d++;a.pts+=3}else if(m.away_score>m.home_score){z.v++;a.d++;z.pts+=3}else{a.n++;z.n++;a.pts++;z.pts++}
     });
     standings.sort((a,z)=>z.pts-a.pts||(z.bp-z.bc)-(a.bp-a.bc)||z.bp-a.bp);
-    const teamRows=standings.map((x,i)=>'<div class="rank"><b>'+(i+1)+'</b><span>'+esc(x.name)+' <span class="muted">('+x.mj+' MJ • '+(x.bp-x.bc>=0?'+':'')+(x.bp-x.bc)+')</span></span><b class="right">'+x.pts+' pts</b></div>').join('');
+    const teamRows=standings.map((x,i)=>'<div class="rank history-ranking-row"><b>'+(i+1)+'</b><span class="history-ranking-team-cell">'+historyRankingTeamLabel(x)+'<span class="muted history-ranking-team-meta">('+x.mj+' MJ • '+(x.bp-x.bc>=0?'+':'')+(x.bp-x.bc)+')</span></span><b class="right">'+x.pts+' pts</b></div>').join('');
     const stats=new Map(players.map(x=>[x.id,{id:x.id,name:x.name,g:0,a:0,guest:x.is_group_member===false,guest_of:x.guest_of_player_id}]));
     tgoals.forEach(g=>{if(!g.is_own_goal&&stats.has(g.scorer_player_id))stats.get(g.scorer_player_id).g++;if(g.assister_player_id&&stats.has(g.assister_player_id))stats.get(g.assister_player_id).a++});
     let scor=[...stats.values()].filter(x=>x.g).sort((a,z)=>z.g-a.g||a.name.localeCompare(z.name));
