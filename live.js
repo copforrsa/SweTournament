@@ -77,6 +77,10 @@ async function updateTestModule(data){
 
 function setStatus(text,ok=true){$('#liveStatus').textContent=text;const dot=document.querySelector('.live-dot');if(dot)dot.style.background=ok?'#4ade80':'#fb923c'}
 function teamColor(t){const n=String(t?.name||'').toLowerCase();return t?.color||(/noir/.test(n)?'#111827':/bleu/.test(n)?'#2563eb':/rouge/.test(n)?'#dc2626':/vert/.test(n)?'#16a34a':/blanc|rocket/.test(n)?'#f8fafc':'#64748b')}
+function rankingTeamLabel(team,name){
+ const color=teamColor(team),safeColor=/^#[0-9a-f]{6}$/i.test(color)?color:'#64748b';
+ return '<span class="live-ranking-team"><span class="live-color-dot" style="--team-color:'+esc(safeColor)+'" aria-hidden="true"></span><b>'+esc(name)+'</b></span>';
+}
 function teamFg(bg){return ['#111827','#2563eb','#dc2626','#16a34a','#64748b'].includes(String(bg).toLowerCase())?'#fff':'#111827'}
 function teamNote(t){const n=Number(t?.coorg_team_score||0)>0?Number(t.coorg_team_score):Number(t?.team_score||0);return n>0?n:null}
 function funComment(n){if(!n)return '';return n===1?'🕵️ Guest à évaluer : joueur à surveiller 😏':'👀 '+n+' guests à jauger : équipe mystère, méfiance 😏'}
@@ -226,7 +230,7 @@ function render(data){
  const rankingTitle=$('#liveRankingTitle');if(rankingTitle)rankingTitle.textContent=interrupted?'📊 Classement partiel':conquestMode?'📊 Classement du championnat qualificatif':'📊 Classement du tournoi';
  $('#liveRanking').innerHTML=rows.length?
   '<button type="button" class="live-ranking-toggle" aria-pressed="'+rankingDetailed+'">'+(rankingDetailed?'Classement compact':'Colonnes détaillées')+'</button><table class="live-table live-ranking-table'+(rankingDetailed?' is-detailed':'')+'" style="min-width:760px"><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>V</th><th>N</th><th>D</th><th title="Buts marqués">BP</th><th title="Buts encaissés">BC</th><th>Diff</th>'+(kingFormat?'<th title="Victoires sur Carrefour, les Terres du Roi">👑 Roi</th>':'')+'<th>Pts</th></tr></thead><tbody>'+
-  rows.map((r,i)=>'<tr><td>'+(!interrupted&&tournamentFinished&&i===0?'👑':i+1)+'</td><td><b>'+esc(r.name)+'</b></td><td>'+r.mj+'</td><td>'+r.v+'</td><td>'+r.n+'</td><td>'+r.d+'</td><td>'+r.bp+'</td><td>'+r.bc+'</td><td>'+((r.bp-r.bc)>=0?'+':'')+(r.bp-r.bc)+'</td>'+(kingFormat?'<td><b>'+r.roi+'</b></td>':'')+'<td><b>'+r.pts+'</b></td></tr>').join('')+'</tbody></table>'+
+  rows.map((r,i)=>'<tr><td>'+(!interrupted&&tournamentFinished&&i===0?'👑':i+1)+'</td><td>'+rankingTeamLabel(teamMap.get(String(r.id)),r.name)+'</td><td>'+r.mj+'</td><td>'+r.v+'</td><td>'+r.n+'</td><td>'+r.d+'</td><td>'+r.bp+'</td><td>'+r.bc+'</td><td>'+((r.bp-r.bc)>=0?'+':'')+(r.bp-r.bc)+'</td>'+(kingFormat?'<td><b>'+r.roi+'</b></td>':'')+'<td><b>'+r.pts+'</b></td></tr>').join('')+'</tbody></table>'+
   '<p class="muted" style="font-size:12px;margin-top:8px">BP : buts marqués · BC : buts encaissés'+(kingFormat?' · 👑 Roi : victoires à Carrefour. '+kingScoring.legend:'')+' Départage : points, différence de buts, puis buts marqués.</p>'
   :'<p class="muted">Classement indisponible.</p>';
  const individual=new Map();goals.forEach(g=>{const scorerId=String(g.scorer_player_id||'');if(scorerId&&!g.is_own_goal&&players.has(scorerId)){if(!individual.has(scorerId))individual.set(scorerId,{name:players.get(scorerId).name,g:0,a:0});individual.get(scorerId).g++}const assisterId=String(g.assister_player_id||'');if(assisterId&&players.has(assisterId)){if(!individual.has(assisterId))individual.set(assisterId,{name:players.get(assisterId).name,g:0,a:0});individual.get(assisterId).a++}});
