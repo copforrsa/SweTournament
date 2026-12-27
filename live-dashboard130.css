@@ -178,3 +178,84 @@ body.swe-results-page{background:#edf3f0;color:#15382c}
  .live-round-grid .live-match-pitch strong{font-size:16px}
  .live-round-grid .live-score{font-size:22px!important;padding:8px 10px!important}
 }
+
+/* Keep match counts accurate while displaying whole rounds; compact mobile scoreboard. */
+.live-side-name{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;max-width:100%}
+.live-match-side:last-child .live-side-name{align-items:flex-end}
+.live-score-block{display:grid;align-content:center;justify-items:center;gap:4px;min-width:0}
+.live-score-block .live-winner-points{margin:0;padding:2px 6px}
+@media(max-width:700px){
+ .swe-results-page.live-king-mode .live-shell{padding:6px 6px 16px}
+ .swe-results-page.live-king-mode .live-shell>.live-hero{padding:10px 12px;margin:0 0 6px;border-radius:12px}
+ .swe-results-page.live-king-mode .live-hero h1{font-size:20px;line-height:1.15;margin:0 0 3px}
+ .swe-results-page.live-king-mode .live-meta{font-size:12px;line-height:1.25}
+ .live-king-mode .live-status{margin-top:5px;padding:3px 7px;font-size:10px;gap:4px}
+ .live-king-mode .live-status .live-dot{height:6px;width:6px}
+ .live-king-mode .live-overview{margin-top:7px;padding-top:6px;gap:4px 10px;font-size:10px}
+ .live-king-mode .live-overview b{font-size:13px}
+ .live-king-mode .live-nav{padding:3px;margin:0 0 6px;gap:2px}
+ .live-king-mode .live-nav button{min-height:36px;font-size:10px;line-height:1.2;flex-direction:row;gap:3px;padding:4px 1px}
+ .live-king-mode .live-nav button>span{font-size:12px}
+ .swe-results-page.live-king-mode .live-shell>.card[data-live-view="matches"]{padding:8px 7px;margin-bottom:8px;border-radius:12px}
+ .live-king-mode [data-live-view="matches"]>.row{gap:4px!important}
+ .swe-results-page.live-king-mode [data-live-view="matches"] .sectiontitle{font-size:14px;line-height:1.25;margin:0}
+ .swe-results-page.live-king-mode #liveUpdated{font-size:10px}
+ .live-king-mode .live-reigning{padding:6px 9px;margin:7px 0;gap:7px;border-radius:9px}
+ .live-king-mode .live-reigning-icon{height:30px;width:30px;font-size:17px}
+ .live-king-mode .live-reigning small{font-size:9px;letter-spacing:.045em}
+ .live-king-mode .live-reigning>div{gap:1px}
+ .live-king-mode .live-reigning strong{font-size:17px}
+ .live-king-mode .live-king-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0 8px}
+ .live-king-mode .live-king-filters button{min-width:0;min-height:32px;padding:5px 2px;font-size:10px;white-space:nowrap;letter-spacing:-.1px}
+ .live-king-mode .live-king-filters button b{font-size:10px;margin-left:1px;padding:1px 3px}
+ .live-filter-full{display:none}
+ .live-king-mode .live-king-round{padding:6px;margin-bottom:9px;border-radius:10px}
+ .live-king-mode .live-round-head{gap:5px 6px;margin:0 1px 6px}
+ .live-king-mode .live-round-title{gap:5px}
+ .live-king-mode .live-round-title h3{font-size:15px}
+ .live-king-mode .live-round-title .live-match-status{font-size:10px;padding:3px 5px}
+ .live-king-mode .live-round-count{font-size:10px}
+ .live-king-mode .live-round-count b{font-size:12px}
+ .live-king-mode .live-round-progress{height:4px}
+ .live-king-mode .live-round-info{margin:0 1px 5px;gap:4px}
+ .live-king-mode .live-round-king,.live-king-mode .live-round-rest{font-size:10px;padding:3px 5px}
+ .live-king-mode .live-king-round.is-latest .live-round-king{display:none}
+ .live-king-mode .live-king-round.is-latest .live-round-info:not(:has(.live-round-rest)){display:none}
+ .swe-results-page.live-king-mode .live-round-grid{gap:5px}
+ .swe-results-page.live-king-mode .live-round-grid .live-match{
+   display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 5px;padding:6px 7px;border-radius:8px
+ }
+ .live-king-mode .live-round-grid .live-match-pitch{display:flex;align-items:center;gap:4px;margin:0;padding:0;border-bottom:0;min-width:0}
+ .live-king-mode .live-round-grid .live-match-pitch small{font-size:12px;flex:none}
+ .live-king-mode .live-round-grid .live-pitch-role{display:none}
+ .live-king-mode .live-round-grid .live-match-pitch strong{font-size:13px!important;line-height:1.2;overflow-wrap:anywhere}
+ .live-king-mode .live-round-grid .live-match-top{gap:5px}
+ .live-king-mode .live-round-grid .live-match-top .muted{font-size:9px;white-space:nowrap}
+ .live-king-mode .live-round-grid .live-match-top .live-match-status{font-size:9px;padding:3px 5px}
+ .swe-results-page.live-king-mode .live-round-grid .live-match-teams{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px;margin:0;align-items:stretch}
+ .live-king-mode .live-round-grid .live-match-side{padding:3px 4px;gap:2px;border-radius:5px}
+ .live-king-mode .live-round-grid .live-side-name{flex-direction:row;align-items:center;gap:3px;max-width:100%}
+ .live-king-mode .live-round-grid .live-match-side:last-child .live-side-name{flex-direction:row-reverse;align-items:center}
+ .live-king-mode .live-round-grid .live-color-dot{width:7px;height:7px}
+ .live-king-mode .live-round-grid .live-match-side strong{font-size:clamp(11px,3.3vw,14px);line-height:1.15;overflow-wrap:anywhere}
+ .live-king-mode .live-round-grid .live-match-side small{font-size:9px;line-height:1.15}
+ .swe-results-page.live-king-mode .live-round-grid .live-score{font-size:20px!important;padding:5px 7px!important;line-height:1}
+ .live-king-mode .live-score-block{gap:2px}
+ .live-king-mode .live-score-block .live-winner-points{font-size:9px;padding:1px 4px}
+ .live-king-mode .live-round-grid :is(.live-penalty,.live-draw-label,.live-match-sheet,.live-match-placeholder p){grid-column:1/-1}
+ .live-king-mode .live-round-grid :is(.live-penalty,.live-draw-label){font-size:10px;line-height:1.15;padding:0;margin:0}
+ .live-king-mode .live-round-grid .live-penalty.is-royal-retention{display:none}
+ .live-king-mode .live-round-grid .live-match-sheet{margin-top:0}
+ .live-king-mode .live-round-grid .live-match-sheet>summary{padding:3px 0 0;min-height:31px;align-items:center;font-size:11px;gap:4px}
+ .live-king-mode .live-round-grid .live-sheet-action{font-size:10px}
+ .live-king-mode .live-round-grid .live-sheet-body{padding-top:6px}
+ .live-king-mode .live-round-grid .live-sheet-team{padding:8px}
+ .live-king-mode .live-round-grid .live-sheet-player{padding:8px 0}
+ .live-king-mode .live-round-grid .live-match-placeholder p{margin:4px 0;font-size:11px}
+}
+@media(max-width:350px){
+ .live-king-mode .live-king-filters button{font-size:9px}
+ .live-king-mode .live-king-filters button b{font-size:9px;padding:1px 2px}
+ .live-king-mode .live-overview{gap:4px 7px}
+ .live-king-mode .live-nav button{font-size:9px}
+}

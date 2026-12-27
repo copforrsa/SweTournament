@@ -5,6 +5,7 @@ const key=v=>String(v??'');
 const done=m=>!!(m?.finished_at||m?.status==='finished');
 const status=m=>done(m)?'finished':m&&(m.started_at||['started','live','in_progress'].includes(key(m.status)))?'live':'scheduled';
 const order=m=>Number(m?.match_order)||0;
+function matchCounts(matches=[]){const counts={all:matches.length,live:0,finished:0,scheduled:0};for(const m of matches)counts[status(m)]++;return counts;}
 const explicitRound=m=>Number(key(m?.round_label).match(/\btour\s*(\d+)\b/i)?.[1])||0;
 const validTeam=(m,id)=>!!id&&[m.home_team_id,m.away_team_id].some(v=>key(v)===key(id));
 const role=(m,scoring)=>{
@@ -49,7 +50,7 @@ function create(tour,teams,matches,scoring){
   const playing=new Set(list.flatMap(m=>[key(m.home_team_id),key(m.away_team_id)]));
   const idle=teams.filter(t=>!playing.has(key(t.id)));
   const rest=count%2===1&&list.length===expected&&idle.length===1?idle[0].id:null;
-  return {number,matches:list,slots,expected:max,completed,status:stage,rest,kingMatch:slots.find(s=>s.role==='king'&&s.match)?.match||null};
+  return {number,matches:list,slots,expected:max,completed,status:stage,counts:matchCounts(list),rest,kingMatch:slots.find(s=>s.role==='king'&&s.match)?.match||null};
  });
  // A draw on Carrefour keeps the previous holder; no winner is invented.
  // The server's holder is a fallback ONLY for the current round / old data, never for historical rounds.
@@ -71,8 +72,8 @@ function create(tour,teams,matches,scoring){
   r.holderAfter=holder;
   r.kingDecided=!!(m&&done(m)&&validTeam(m,holder));
  }
- return {rounds:rounds.reverse(),custom,expected,holder:holder||null,pitchNames,rolesByMatch};
+ return {rounds:rounds.reverse(),custom,expected,holder:holder||null,pitchNames,rolesByMatch,counts:matchCounts(matches)};
 }
-root.SWELiveKingRounds={create,status};
+root.SWELiveKingRounds={create,status,matchCounts};
 if(typeof module==='object'&&module.exports)module.exports=root.SWELiveKingRounds;
 })(typeof window==='object'?window:globalThis);

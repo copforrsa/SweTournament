@@ -44,5 +44,16 @@ test('Smaller tournaments retain their real match count and odd-team rest inform
 test('Live loads round model and updated stylesheet before rendering',()=>{
  const html=require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../live.html'),'utf8');
  assert(html.indexOf('live-king-rounds132.js')>=0&&html.indexOf('./live.js?v=')>html.indexOf('live-king-rounds132.js'));
- assert.match(html,/live-dashboard130\.css\?v=132-rounds/);
+ assert.match(html,/live-dashboard130\.css\?v=133-mobile/);
+});
+
+test('Filter counts are individual matches, and a mixed tour remains visible under either matching filter',()=>{
+ const result=model();
+ assert.deepEqual(result.counts,{all:6,live:2,finished:4,scheduled:0});
+ assert.deepEqual(result.rounds[0].counts,{all:3,live:2,finished:1,scheduled:0});
+ assert.deepEqual(result.rounds[1].counts,{all:3,live:0,finished:3,scheduled:0});
+ assert.deepEqual(result.rounds.filter(r=>r.counts.live>0).map(r=>r.slots.length),[3]);
+ assert.deepEqual(result.rounds.filter(r=>r.counts.finished>0).map(r=>r.slots.length),[3,3]);
+ const custom={...m(7,'Carrefour','a','f',0,8,'in_progress'),king_custom_match:true};
+ assert.equal(model(tour,teams.slice(0,6),[...matches,custom]).counts.live,3);
 });
