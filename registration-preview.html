@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'self'">
   <title>SWÉ • Studio de prévisualisation</title>
-  <link rel="stylesheet" href="./registration-preview.css?v=4428">
-  <script src="./registration-preview.js?v=4428" defer></script>
+  <link rel="stylesheet" href="./registration-preview.css?v=140-current">
+  <script src="./registration-preview.js?v=140-current" defer></script>
 </head>
 <body>
   <header class="studio-header"><a class="studio-brand" href="#previewStage">SWÉ<span>STUDIO</span></a><div><strong>Parcours d’inscription</strong><p>Test visuel · joueurs fictifs · aucune inscription ni action réelle</p></div><span class="studio-badge">PRÉVISUALISATION</span></header>
@@ -20,10 +20,10 @@
           <label>Lieu / complexe<input name="venue" value="Arena · Boulogne" maxlength="140"></label>
           <label>Date<input name="date" type="date"  required></label>
           <label>Heure<input name="time" type="time" value="09:00"></label>
-          <label data-tournament>Format<select name="format"><option value="king_of_pitch">Roi du terrain</option><option value="classic">Tournoi classique</option><option value="swe_crown">La Couronne du SWÉ</option><option value="conquest">Conquête</option><option value="fast_conquest">Fast Conquête</option></select></label>
+          <label data-tournament>Format<select name="format"><option value="swe_crown">Roi du terrain</option><option value="king_of_pitch">Ancien Roi du terrain (archives)</option><option value="classic">Tournoi classique</option><option value="conquest">Conquête</option><option value="fast_conquest">Fast Conquête</option></select></label>
           <label data-tournament>Joueurs par équipe<select name="teamSize"><option value="5">5</option><option value="4">4</option><option value="6">6</option></select></label>
           <label>Inscrits fictifs<input name="count" type="number" value="14" min="0" max="60" required></label>
-          <label>Capacité<input name="capacity" type="number" value="35" min="2" max="60" required></label>
+          <label>Capacité<input name="capacity" type="number" value="30" min="2" max="60" required></label>
           <label>Participation (€)<input name="fee" type="number" value="9" min="0" max="999" step="0.01"></label>
           <label>Durée d’un match (min)<input name="duration" type="number" value="10" min="1" max="120"></label>
           <label>Fin des inscriptions<input name="deadline" type="datetime-local" ></label>
@@ -41,11 +41,11 @@
         <div class="studio-config-actions"><button class="studio-primary" type="submit">Générer la prévisualisation</button><button type="button" id="emptyInstructions">Tester sans consigne</button></div><p id="configFeedback" role="status"></p>
       </form>
     </details>
-    <section class="studio-toolbar" aria-label="Scénario de test"><label>Type d’événement<select id="previewType"><option value="tournament">🏆 Tournoi SWÉ</option><option value="simple">⚽ SWÉ simple</option></select></label><label>Phase à simuler<select id="previewPhase"><option value="open">1 · Inscriptions ouvertes</option><option value="closed">2 · Inscriptions closes</option><option value="review">3 · Équipes en validation</option><option value="ready">4 · Équipes validées</option><option value="live">5 · Premier match commencé</option><option value="finished">6 · Tournoi terminé · notation ouverte</option><option value="expired">7 · Notation clôturée après 48 h</option></select></label><div class="studio-sizes" role="group" aria-label="Largeur de prévisualisation"><button type="button" data-size="full" aria-pressed="true">Ordinateur</button><button type="button" data-size="768" aria-pressed="false">Tablette</button><button type="button" data-size="390" aria-pressed="false">Mobile</button></div></section>
-    <div id="previewStage" class="preview-stage"><div id="previewPage" class="preview-page"></div></div>
+    <section class="studio-toolbar" aria-label="Scénario de test"><label>Type d’événement<select id="previewType"><option value="tournament">🏆 Tournoi SWÉ</option><option value="simple">⚽ SWÉ simple</option></select></label><label data-simple hidden>Profil simulé<select id="previewRole"><option value="member">Membre</option><option value="visitor">Visiteur</option><option value="invited">Invité</option></select></label><label>Phase à simuler<select id="previewPhase"><option value="open">1 · Inscriptions ouvertes</option><option value="closed">2 · Inscriptions closes</option><option value="review">3 · Équipes en validation</option><option value="ready">4 · Équipes validées</option><option value="live">5 · Premier match commencé</option><option value="finished">6 · Tournoi terminé · notation ouverte</option><option value="expired">7 · Notation clôturée après 48 h</option></select></label><div class="studio-sizes" role="group" aria-label="Largeur de prévisualisation"><button type="button" data-size="full" aria-pressed="true">Ordinateur</button><button type="button" data-size="768" aria-pressed="false">Tablette</button><button type="button" data-size="390" aria-pressed="false">Mobile</button></div></section>
+    <div id="previewStage" class="preview-stage"><div id="previewPage" class="preview-page" aria-live="polite"></div></div>
     <p class="studio-bottom">Aperçu indépendant des liens d’inscription en production. Les consignes et changements restent dans ce test.</p>
   </main>
-  <dialog id="previewDialog"><button type="button" id="closePreviewDialog" aria-label="Fermer">×</button><div id="previewDialogBody"></div></dialog>
+  
 </body>
 </html>
 

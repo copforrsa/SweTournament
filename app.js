@@ -4286,6 +4286,17 @@ function renderTournaments(){
   updateTournamentCountdowns();
 }
 
+function archiveTeamGrid(teams,roster,players,standings,hasWinner){
+  const order=new Map(standings.map((x,i)=>[String(x.id),i]));
+  const names=new Map(players.map(x=>[String(x.id),x.name]));
+  const sorted=(teams||[]).slice().sort((a,b)=>(order.get(String(a.id))??999)-(order.get(String(b.id))??999));
+  if(!sorted.length)return '<p class="muted">Aucune équipe enregistrée.</p>';
+  return '<div class="archive-team-grid">'+sorted.map(team=>{
+    const rank=order.get(String(team.id)),won=rank===0&&hasWinner;
+    const ids=[...new Set(roster.filter(row=>String(row.team_id)===String(team.id)).map(row=>String(row.player_id)))];
+    return '<article class="archive-team-card'+(won?' archive-team-winner':'')+'"><header>'+historyRankingTeamLabel(team)+(rank!==undefined?'<span class="archive-team-rank">'+(won?'🏆 Vainqueur':'#'+(rank+1))+'</span>':'')+'</header>'+(ids.length?'<ol>'+ids.map(id=>'<li>'+esc(names.get(id)||'Joueur')+'</li>').join('')+'</ol>':'<p class="muted">Composition non enregistrée.</p>')+'</article>';
+  }).join('')+'</div>';
+}
 async function showTournamentHistory(t){
   const {data:teams,error:te}=await sb.from('teams').select('*').eq('tournament_id',t.id).order('created_at');
   if(te)return toast(te.message);
@@ -4298,6 +4309,12 @@ async function showTournamentHistory(t){
     if(error)return toast(error.message);
     goals=data||[];
   }
+  const [rosterResult,assignmentResult]=await Promise.all([
+    teams?.length?sb.from('team_players').select('*').in('team_id',teams.map(x=>x.id)):Promise.resolve({data:[]}),
+    mids.length?sb.from('match_player_assignments').select('*').in('match_id',mids):Promise.resolve({data:[]})
+  ]);
+  const archiveTeamPlayers=rosterResult.data||[];
+  const archiveAssignments=assignmentResult.data||[];
   const teamMap=new Map((teams||[]).map(x=>[x.id,x.name]));
   // Ne jamais attribuer un point pour un match programmé (ex. 0–0 après archivage).
   const finishedMatches=(matches||[]).filter(m=>m.status==='finished');
@@ -4345,13 +4362,19 @@ async function showTournamentHistory(t){
         '</div>';
     }).join('');
     return '<div class="player" style="padding:10px 0">'+
-      '<div class="muted" style="font-weight:700;margin-bottom:4px">Match '+(i+1)+'</div>'+
-      '<div style="font-size:1.05rem">'+esc(teamMap.get(m.home_team_id)||'?')+' <b>'+m.home_score+' - '+m.away_score+'</b> '+esc(teamMap.get(m.away_team_id)||'?')+'</div>'+
+      '<div class="archive-match-label">Match '+(m.match_order||i+1)+(m.pitch?' · '+esc(m.pitch):'')+'</div>'+
+      '<div class="history-scoreline">'+historyTeamName116(m,'home',teamMap.get(m.home_team_id))+'<div class="score">'+m.home_score+' - '+m.away_score+'</div>'+historyTeamName116(m,'away',teamMap.get(m.away_team_id))+'</div>'+
       (goalLines||'<div class="small muted" style="margin-top:5px">Aucun buteur enregistré</div>')+
       '</div>';
   }).join('');
 
   const champion=stats[0]?.name||'Résultats disponibles';
+  const ratingsEnabled=S.workspaceFeatures?.player_ratings_enabled!==false;
+  const historyMvp=ratingsEnabled&&window.SWETournamentMVP
+    ?(assignmentResult.error?'<section class="history-card"><h2>🏅 Distinctions individuelles</h2><p class="muted">Les notes ne sont pas disponibles pour le moment.</p></section>':window.SWETournamentMVP.render({tournament:t,matches:matches||[],goals,assignments:archiveAssignments,players:S.players,teams}))
+    :'';
+  const rosterHtml=rosterResult.error?'<p class="muted">Compositions indisponibles pour le moment.</p>':archiveTeamGrid(teams,archiveTeamPlayers,S.players,stats,!tournamentInterrupted(t)&&finishedMatches.length>0);
+
   panel.innerHTML=
     '<div style="margin-bottom:14px"><button id="backToTournamentArchives" type="button">← Retour aux archives</button></div>'+
     '<section class="history-live-hero">'+
@@ -4359,15 +4382,17 @@ async function showTournamentHistory(t){
       '<div class="history-live-date">📅 '+esc(t.tournament_date||'Date non renseignée')+'<div style="margin-top:8px">🏆 Saison : '+esc(seasonNameForTournament(t))+'</div></div>'+
     '</section>'+
     '<section class="history-summary-grid">'+
-      (tournamentInterrupted(t)?'<article><span>Tournoi interrompu</span><b>Aucun vainqueur</b></article>':'<article><span>🏆 VAINQUEUR</span><b>'+esc(champion)+'</b></article>')+
+      ((tournamentInterrupted(t)||!finishedMatches.length)?'<article><span>Tournoi sans résultat complet</span><b>Aucun vainqueur</b></article>':'<article><span>🏆 VAINQUEUR</span><b>'+esc(champion)+'</b></article>')+
       '<article><span>⚽ MATCHS JOUÉS</span><b>'+finishedMatches.length+'</b></article>'+
-      '<article><span>🔥 BUTS MARQUÉS</span><b>'+goals.length+'</b></article>'+
+      '<article><span>🔥 BUTS MARQUÉS</span><b>'+finishedMatches.reduce((n,m)=>n+Number(m.home_score||0)+Number(m.away_score||0),0)+'</b></article>'+
     '</section>'+
+    historyMvp+
     '<section class="history-results-grid">'+
       '<article class="history-card history-ranking"><h2>'+(tournamentInterrupted(t)?'Classement partiel':'🏆 Classement final')+'</h2>'+(teamRows||'<p class="muted">Aucun classement.</p>')+(kingFormat?'<p class="muted small">👑 '+kingScoring.legend+' Seuls les matchs terminés comptent.</p>':'')+'</article>'+
       '<article class="history-card"><h2>⚽ Buteurs du tournoi</h2>'+(scorerRows||'<p class="muted">Aucun buteur.</p>')+'</article>'+
       '<article class="history-card"><h2>🎯 Passeurs du tournoi</h2>'+(assistRows||'<p class="muted">Aucun passeur.</p>')+'</article>'+
     '</section>'+
+    '<section class="history-card archive-roster-section"><h2>👥 Composition des équipes</h2>'+rosterHtml+'</section>'+
     '<section class="history-card history-match-card"><div class="history-card-heading"><div><span>FEUILLE DE MATCH</span><h2>📋 Tous les résultats</h2></div><button id="closeHistoryPanel">← Retour aux archives</button></div>'+(matchRows||'<p class="muted">Aucun match enregistré.</p>')+'</section>';
   const returnToArchives=()=>{const view=$('#view-tournaments');if(view)view.dataset.tournamentPane='archives';setView('tournaments');};
   $('#backToTournamentArchives').onclick=returnToArchives;
@@ -6834,19 +6859,22 @@ async function loadPublicPage(token,bootState){
       return;
     }
     const tteams=teams.filter(x=>x.tournament_id===ht.id);
-    const tmatches=matches.filter(x=>x.tournament_id===ht.id).sort((a,b)=>(a.match_order||0)-(b.match_order||0));
+    const allHistoryMatches=matches.filter(x=>x.tournament_id===ht.id);
+    const tmatches=allHistoryMatches.filter(m=>m.status==='finished').sort((a,b)=>(a.match_order||0)-(b.match_order||0));
     const mids=new Set(tmatches.map(m=>m.id));
     const tgoals=goals.filter(g=>mids.has(g.match_id));
     const tmap2=new Map(tteams.map(x=>[x.id,x.name]));
     const pmap2=new Map(players.map(x=>[x.id,x]));
     const standings=tteams.map(x=>({id:x.id,name:x.name,color:x.color,mj:0,v:0,n:0,d:0,bp:0,bc:0,pts:0}));
     const sm=new Map(standings.map(x=>[x.id,x]));
+    const kingScoring=globalThis.SWEKingScoring.create(ht,allHistoryMatches);
     tmatches.forEach(m=>{
       const a=sm.get(m.home_team_id),z=sm.get(m.away_team_id);if(!a||!z)return;
       a.mj++;z.mj++;a.bp+=m.home_score;a.bc+=m.away_score;z.bp+=m.away_score;z.bc+=m.home_score;
-      if(m.home_score>m.away_score){a.v++;z.d++;a.pts+=3}else if(m.away_score>m.home_score){z.v++;a.d++;z.pts+=3}else{a.n++;z.n++;a.pts++;z.pts++}
+      const winner=kingScoring.winner(m),points=kingScoring.victoryPoints(m);
+      if(winner===m.home_team_id){a.v++;z.d++;a.pts+=points}else if(winner===m.away_team_id){z.v++;a.d++;z.pts+=points}else{a.n++;z.n++;a.pts++;z.pts++}
     });
-    standings.sort((a,z)=>z.pts-a.pts||(z.bp-z.bc)-(a.bp-a.bc)||z.bp-a.bp);
+    standings.sort((a,z)=>z.pts-a.pts||(z.bp-z.bc)-(a.bp-a.bc)||z.bp-a.bp||a.name.localeCompare(z.name,'fr'));
     const teamRows=standings.map((x,i)=>'<div class="rank history-ranking-row"><b>'+(i+1)+'</b><span class="history-ranking-team-cell">'+historyRankingTeamLabel(x)+'<span class="muted history-ranking-team-meta">('+x.mj+' MJ • '+(x.bp-x.bc>=0?'+':'')+(x.bp-x.bc)+')</span></span><b class="right">'+x.pts+' pts</b></div>').join('');
     const stats=new Map(players.map(x=>[x.id,{id:x.id,name:x.name,g:0,a:0,guest:x.is_group_member===false,guest_of:x.guest_of_player_id}]));
     tgoals.forEach(g=>{if(!g.is_own_goal&&stats.has(g.scorer_player_id))stats.get(g.scorer_player_id).g++;if(g.assister_player_id&&stats.has(g.assister_player_id))stats.get(g.assister_player_id).a++});
@@ -6863,7 +6891,7 @@ async function loadPublicPage(token,bootState){
         return '<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+pos+'</b><span><b>'+esc(x.name)+'</b>'+(x.guest?' <span class="guest-badge">Invité</span>':'')+''+extra+'</span><b class="right">'+right+'</b></div>';
       }).join('');
     };
-    const historyMvp=publicPlayerRatingsEnabled&&window.SWETournamentMVP?window.SWETournamentMVP.render({tournament:ht,matches:tmatches,goals:tgoals,assignments:matchAssignments,players,teams:tteams}):'';
+    const historyMvp=publicPlayerRatingsEnabled&&window.SWETournamentMVP?window.SWETournamentMVP.render({tournament:ht,matches:allHistoryMatches,goals:goals.filter(g=>allHistoryMatches.some(m=>m.id===g.match_id)),assignments:matchAssignments,players,teams:tteams}):'';
     const matchRows=tmatches.map((m,i)=>{
       const mg=tgoals.filter(g=>g.match_id===m.id);
       const goalBlock=(teamId)=>{
@@ -6893,23 +6921,16 @@ async function loadPublicPage(token,bootState){
           historyTeamName116(m,'away',tmap2.get(m.away_team_id))+
           '<div class="history-goals home">'+goalBlock(m.home_team_id)+'</div>'+
           '<div class="history-goals away">'+goalBlock(m.away_team_id)+'</div>'+
-        '</div>'+(publicPlayerRatingsEnabled?(window.SWERatingV2?.cleanSheetHtml(m,matchAssignments,players,tteams)||''):'')+notesHtml+'</div>';
+        '</div>'+(publicPlayerRatingsEnabled?(window.SWERatingV2?.cleanSheetHtml(m,matchAssignments,players,tteams)||''):'')+(notesHtml?'<details class="archive-match-notes"><summary>Notes des joueurs</summary>'+notesHtml+'</details>':'')+'</div>';
     }).join('');
-    const standingOrder=new Map(standings.map((x,i)=>[x.id,i]));
-    const sortedHistoryTeams=tteams.slice().sort((a,b)=>(standingOrder.get(a.id)??999)-(standingOrder.get(b.id)??999)||String(a.name).localeCompare(String(b.name)));
-    const teamsRows='<div style="display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px">'+sortedHistoryTeams.map(team=>{
-      const ids=teamPlayers.filter(tp=>tp.team_id===team.id).map(tp=>tp.player_id);
-      const rank=(standingOrder.get(team.id)??999)+1;
-      const won=rank===1&&!tournamentInterrupted(ht);
-      return '<div class="team" style="min-width:230px;flex:0 0 230px;'+(won?'border:2px solid #d6a800;box-shadow:0 3px 12px rgba(214,168,0,.14);':'')+'"><div class="row" style="justify-content:space-between"><b>'+(won?'👑 ':'')+esc(team.name)+'</b><span class="guest-badge">'+(won?'🏆 Vainqueur':'#'+rank)+'</span></div>'+ids.map(id=>'<div class="small" style="margin-top:6px">'+esc(pmap2.get(id)?.name||'?')+'</div>').join('')+'</div>';
-    }).join('')+'</div>';
+    const teamsRows=archiveTeamGrid(tteams,teamPlayers,players,standings,!tournamentInterrupted(ht)&&tmatches.some(m=>m.status==='finished'));
     $('#publicView').innerHTML=
       '<header class="top"><div class="row" style="justify-content:space-between"><div><h1>⚽ '+esc(ht.name||'SWÉ TOURNAMENT 5/5')+'</h1><div class="public-sub">'+ht.tournament_date+' • Historique</div></div><button id="backPublic" style="white-space:normal">← Retour à l’inscription</button></div></header>'+
-      '<div class="card"><h2 class="sectiontitle">👥 Équipes</h2>'+ (teamsRows||'<p class="muted">Aucune équipe.</p>') +'</div>'+
+      historyMvp+
+      '<div class="card archive-roster-section"><h2 class="sectiontitle">👥 Composition des équipes</h2>'+ (teamsRows||'<p class="muted">Aucune équipe.</p>') +'</div>'+
       '<div class="card"><h2 class="sectiontitle">'+(tournamentInterrupted(ht)?'Classement partiel · Aucun vainqueur':'🏆 Classement final')+'</h2>'+ (teamRows||'<p class="muted">Aucun classement.</p>') +'</div>'+
       '<div class="grid g2"><div class="card"><h2 class="sectiontitle">⚽ Buteurs</h2><div id="historyScorersBox">'+(historyRankRows(scor,'g')||'<p class="muted">Aucun buteur.</p>')+'</div>'+(scor.length>10?'<button id="historyToggleScorers" style="margin-top:10px">Développer</button>':'')+'</div>'+
       '<div class="card"><h2 class="sectiontitle">🎯 Passeurs</h2><div id="historyAssistsBox">'+(historyRankRows(ass,'a')||'<p class="muted">Aucun passeur.</p>')+'</div>'+(ass.length>10?'<button id="historyToggleAssists" style="margin-top:10px">Développer</button>':'')+'</div></div>'+
-      historyMvp+
       '<div class="card"><h2 class="sectiontitle">📋 Résultats & notes</h2>'+ (matchRows||'<p class="muted">Aucun match.</p>') +'</div>';
     let histScExpanded=false,histAssExpanded=false;
     if($('#historyToggleScorers'))$('#historyToggleScorers').onclick=()=>{histScExpanded=!histScExpanded;$('#historyScorersBox').innerHTML=historyRankRows(scor,'g',histScExpanded);$('#historyToggleScorers').textContent=histScExpanded?'Réduire':'Développer';};

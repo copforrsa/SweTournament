@@ -1,0 +1,110 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><title>Aperçu du tournoi SWÉ</title><link rel="stylesheet" href="./styles.css?v=140-archives"><link rel="stylesheet" href="./registration-presentation.css?v=compo-contrast124"><link rel="stylesheet" href="./roster39.css?v=88"><link rel="stylesheet" href="./registration-preview-frame.css?v=140"><link rel="stylesheet" href="./tournament-mvp119.css?v=125-clean-sheet"></head><body><div class="app"><section id="publicView">
+    <header class="top">
+      <h1 class="public-title"><img src="/assets/logo-swe-tournament.png" class="brand-mark" alt="SWÉ"><span id="publicWorkspaceName">SWÉ TOURNAMENT 5/5</span></h1>
+      <div class="public-sub">Consultation publique • lecture seule</div>
+    </header>
+
+    <div class="card" id="publicEntryChoiceCard">
+      <div style="text-align:center;margin-bottom:14px">
+        <h2 class="sectiontitle" style="font-size:1.35rem">⚽ Comment tu viens dimanche ?</h2>
+        <div class="muted" style="line-height:1.6">Tu peux venir seul, avec tes potes ou ton équipe. Ce tournoi est réservé aux membres du groupe du <b>Swé Arena Dimanche 9h</b>. Si tu n’es pas membre, tu dois obligatoirement être invité par un membre du groupe. Un membre peut inviter quelqu’un même s’il ne participe pas lui-même au tournoi. Pour créer une équipe, utilise le code fourni par l’administrateur du groupe.</div>
+      </div>
+      <div id="publicQuickStats" class="grid g3" style="gap:10px;margin:0 0 14px"></div>
+      <div class="grid g2" style="gap:12px">
+        <button id="chooseSoloMode" type="button" style="padding:0;border:0;background:linear-gradient(145deg,#0f5132,#198754);color:white;border-radius:18px;overflow:hidden;text-align:left;box-shadow:0 10px 24px rgba(15,81,50,.18)">
+          <div style="padding:22px">
+            <div style="font-size:2.5rem;margin-bottom:8px">🙋🏽‍♂️⚽</div>
+            <div style="font-size:1.2rem;font-weight:800">Je m’inscris / mes invités</div>
+            <div style="font-size:.9rem;opacity:.9;margin-top:5px">Inscription individuelle et ajout d’invités.</div>
+            <div style="margin-top:13px;font-weight:700">Choisir →</div>
+          </div>
+        </button>
+        <button id="chooseTeamMode" type="button" style="padding:0;border:0;background:linear-gradient(145deg,#173b67,#2463a9);color:white;border-radius:18px;overflow:hidden;text-align:left;box-shadow:0 10px 24px rgba(23,59,103,.18)">
+          <div style="padding:22px">
+            <div style="font-size:2.5rem;margin-bottom:8px">👥🔥</div>
+            <div style="font-size:1.2rem;font-weight:800">Je viens en équipe</div>
+            <div style="font-size:.9rem;opacity:.9;margin-top:5px">« On arrive ensemble, on joue ensemble. »</div>
+            <div style="margin-top:13px;font-weight:700">Créer mon équipe →</div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="publicRegistrationCard">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div>
+          <h2 class="sectiontitle">🙋🏽‍♂️ Mon inscription & mes invités</h2>
+          <div class="muted">Même si tu es inscrit dans une équipe, tu peux revenir ici pour ajouter tes invités.</div>
+        </div>
+        <button id="backFromSoloMode" type="button">← Changer</button>
+      </div>
+      <div id="publicRegistration" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card hidden" id="publicTeamBuilderCard">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div>
+          <h2 class="sectiontitle">👥 Je viens en équipe</h2>
+          <div class="muted">« On arrive ensemble, on joue ensemble. »</div>
+        </div>
+        <button id="backFromTeamMode" type="button">← Changer</button>
+      </div>
+      <div id="publicTeamBuilder" style="margin-top:12px"></div>
+    </div>
+
+    <div class="grid g3" style="align-items:start">
+      <div class="card">
+        <h2 class="sectiontitle">🏆 Meilleurs buteurs de la saison</h2>
+        <div id="publicSeasonScorers"></div>
+        <button id="togglePublicSeasonScorers" type="button" class="hidden" style="margin-top:10px">Développer</button>
+      </div>
+      <div class="card">
+        <h2 class="sectiontitle">🎯 Meilleurs passeurs de la saison</h2>
+        <div id="publicSeasonAssists"></div>
+        <button id="togglePublicSeasonAssists" type="button" class="hidden" style="margin-top:10px">Développer</button>
+      </div>
+      <section id="publicTournamentTopFive" class="card swe-top-five hidden" aria-label="Top 5 joueurs du tournoi"></section>
+    </div>
+
+    <div class="card">
+      <h2 class="sectiontitle">⭐ Top Player de la saison</h2>
+      <p class="muted">La moyenne est calculée à partir des notes obtenues sur l’ensemble des matchs réellement disputés.</p>
+      <div id="publicTopPlayerSeasonWrap" class="hidden">
+        <div id="publicSeasonTopPlayers"></div>
+      </div>
+      <div id="publicSeasonWins" class="hidden"></div>
+      <button id="togglePublicSeasonWins" type="button" class="hidden">Développer</button>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
+        <div>
+          <h2 class="sectiontitle" style="margin-bottom:4px">📋 Dernier tournoi</h2>
+          <div class="muted" id="publicLastTournamentCaption">Retrouve les résultats, les buteurs, les passeurs et les performances individuelles du dernier tournoi terminé.</div>
+        </div>
+        <button id="toggleLastTournamentPublic" type="button">Afficher</button>
+      </div>
+      <div id="publicLastTournamentDetails" class="hidden" style="margin-top:14px">
+        <div class="card">
+          <h3>🏆 Classement des équipes du dernier tournoi</h3>
+          <div id="publicTeamRanking"></div>
+        </div>
+        <div class="card">
+          <h3>👥 Équipes & couleurs des maillots</h3>
+          <div id="publicTeams"></div>
+        </div>
+        <h3>📋 Résultats & notes</h3>
+        <div id="publicResults"></div>
+        <div class="grid g2" style="margin-top:18px;align-items:start">
+          <div class="player"><h3 style="margin:0 0 8px">⚽ Buteurs du tournoi</h3><div id="publicTournamentScorers"></div><button id="togglePublicTournamentScorers" type="button" class="hidden" style="margin-top:10px">Développer</button></div>
+          <div class="player"><h3 style="margin:0 0 8px">🎯 Passeurs du tournoi</h3><div id="publicTournamentAssists"></div><button id="togglePublicTournamentAssists" type="button" class="hidden" style="margin-top:10px">Développer</button></div>
+        </div>
+        <div id="publicTournamentTopPlayerWrap" class="player hidden" style="margin-top:12px;background:#fff8e8;border:1px solid #f2d18a"><h3 style="margin:0 0 8px">⭐ Top Player du tournoi</h3><div id="publicTournamentTopPlayers"></div><button id="togglePublicTournamentTopPlayers" type="button" class="hidden" style="margin-top:10px">Développer</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sectiontitle">🗂 Historique</h2>
+      <div id="publicHistory"></div>
+    </div>
+  </section></div><script src="./rating-v2.js?v=125-clean-sheet" defer></script><script src="./tournament-mvp119.js?v=125-clean-sheet" defer></script><script src="./registration-presentation.js?v=139-king" defer></script><script src="./registration-preview-fixtures.js?v=140" defer></script></body></html>

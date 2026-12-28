@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),test=require('node:test'),fs=require(
 const {stages,joinStatus,kingRules}=require('../registration-preview.js');
 test('Tournament and simple match each have their real lifecycle',()=>{
  assert.deepEqual(stages('tournament').map(([key])=>key),['open','closed','review','ready','live','finished','expired']);
- assert.deepEqual(stages('simple').map(([key])=>key),['open','full','closed','finished','expired']);
+ assert.deepEqual(stages('simple').map(([key])=>key),['open','full','ready','closed','finished','expired']);
 });
 test('Simple event modes preserve invitations, requests and full capacity',()=>{
  for(const access of ['auto','link','private','manual']) {
@@ -24,9 +24,13 @@ test('Studio remains isolated and supports both workflows',()=>{
  assert.match(html,/value="simple"/);
  assert.match(html,/data-size="390"/);
  assert.doesNotMatch(js,/\b(fetch|XMLHttpRequest|sendBeacon|localStorage|sessionStorage)\s*\(/);
- assert.match(js,/Viens-tu seul ou avec des invités/);
- assert.match(js,/Participes-tu au tournoi/);
- assert.match(js,/Que veux-tu modifier/);
- assert.match(js,/Motif de désinscription/);
- assert.match(js,/Gérer ma 3e mitan/);
+ assert.match(js,/setAttribute\('sandbox','allow-scripts'\)/);
+ const tournament=read('registration-preview-tournament.html'),simple=read('registration-preview-simple.html'),fixtures=read('registration-preview-fixtures.js');
+ assert.match(tournament,/registration-presentation\.js/);
+ assert.match(simple,/swe-public\.js/);
+ assert.match(fixtures,/SWERegistrationPresentation\.mount/);
+ assert.match(fixtures,/SWEPreviewSimpleTeams/);
+ assert.match(tournament,/connect-src 'none'/);
+ assert.match(simple,/connect-src 'none'/);
+ assert.equal(read('registration-preview-simple-teams.js').includes(read('simple-swe-page-v4350.js').split('function renderSimpleTeams')[1].split('function format63')[0]),true,'The simple preview uses the same composition renderer');
 });
