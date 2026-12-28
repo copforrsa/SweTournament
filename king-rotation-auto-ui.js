@@ -259,6 +259,74 @@ function mountOpening102(current,panel,teams){
  };
 }
 
+
+function crownRoundActions(current,panel,teams,playing,r,completed){
+ if(!(admin()||(typeof hasAdminOps==='function'&&hasAdminOps()))||current.status==='finished')return;
+ const locks=m=>m.status==='finished'||!!m.started_at||!!m.finished_at||Number(m.home_score||0)>0||Number(m.away_score||0)>0||
+   (Array.isArray(m.substitutions)&&m.substitutions.length>0)||Object.keys(m.rating_actions||{}).length>0||
+   !!m.home_goalkeeper_id||!!m.away_goalkeeper_id||(S.goals||[]).some(g=>String(g.match_id)===String(m.id));
+ const board=make('div');board.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:12px';
+ const edit=make('button','✏️ Modifier les matchs du tour');edit.type='button';
+ const finish=make('button','🏁 Terminer le tournoi');finish.type='button';finish.className='primary';
+ const eligible=playing.length===3&&playing.filter(m=>!locks(m)).length>0;
+ edit.disabled=!eligible;edit.title=eligible?'Réorganiser les rencontres non jouées':'Les rencontres en cours de jeu ou terminées sont protégées.';
+ const canFinish=playing.length===0||playing.every(m=>m.status==='finished')||playing.every(m=>!locks(m));
+ finish.disabled=!canFinish;finish.title=canFinish?'Clôturer et retirer uniquement les matchs proposés mais non joués':'Termine les trois matchs de ce tour avant de clôturer.';
+ board.append(edit,finish);panel.append(board);
+ if(!canFinish){const info=make('p','Termine les trois matchs du tour avant de clôturer le tournoi.');info.className='muted';panel.append(info);}
+ finish.onclick=async()=>{
+  if(pending||!confirm('Terminer le tournoi ? Les résultats enregistrés seront conservés. Le prochain tour, s’il est entièrement vierge, sera retiré.'))return;
+  pending=true;finish.disabled=true;edit.disabled=true;
+  try{const {error}=await sb.rpc('finish_tournament_with_payment_report',{p_tournament_id:current.id});if(error)throw error;
+   if(S.activeTour===current.id)S.activeTour=null;await loadAll();toast('Tournoi terminé ✅');
+  }catch(error){toast(error?.message||'Clôture impossible');finish.disabled=!canFinish;edit.disabled=!eligible;}finally{pending=false}
+ };
+ edit.onclick=()=>{
+  if(pending||!eligible)return;
+  edit.disabled=true;
+  const editor=make('div');editor.style.cssText='margin-top:12px;border:1px solid #d5ac55;border-radius:12px;padding:12px;background:white';
+  editor.append(make('h4','Réorganiser le tour '+r),make('p','Sélectionne une équipe : sa place sera échangée avec celle déjà sélectionnée. Les matchs joués ou renseignés restent bloqués.'));
+  const picks=[],feedback=make('p');feedback.setAttribute('role','status');feedback.style.cssText='font-size:13px;font-weight:700;color:#79510c';
+  const actions=make('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px';
+  const save=make('button','Enregistrer les rencontres');save.type='button';save.className='primary';save.disabled=true;
+  const cancel=make('button','Annuler');cancel.type='button';actions.append(save,cancel);
+  for(const m of playing){
+   const section=make('section');section.style.cssText='padding:10px 0;border-bottom:1px solid #e8e2d3';
+   const locked=locks(m);const label=make('p',(m.rotation_role==='king'?'👑 ':'')+(m.pitch||'Terrain')+' · Match '+m.match_order+(locked?' · 🔒 Protégé':''));label.style.cssText='font-weight:800;margin:0 0 7px';section.append(label);
+   const row=make('div');row.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px';
+   for(const [key,caption] of [['home_team_id','Équipe 1'],['away_team_id','Équipe 2']]){
+    const wrap=make('label',caption);wrap.style.cssText='display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;font-weight:700';
+    const select=make('select');select.style.cssText='width:100%;min-width:0';select.setAttribute('aria-label',(m.pitch||'Terrain')+' '+caption);
+    for(const t of teams){const option=make('option',t.name);option.value=String(t.id);select.append(option)}
+    select.value=String(m[key]);select.disabled=locked;select.dataset.previous=select.value;
+    picks.push({m,key,select,original:select.value});wrap.append(select);row.append(wrap);
+   }
+   section.append(row);editor.append(section);
+  }
+  const dirty=()=>picks.some(x=>x.select.value!==x.original);
+  const check=()=>{const v=picks.map(x=>x.select.value);save.disabled=pending||!dirty()||v.some(x=>!x)||new Set(v).size!==6;};
+  for(const x of picks)x.select.addEventListener('change',()=>{
+   const next=x.select.value,prev=x.select.dataset.previous;
+   const other=picks.find(y=>y!==x&&y.select.value===next);
+   if(other?.select.disabled){x.select.value=prev;feedback.textContent='Cette équipe participe à un match protégé.';check();return;}
+   if(other){other.select.value=prev;other.select.dataset.previous=prev}
+   x.select.dataset.previous=x.select.value;feedback.textContent='';check();
+  });
+  editor.append(feedback,actions);panel.append(editor);
+  cancel.onclick=()=>{editor.remove();edit.disabled=false;};
+  save.onclick=async()=>{
+   if(pending||save.disabled)return;
+   if(!confirm('Enregistrer ce tour modifié par l’administrateur ? La rotation automatique reprendra après les trois résultats. Les points restent liés au terrain effectivement joué.'))return;
+   const roster=playing.map(m=>({match_id:m.id,home_team_id:picks.find(p=>p.m.id===m.id&&p.key==='home_team_id').select.value,away_team_id:picks.find(p=>p.m.id===m.id&&p.key==='away_team_id').select.value}));
+   pending=true;save.disabled=true;cancel.disabled=true;finish.disabled=true;feedback.textContent='Enregistrement…';
+   try{const {data,error}=await sb.rpc('swe_crown_edit_round_v2',{p_tournament_id:current.id,p_round:r,p_matches:roster});if(error)throw error;
+    panel.dataset.signature='';await refresh();toast((data?.modified||0)+' rencontre(s) modifiée(s) ✅');
+   }catch(error){feedback.textContent=error?.message||'Modification impossible';cancel.disabled=false;finish.disabled=!canFinish;}
+   finally{pending=false;check();}
+  };
+ };
+}
+
 function mount(){
   const current=tour();
   let panel=document.getElementById('sweKingCircuit');
@@ -280,13 +348,14 @@ function mount(){
     if(!current.rotation_state?.initialized){mountOpening102(current,panel,teams);return;}
     const matches=(S.matches||[]).filter(m=>String(m.tournament_id)===String(current.id));
     const r=Number(current.rotation_state?.round||1), completed=matches.filter(m=>m.status==='finished'),
-      playing=matches.filter(m=>Math.ceil(Number(m.match_order)/3)===r),
+      playing=matches.filter(m=>Math.ceil(Number(m.match_order)/3)===r).sort((a,b)=>a.match_order-b.match_order),
       visited=new Set(completed.filter(m=>m.rotation_role==='king').flatMap(m=>[String(m.home_team_id),String(m.away_team_id)]));
-    const signature=JSON.stringify(['crown',current.id,r,current.rotation_state?.complete,completed.length,matches.map(m=>[m.id,m.status,m.home_score,m.away_score]),teams.map(t=>[t.id,t.name])]);
+    const signature=JSON.stringify(['crown',current.id,current.status,r,current.rotation_state?.complete,current.rotation_state?.manual_revision,completed.length,matches.map(m=>[m.id,m.status,m.home_team_id,m.away_team_id,m.home_score,m.away_score,m.started_at,m.substitutions,m.rating_actions,m.home_goalkeeper_id,m.away_goalkeeper_id]),teams.map(t=>[t.id,t.name])]);
     if(panel.dataset.signature===signature)return;
     panel.dataset.signature=signature;panel.replaceChildren();
     panel.append(make('h3','👑 Roi du terrain'));
-    panel.append(make('p',current.rotation_state?.complete?'✅ 15 matchs terminés · le circuit ne génère plus de rencontres. Termine le tournoi depuis l’onglet Tournois.':'Tour '+r+' / 5 · '+playing.filter(m=>m.status==='finished').length+' / 3 résultats validés · '+completed.length+' / 15 matchs terminés'));
+    panel.append(make('p',current.status==='finished'?'✅ Tournoi terminé · '+completed.length+' matchs joués':'Tour '+r+' · '+playing.filter(m=>m.status==='finished').length+' / 3 résultats validés · '+completed.length+' matchs terminés'));
+    if(current.rotation_state?.last_manual_round===r){const edited=make('p','✏️ Ce tour a été ajusté par l’administrateur.');edited.className='muted';panel.append(edited);}
     const last=completed.filter(m=>m.rotation_role==='king').sort((a,b)=>a.match_order-b.match_order).at(-1);
     const holder=last?(last.home_score>last.away_score?last.home_team_id:last.away_score>last.home_score?last.away_team_id:null):null;
     const name=id=>teams.find(t=>String(t.id)===String(id))?.name||'Équipe';
@@ -295,6 +364,7 @@ function mount(){
     const list=make('div');list.style.cssText='display:flex;flex-wrap:wrap;gap:6px';
     for(const t of teams){const chip=make('span',(visited.has(String(t.id))?'✓ ':'⏳ ')+t.name);chip.style.cssText='padding:5px 9px;border-radius:8px;font-size:12px;background:'+(visited.has(String(t.id))?'#e4f3e8':'#fff0c8')+';color:#173b2a';list.append(chip);}panel.append(list);
     const hint=make('p','La victoire conserve le Roi ; un nul libère les deux places. Les buts des autres terrains départagent les prétendants, avec priorité aux équipes encore jamais venues à Carrefour, puis aux rencontres inédites à égalité.');hint.className='muted';panel.append(hint);
+    crownRoundActions(current,panel,teams,playing,r,completed);
     return;
   }
   const live=!!current.rotation_state?.initialized&&current.rotation_mode==='king_of_pitch';

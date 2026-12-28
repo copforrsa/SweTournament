@@ -4168,7 +4168,7 @@ function renderTournaments(){
       const conquestFallback=(t.format==='conquest'||t.rotation_mode==='conquest')&&!(S.matches||[]).some(m=>String(m.tournament_id)===String(t.id)&&m.competition_type==='conquest_playoff'&&m.status==='finished');
       if(conquestFallback){
         if(!confirm('La phase Conquête n’a pas été jouée.\n\nLe tournoi sera clôturé avec le premier du championnat qualificatif comme vainqueur.\n\nContinuer ?'))return;
-      }else if(!confirm('Déclarer ce tournoi terminé ? Il restera disponible dans l’historique.'))return;
+      }else if(!confirm(t.format==='swe_crown'?'Déclarer ce tournoi terminé ? Les résultats restent dans l’historique. Un prochain tour entièrement vierge sera retiré ; termine les matchs déjà commencés avant de clôturer.':'Déclarer ce tournoi terminé ? Il restera disponible dans l’historique.'))return;
       finish.disabled=true;
       const {error}=await sb.rpc(conquestFallback?'finish_conquest_by_qualification_v2':'finish_tournament_with_payment_report',{p_tournament_id:t.id});
       if(error){finish.disabled=false;return toast(error.message)}
@@ -4466,7 +4466,7 @@ $('#createTournament').onclick=async()=>{
       const pitchNames=selectedPitches.map(p=>String(p.name||'').trim().toLowerCase());
       if(pitchNames.length!==3||!['carrefour','mercedes','boulogne'].every(n=>pitchNames.includes(n)))throw new Error('Le Roi du terrain nécessite Carrefour, Mercedes et Boulogne.');
       if(row.max_players!==30)throw new Error('Le Roi du terrain se joue à 6 équipes de 5 : fixe la capacité à 30 joueurs.');
-      row.rotation_mode='swe_crown';row.rotation_state={version:1,initialized:false,team_count:6,matches_per_round:3,max_rounds:5};
+      row.rotation_mode='swe_crown';row.rotation_state={version:2,initialized:false,team_count:6,matches_per_round:3};
     }
     if(row.format==='fast_conquest'&&(!row.fast_team_mode||pitchIds.length!==3))throw new Error('Choisis le mode de composition et exactement trois terrains pour Fast Conquête.');
     if(row.discovery_mode!=='unlisted'&&!row.allow_external_players)throw new Error('Active « Accepter des joueurs externes » pour rendre ce Swé visible aux joueurs solo.');
