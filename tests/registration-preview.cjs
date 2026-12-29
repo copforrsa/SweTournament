@@ -37,6 +37,10 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
    assert.equal(await frame().locator('.simple-composition-team li').count(),0);
    await page.selectOption('#previewRole','member');await page.selectOption('#previewPhase','ready');await frame().locator('.simple-composition-team').first().waitFor();
    await page.screenshot({path:path.join(shots,'preview-current-simple-'+viewport.width+'.png'),fullPage:true});
+   await page.selectOption('#previewSurface','player');await frame().locator('#simpleNext .simple-my-team').waitFor();assert.match(await frame().locator('#simpleNext .simple-my-team').innerText(),/Ton équipe : Équipe A/);
+   await page.selectOption('#previewPhase','finished');await frame().locator('#swePlayerCommunityRegistrations .simple-my-team').waitFor();assert.match(await frame().locator('#swePlayerCommunityRegistrations').innerText(),/Terminé · 3 – 2/);
+   await frame().locator('#swePlayerCommunityRegistrations .simple-rosters summary').click();
+   assert.equal(await frame().locator('#swePlayerCommunityRegistrations .simple-roster-col').count(),2);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow');
    assert.deepEqual(errors,[]);
    assert.ok(requests.every(r=>r.method==='GET'&&r.url.startsWith(base+'/')),'No writes or external requests');

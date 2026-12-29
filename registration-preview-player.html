@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Aperçu de l’espace joueur SWÉ</title><link rel="stylesheet" href="/styles.css?v=140-archives"><link rel="stylesheet" href="/player-home.css?v=142-team-history"><link rel="stylesheet" href="./registration-preview-frame.css?v=142-team-history"></head>
+<body><div class="app"><section id="workspaceSetup" class="hidden"></section><section id="main"><div id="view-myplayer" class="view active">
+      <div class="card player-hub-hero">
+        <div class="player-hub-title"><div class="player-hub-avatar">⚽</div><div><div class="sa-eyebrow">IDENTITÉ JOUEUR SWÉ</div><h2>Mon profil joueur</h2><p>Un seul identifiant pour retrouver tes performances dans tous les groupes SWÉ auxquels tu participes.</p></div></div>
+        <div id="myPlayerIdentity" class="hidden"></div>
+      </div>
+      <div id="myPlayerCreateCard" class="card hidden">
+        <h2 class="sectiontitle">Créer mon ID joueur SWÉ</h2>
+        <p class="muted">Ton ID SWÉ est personnel et permanent. Tu pourras ensuite relier les profils que différents groupes ont déjà créés pour toi.</p>
+        <div class="grid g2"><input id="myPlayerCreateName" placeholder="Ton nom / pseudo joueur"><button id="myPlayerCreate" class="primary">Créer mon ID SWÉ</button></div>
+      </div>
+      <div id="myPlayerDashboard">
+        <div class="card">
+          <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h2 class="sectiontitle">👤 Mon identité</h2><div class="muted">Choisis ce que les autres organisateurs peuvent voir.</div></div><span id="myPlayerPublicId" class="player-id-badge">SWE---------</span></div>
+          <div class="grid g2" style="margin-top:12px"><label><span class="muted">Nom / pseudo public</span><input id="myPlayerName"></label><label><span class="muted">Zone / commune (facultatif)</span><input id="myPlayerArea" placeholder="Ex. Fort-de-France"></label></div>
+          <div class="player-privacy-grid">
+            <label><input id="myPlayerPublic" type="checkbox"><span><b>Profil public</b><small>Autorise l’affichage de ton profil joueur SWÉ.</small></span></label>
+            <label><input id="myPlayerDiscoverable" type="checkbox"><span><b>Disponible dans l’annuaire</b><small>Les administrateurs peuvent te proposer de compléter un Swé.</small></span></label>
+            <label><input id="myPlayerNotify" type="checkbox"><span><b>M’informer des prochains Swés</b><small>Affiche les Swés ouverts organisés par d’autres groupes.</small></span></label>
+          </div>
+          <button id="myPlayerSave" class="primary" style="margin-top:12px">💾 Enregistrer mon profil</button>
+        </div>
+        <div id="playerOrganizerCta" class="card organizer-conversion-card"><div><span class="organizer-conversion-kicker">SWÉ ORGANISATEUR</span><h3>Crée ton propre espace SWÉ</h3><p>Crée ton groupe et laisse SWÉ t’aider à organiser des confrontations plus équilibrées et plus intéressantes.</p><small>Découvre les formules Captain et Legend.</small></div><button id="becomeOrganizer" class="primary">Créer mon espace →</button></div>
+        <div class="card"><h2 class="sectiontitle">📊 Mes performances tous groupes confondus</h2><div id="myPlayerStats" class="player-global-stats"></div></div>
+        <div class="card swe-history-link-card"><h2 class="sectiontitle">🔎 Retrouver un Swé auquel j’ai déjà participé</h2><p class="muted">Tes statistiques deviennent personnelles uniquement lorsque ton compte SWÉ est relié au bon joueur. Saisis l’<b>ID du tournoi</b> ou l’<b>ID SWÉ de la ligue</b>, puis sélectionne ton nom dans la liste des participants.</p><div class="row swe-history-search"><input id="mySweHistoryCode" placeholder="Ex. ABC123 ou LIG-A1B2C3D4" style="flex:1;text-transform:uppercase"><button id="mySweHistorySearch" class="primary">Rechercher</button></div><div id="mySweHistoryResult" style="margin-top:12px"></div><div class="identity-warning">⚠️ Une identité joueur ne doit jamais être revendiquée par une autre personne. Si deux comptes revendiquent le même membre, les deux profils sont automatiquement placés en vérification jusqu’au contrôle de l’équipe SWÉ.</div></div>
+        <div class="grid g2 player-hub-grid">
+          <div class="card"><h2 class="sectiontitle">🏟️ Mes groupes liés</h2><div id="myPlayerGroups"></div></div>
+          <div class="card"><h2 class="sectiontitle swe-invitation-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>Mes invitations</h2><div id="myPlayerInvites"></div></div>
+        </div>
+        <div class="card"><h2 class="sectiontitle">📅 Mes prochains Swés</h2><div class="muted" style="margin-bottom:10px">Retrouve ici tes inscriptions directes, celles en attente de paiement et les participations acceptées par un organisateur.</div><div id="myPlayerMySwes"></div></div>
+        <div class="card"><h2 class="sectiontitle">🙋 Mes demandes de participation</h2><div id="myPlayerRequests"></div></div>
+        <div class="card"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2 class="sectiontitle">🌍 Swés à découvrir</h2><div class="muted">Les Swés <b>publics</b> acceptent l’inscription directe. Les Swés <b>sur demande</b> nécessitent l’accord de l’organisateur.</div></div><button id="myPlayerRefresh">Actualiser</button></div><div id="myPlayerOpportunities" class="player-opportunity-grid" style="margin-top:12px"></div></div>
+      </div>
+    </div></section></div>
+<script defer src="./registration-preview-player-fixture.js?v=142"></script><script defer src="./player-home.js?v=142-team-history"></script></body></html>

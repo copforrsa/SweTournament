@@ -34,3 +34,5 @@ test('Studio remains isolated and supports both workflows',()=>{
  assert.match(simple,/connect-src 'none'/);
  assert.equal(read('registration-preview-simple-teams.js').includes(read('simple-swe-page-v4350.js').split('function renderSimpleTeams')[1].split('function format63')[0]),true,'The simple preview uses the same composition renderer');
 });
+
+test('Player preview uses the actual player workspace renderer, isolated with mock RPCs',()=>{const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');const html=read('registration-preview-player.html'),fixture=read('registration-preview-player-fixture.js');assert.match(html,/player-home\.js/);assert.match(html,/player-home\.css/);assert.match(html,/connect-src 'none'/);assert.match(fixture,/window\.sb=\{rpc:/);assert.match(read('registration-preview.html'),/id="previewSurface"/);});

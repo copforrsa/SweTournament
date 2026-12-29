@@ -20,21 +20,24 @@ function render(){
  const config=readConfig();config.count=Math.min(config.count,config.capacity);
  if(type==='tournament'&&config.format==='swe_crown'){config.capacity=30;config.teamSize=5;}
  const state={type:'swe-preview-config',eventType:type,phase,role:$('previewRole').value,config};
- const next=document.createElement('iframe');next.title=type==='simple'?'Aperçu de la page actuelle du SWÉ simple':'Aperçu de la page actuelle du tournoi';next.setAttribute('sandbox','allow-scripts');next.setAttribute('referrerpolicy','no-referrer');
+ const player=type==='simple'&&$('previewSurface').value==='player';const surface=player?'player':type;
+ if(player)state.role='member';
+ const next=document.createElement('iframe');next.title=player?'Aperçu de l’espace joueur SWÉ':type==='simple'?'Aperçu de la page actuelle du SWÉ simple':'Aperçu de la page actuelle du tournoi';next.setAttribute('sandbox','allow-scripts');next.setAttribute('referrerpolicy','no-referrer');
  next.onload=()=>{if(frame===next)next.contentWindow.postMessage(state,'*')};
- if(window.SWEPreviewFrames?.[type])next.srcdoc=window.SWEPreviewFrames[type];else next.src=type==='simple'?'./registration-preview-simple.html?swe=00000000-0000-4000-8000-000000000001&v=142-team-history':'./registration-preview-tournament.html';
+ if(window.SWEPreviewFrames?.[surface])next.srcdoc=window.SWEPreviewFrames[surface];else next.src=player?'./registration-preview-player.html?v=142-team-history':type==='simple'?'./registration-preview-simple.html?swe=00000000-0000-4000-8000-000000000001&v=142-team-history':'./registration-preview-tournament.html';
  frame=next;$('previewPage').replaceChildren(next);
 }
 window.addEventListener('message',e=>{if(e.source!==frame?.contentWindow||e.data?.type!=='swe-preview-height')return;const height=Number(e.data.height);if(Number.isFinite(height))frame.style.height=Math.max(360,Math.min(24000,Math.ceil(height)))+'px'});
 function switchType(next){type=next;const simple=type==='simple',f=$('previewConfig').elements;
  document.querySelectorAll('[data-tournament]').forEach(e=>e.hidden=simple);document.querySelectorAll('[data-simple]').forEach(e=>e.hidden=!simple);
  f.title.value=simple?'SWÉ simple du dimanche':'SWÉ du dimanche';f.capacity.value=simple?10:30;f.count.value=simple?7:14;f.duration.value=simple?60:10;
- phase='open';$('previewPhase').innerHTML=stages(type).map(([v,n],i)=>'<option value="'+v+'">'+(i+1)+' · '+n+'</option>').join('');render();
+ $('previewSurface').value='match';$('previewRole').disabled=false;phase='open';$('previewPhase').innerHTML=stages(type).map(([v,n],i)=>'<option value="'+v+'">'+(i+1)+' · '+n+'</option>').join('');render();
 }
 function resetDates(){const d=new Date();d.setDate(d.getDate()+((7-d.getDay())%7||7));const iso=x=>[x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-');const f=$('previewConfig').elements;f.date.value=iso(d);d.setDate(d.getDate()-1);f.deadline.value=iso(d)+'T22:00';}
 $('previewType').onchange=e=>switchType(e.target.value);
 $('previewPhase').onchange=e=>{phase=e.target.value;render()};
 $('previewRole').onchange=render;
+$('previewSurface').onchange=()=>{if($('previewSurface').value==='player')$('previewRole').value='member';$('previewRole').disabled=$('previewSurface').value==='player';render()};
 $('previewConfig').onsubmit=e=>{e.preventDefault();render();$('configFeedback').textContent='Page actuelle rechargée avec des données fictives.'};
 $('emptyInstructions').onclick=()=>{const f=$('previewConfig').elements;f.general.value='';for(const n of ['observe','evening','rating','redraw'])f.namedItem(n).checked=false;render();$('configFeedback').textContent='Consignes facultatives désactivées.'};
 document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-size]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('previewStage').style.width=b.dataset.size==='full'?'100%':b.dataset.size+'px'});

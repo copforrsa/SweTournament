@@ -17,7 +17,7 @@ function build(root){
   html=html.replace("script-src 'self'","script-src "+[...hashes].join(' '));
   return html;
  }
- const frames={tournament:frame('tournament'),simple:frame('simple')};
+ const frames={tournament:frame('tournament'),simple:frame('simple'),player:frame('player')};
  const bundle='window.SWEPreviewFrames='+JSON.stringify(frames).replace(/</g,'\\u003c')+';';
  const scripts=inlineScript(bundle)+inlineScript(read('registration-preview.js'));
  return read('registration-preview.html')
