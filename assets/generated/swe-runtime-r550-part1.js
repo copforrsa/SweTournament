@@ -694,7 +694,7 @@ function draw61(){
   const invited=x.status==='invited',date=new Date(x.start_at);
   const day=date.toLocaleDateString('fr-FR',{timeZone:'America/Martinique',day:'2-digit',month:'short'}).split(' ');
   const format=format63(x);
-  return '<article><div class="date61"><b>'+esc(day[0])+'</b>'+esc(day[1])+'</div><div class="info61"><small>'+format+' · '+(invited?'Invitation à confirmer':x.status==='confirmed'?'Inscription confirmée':x.status==='waiting'?'Liste d’attente':'Demande en attente')+'</small><strong>'+esc(x.title||'Mon SWÉ')+'</strong><span>'+esc(formatDate(x.start_at))+' · '+esc([x.venue_name,x.terrain_label].filter(Boolean).join(' · ')||'Lieu à confirmer')+'</span></div><div class="actions61">'+(invited?'<button type="button" data-answer61="yes" data-id="'+esc(x.id)+'">Accepter</button><button type="button" data-answer61="no" data-id="'+esc(x.id)+'">Refuser</button>':'')+((x.visibility==='public'||['confirmed','invited','waiting','requested'].includes(x.status))?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">Voir le match →</a>':'')+'</div></article>';
+  return '<article><div class="date61"><b>'+esc(day[0])+'</b>'+esc(day[1])+'</div><div class="info61"><small>'+format+' · '+(invited?'Invitation à confirmer':x.status==='confirmed'?'Inscription confirmée':x.status==='waiting'?'Liste d’attente':'Demande en attente')+'</small><strong>'+esc(x.title||'Mon SWÉ')+'</strong><span>'+esc(formatDate(x.start_at))+' · '+esc([x.venue_name,x.terrain_label].filter(Boolean).join(' · ')||'Lieu à confirmer')+'</span></div><div class="actions61">'+(invited?'<button type="button" data-answer61="yes" data-id="'+esc(x.id)+'">Accepter</button><button type="button" data-answer61="no" data-id="'+esc(x.id)+'">Refuser</button>':'')+((x.visibility==='public'||['confirmed','invited','waiting','requested'].includes(x.status))?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">'+(x.published_teams?'Voir les équipes →':'Voir le match →')+'</a>':'')+'</div></article>';
  }).join('');
  const cards=cardsFor(visible);
  const native=E('myPlayerInvites');
@@ -745,12 +745,12 @@ function drawHome(){
  }));
  for(const x of [...(community?.created||[]),...(community?.participations||[]).filter(x=>x.status==='confirmed'&&!['cancelled','finished','canceled'].includes(x.match_status))]){
   if(['finished','cancelled'].includes(x.status))continue;
-  events.push({date:x.start_at,title:x.title,format:format63(x),when:formatDate(x.start_at),venue:[x.venue_name,x.terrain_label].filter(Boolean).join(' · '),count:x.max_players?Number(x.confirmed||0)+' / '+x.max_players+' joueurs':'',url:x.visibility==='public'&&x.status!=='closed'?'/swe-public.html?swe='+encodeURIComponent(x.id):''});
+  events.push({date:x.start_at,title:x.title,format:format63(x),when:formatDate(x.start_at),venue:[x.venue_name,x.terrain_label].filter(Boolean).join(' · '),count:x.max_players?Number(x.confirmed||0)+' / '+x.max_players+' joueurs':'',published:!!(x.published_teams||x.generated_teams?.published_at),url:'/swe-public.html?swe='+encodeURIComponent(x.id)});
  }
  const next=events.filter(x=>Date.parse(x.date)>Date.now()).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))[0];
  const hero=E('simpleNext');
  hero.toggleAttribute('data-idle61',!next);
- hero.innerHTML=next?'<small>PROCHAIN SWÉ'+(next.format?' · '+esc(next.format):'')+'</small><h2>'+esc(next.title||'Mon match')+'</h2><p>'+esc(next.when)+'<br>'+esc(next.venue||'Lieu à confirmer')+'</p><b>'+esc(next.count||'')+'</b>'+(next.url?'<a href="'+esc(next.url)+'">Voir le match →</a>':'<button data-player-panel="mine">Mes inscriptions →</button>'):'<small>SWÉ SIMPLE</small><h2>On joue quand ?</h2><p>Choisis ton format ou crée un match avec tes amis.</p><button type="button" data-player-panel="discover">Explorer les matchs →</button>';
+ hero.innerHTML=next?'<small>PROCHAIN SWÉ'+(next.format?' · '+esc(next.format):'')+'</small><h2>'+esc(next.title||'Mon match')+'</h2><p>'+esc(next.when)+'<br>'+esc(next.venue||'Lieu à confirmer')+'</p><b>'+esc(next.count||'')+'</b>'+(next.url?'<a href="'+esc(next.url)+'">'+(next.published?'Voir les équipes →':'Voir le match →')+'</a>':'<button data-player-panel="mine">Mes inscriptions →</button>'):'<small>SWÉ SIMPLE</small><h2>On joue quand ?</h2><p>Choisis ton format ou crée un match avec tes amis.</p><button type="button" data-player-panel="discover">Explorer les matchs →</button>';
 }
 function filterDiscovery(){
  const listing=E('sweIndependentDiscoveryRows');if(!listing)return;

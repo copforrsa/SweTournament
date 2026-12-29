@@ -3,7 +3,7 @@
 // Visual sandbox only: no Supabase client, requests, credentials or production writes.
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tournamentStages=[['open','Inscriptions ouvertes'],['closed','Inscriptions closes'],['review','Équipes en validation'],['ready','Équipes validées'],['live','Premier match commencé'],['finished','Tournoi terminé · notation ouverte'],['expired','Notation clôturée après 48 h']];
-const simpleStages=[['open','Inscriptions ouvertes'],['full','Match complet · liste d’attente'],['ready','Composition des équipes (organisateur)'],['closed','Inscriptions closes · coup d’envoi'],['finished','Match terminé · bilan'],['expired','SWÉ expiré · effectif incomplet']];
+const simpleStages=[['open','Inscriptions ouvertes'],['full','Match complet · liste d’attente'],['review','Composition générée · à valider'],['ready','Équipes validées · vue joueurs'],['closed','Inscriptions closes · coup d’envoi'],['finished','Match terminé · bilan'],['expired','SWÉ expiré · effectif incomplet']];
 const stages=type=>type==='simple'?simpleStages:tournamentStages;
 const simpleAccess={auto:'Accès libre',manual:'Sur demande',link:'Privé par lien',private:'Sur invitation'};
 function joinStatus({access,invited,full}){return access==='private'&&!invited?'blocked':access==='manual'&&!invited?'requested':full?'waiting':'confirmed'}
@@ -22,7 +22,7 @@ function render(){
  const state={type:'swe-preview-config',eventType:type,phase,role:$('previewRole').value,config};
  const next=document.createElement('iframe');next.title=type==='simple'?'Aperçu de la page actuelle du SWÉ simple':'Aperçu de la page actuelle du tournoi';next.setAttribute('sandbox','allow-scripts');next.setAttribute('referrerpolicy','no-referrer');
  next.onload=()=>{if(frame===next)next.contentWindow.postMessage(state,'*')};
- if(window.SWEPreviewFrames?.[type])next.srcdoc=window.SWEPreviewFrames[type];else next.src=type==='simple'?'./registration-preview-simple.html?swe=00000000-0000-4000-8000-000000000001':'./registration-preview-tournament.html';
+ if(window.SWEPreviewFrames?.[type])next.srcdoc=window.SWEPreviewFrames[type];else next.src=type==='simple'?'./registration-preview-simple.html?swe=00000000-0000-4000-8000-000000000001&v=141-teams':'./registration-preview-tournament.html';
  frame=next;$('previewPage').replaceChildren(next);
 }
 window.addEventListener('message',e=>{if(e.source!==frame?.contentWindow||e.data?.type!=='swe-preview-height')return;const height=Number(e.data.height);if(Number.isFinite(height))frame.style.height=Math.max(360,Math.min(24000,Math.ceil(height)))+'px'});

@@ -110,3 +110,23 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 .share-grid .share-link{gap:9px;justify-content:center}.swe-share-icon{display:inline-block;flex:0 0 21px;width:21px;height:21px;vertical-align:middle}.share-grid .share-link span{min-width:0}
 
 #players li{font-weight:750;color:#005f43}
+
+/* Validated simple SWÉ team composition */
+.simple-composition[hidden]{display:none}
+.simple-composition{margin:14px 0;padding:16px}
+.simple-composition-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.simple-composition-head h2{margin:0;font-size:1.15rem;color:#123b32}
+#teamCompositionBadge{font-size:.76rem;font-weight:800;border-radius:20px;background:#d9f4e3;color:#07543a;padding:5px 9px}
+#teamCompositionBadge.pending{background:#fff1be;color:#725000}
+#teamCompositionStatus{font-size:.87rem;color:#425a53;margin:8px 0 12px}
+.simple-composition-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.simple-composition-team{min-width:0;border:1px solid #c8dce9;border-radius:12px;background:#f1f8fd;overflow:hidden}
+.simple-composition-team:nth-child(2){border-color:#b9ddc9;background:#f0faf4}
+.simple-composition-team:nth-child(3){grid-column:1/-1;background:#f6f7f5;border-color:#dbe2dd}
+.simple-composition-team h3{margin:0;padding:10px 12px;background:#dcebf7;color:#123e60;font-size:.95rem}
+.simple-composition-team:nth-child(2) h3{background:#d7f0e2;color:#19543c}
+.simple-composition-team:nth-child(3) h3{background:#e8ede8;color:#31493d}
+.simple-composition-team ol{margin:0;padding:5px 8px 6px 29px;color:#18362e}
+.simple-composition-team li{padding:7px 3px;border-bottom:1px solid rgba(32,75,59,.12);overflow-wrap:anywhere;font-weight:650;font-size:.9rem}
+.simple-composition-team li:last-child{border:0}
+@media(max-width:480px){.simple-composition{padding:12px}.simple-composition-grid{gap:7px}.simple-composition-team h3{padding:9px}.simple-composition-team ol{padding-left:25px}.simple-composition-team li{font-size:.84rem}}

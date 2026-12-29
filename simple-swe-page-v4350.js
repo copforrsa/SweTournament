@@ -328,10 +328,13 @@ function renderSimpleTeams(x){
  const full=Number(x.confirmed||0)===Number(x.max_players||10);
  const teams=x.generated_teams;
  const hasTeams=teams&&Array.isArray(teams.a)&&Array.isArray(teams.b);
+ const published=hasTeams&&!!teams.published_at;
  if(x.status!=='open'&&!hasTeams)return '';
  const lists=hasTeams?'<div class="swe4351-team-lists">'+[['Équipe A',teams.a],['Équipe B',teams.b],...(Array.isArray(teams.substitutes)&&teams.substitutes.length?[['Remplaçants',teams.substitutes]]:[])].map(([title,players])=>'<div class="swe4351-team"><b>⚽ '+title+'</b><ol>'+players.map(p=>'<li>'+esc(p.name)+(p.type==='guest'?' <small>(invité)</small>':'')+'</li>').join('')+'</ol></div>').join('')+'</div>':'';
  const control=x.status==='open'?(full?'<button type="button" data-simple-generate="'+esc(x.id)+'">'+(hasTeams?'🔄 Régénérer les équipes':'⚽ Générer les équipes')+'</button>':'<p class="swe4351-muted">Équipes disponibles lorsque les '+Number(x.max_players||10)+' places sont confirmées.</p>'):'';
- return '<div class="swe4351-team-panel">'+lists+control+(hasTeams?'<button type="button" data-simple-team-whatsapp="'+esc(x.id)+'">📲 Partager les équipes sur WhatsApp</button>':'')+'</div>';
+ const state=hasTeams?'<p class="swe4351-muted"><strong>'+(published?'✅ Équipes validées · visibles par les joueurs inscrits':'⏳ Tirage à valider · invisible aux joueurs')+'</strong></p>':'';
+ const publish=hasTeams&&!published&&full&&x.status==='open'?'<button type="button" class="primary" data-simple-publish="'+esc(x.id)+'">✅ Valider et publier les équipes</button>':'';
+ return '<div class="swe4351-team-panel">'+state+lists+publish+control+(published?'<button type="button" data-simple-team-whatsapp="'+esc(x.id)+'">📲 Partager les équipes sur WhatsApp</button>':'')+'</div>';
 }
 function format63(x){
  const n=Number(x.max_players);
@@ -378,15 +381,29 @@ async function actionClick(e){
    window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')),'_blank','noopener,noreferrer');
    return;
  }
+ const publish=e.target?.closest?.('[data-simple-publish]');
+ if(publish){
+   const c=api(),match=(mine.created||[]).find(x=>x.id===publish.dataset.simplePublish);
+   if(!c||!match?.generated_teams?.generated_at)return toastMsg('Actualise le tirage avant de valider.');
+   publish.disabled=true;publish.textContent='Publication…';
+   try{
+     const {error}=await c.rpc('publish_community_swe_teams_v1',{p_swe_id:match.id,p_generated_at:String(match.generated_teams.generated_at)});
+     if(error)throw error;
+     const {data:updated,error:refreshError}=await c.rpc('get_my_community_swes_v2');
+     if(refreshError)throw refreshError;
+     mine=updated||mine;renderMine();toastMsg('Équipes publiées : les joueurs peuvent les consulter ✅');
+   }catch(err){toastMsg(err?.message||'Publication impossible. Actualise le match.');publish.disabled=false;publish.textContent='✅ Valider et publier les équipes'}
+   return;
+ }
  const generate=e.target?.closest?.('[data-simple-generate]');
  if(generate){
-   const c=api();if(!c)return;generate.disabled=true;generate.textContent='Génération…';
+   const c=api();if(!c)return;const match=(mine.created||[]).find(x=>x.id===generate.dataset.simpleGenerate);if(match?.generated_teams?.published_at&&!confirm('Le nouveau tirage masquera les équipes aux joueurs jusqu’à la prochaine validation. Continuer ?'))return;generate.disabled=true;generate.textContent='Génération…';
    try{
      const {error}=await c.rpc('generate_community_swe_teams_v1',{p_swe_id:generate.dataset.simpleGenerate});
      if(error)throw error;
      const {data:updated,error:refreshError}=await c.rpc('get_my_community_swes_v2');
      if(refreshError)throw refreshError;
-     mine=updated||mine;renderMine();toastMsg('Équipes générées ✅');
+     mine=updated||mine;renderMine();toastMsg('Équipes générées. Valide-les pour les publier.');
    }catch(err){toastMsg(err?.message||'Impossible de générer les équipes.');generate.disabled=false;generate.textContent='⚽ Générer les équipes'}
    return;
  }

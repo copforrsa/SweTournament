@@ -5,7 +5,39 @@ const client=window.supabase?.createClient('https://fbppesfxkvledwjemwsn.supabas
 const key='swe-guest-token:'+id;
 const raw78=new URLSearchParams(location.hash.slice(1)).get('invite');
 const key78=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(raw78)?raw78:null;
-let event=null,session=null;
+let event=null,session=null,teamRequest=0,teamPollBusy=false;
+function renderPublishedTeams(data){
+ const section=$('teamComposition'),lists=$('teamCompositionLists'),badge=$('teamCompositionBadge'),status=$('teamCompositionStatus');
+ const teams=data?.published_teams;
+ const published=!!(teams?.published_at&&Array.isArray(teams.a)&&Array.isArray(teams.b));
+ const waiting=!!(data?.available&&(data.my_status==='confirmed'||data.my_guest||data.owner));
+ const signature=JSON.stringify(published?teams:waiting?'pending':null);
+ if(section.dataset.composition===signature)return;
+ section.dataset.composition=signature;section.hidden=!published&&!waiting;lists.replaceChildren();
+ if(section.hidden)return;
+ badge.textContent=published?'✓ Équipes validées':'En attente de validation';badge.classList.toggle('pending',!published);
+ status.textContent=published?'Voici les équipes validées par l’organisateur.':'Les équipes seront affichées ici après validation par l’organisateur.';
+ if(!published)return;
+ const groups=[['Équipe A',teams.a],['Équipe B',teams.b]];
+ if(Array.isArray(teams.substitutes)&&teams.substitutes.length)groups.push(['Remplaçants',teams.substitutes]);
+ for(const [label,players] of groups){
+  const card=document.createElement('div');card.className='simple-composition-team';
+  const heading=document.createElement('h3');heading.textContent=label+' · '+players.length;
+  const list=document.createElement('ol');
+  for(const player of players){const li=document.createElement('li');li.textContent=typeof player==='string'?player:player.name;list.append(li)}
+  card.append(heading,list);lists.append(card);
+ }
+}
+async function refreshPublishedTeams(){
+ if(!client||!event||document.hidden||teamPollBusy)return;
+ teamPollBusy=true;const sequence=teamRequest;
+ try{let token=null;try{token=localStorage.getItem(key)}catch(_){}
+ const {data,error}=await client.rpc('details78',{p_swe_id:id,key78,p_token:token});
+ if(!error&&sequence===teamRequest)renderPublishedTeams(data);
+ }catch(_){}finally{teamPollBusy=false}
+}
+setInterval(refreshPublishedTeams,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPublishedTeams()});
 function message(value,error=false){if(error&&$('title').textContent==='Chargement du match…')$('title').textContent='Invitation SWÉ';$('feedback').textContent=value;$('feedback').classList.toggle('error',error)}
 function dateText(s){return new Date(s).toLocaleString('fr-FR',{timeZone:'America/Martinique',weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}
 function detail(label,value){const p=document.createElement('div');const b=document.createElement('strong');b.textContent=value;p.append(document.createTextNode(label),b);$('details').append(p)}
@@ -50,12 +82,14 @@ function tick76(){
  $('clock76').textContent=(event.my_status==='invited'?'Invitation valable encore ':'Clôture des inscriptions dans ')+[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(' : ');
 }
 async function refresh(){
+ const sequence=++teamRequest;
  if(!client||!id||!/^[0-9a-f-]{36}$/i.test(id)){message('Lien de match invalide.',true);return}
  let token=null;
  try{token=localStorage.getItem(key)}catch(_){}
  const {data,error}=await client.rpc('details78',{p_swe_id:id,key78,p_token:token});
  if(error)throw error;
- event=data;$('details').replaceChildren();
+ if(sequence!==teamRequest)return;
+ event=data;renderPublishedTeams(data);$('details').replaceChildren();
  $('info').hidden=!data?.available;
  $('organizer').textContent='';$('format').textContent='';$('when').textContent='';
  $('shareInvitation').hidden=true;$('access77').hidden=true;

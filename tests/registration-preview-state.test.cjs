@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),test=require('node:test'),fs=require(
 const {stages,joinStatus,kingRules}=require('../registration-preview.js');
 test('Tournament and simple match each have their real lifecycle',()=>{
  assert.deepEqual(stages('tournament').map(([key])=>key),['open','closed','review','ready','live','finished','expired']);
- assert.deepEqual(stages('simple').map(([key])=>key),['open','full','ready','closed','finished','expired']);
+ assert.deepEqual(stages('simple').map(([key])=>key),['open','full','review','ready','closed','finished','expired']);
 });
 test('Simple event modes preserve invitations, requests and full capacity',()=>{
  for(const access of ['auto','link','private','manual']) {
