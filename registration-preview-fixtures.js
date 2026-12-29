@@ -56,7 +56,7 @@ function simple({config:c,phase,role}){
  const players=names(cap).map(name=>({name,type:'member'}));let offset=0;
  let draw=null;
  function newDraw(){const list=players.slice(offset).concat(players.slice(0,offset)),split=Math.floor(list.length/2);return {a:list.slice(0,2*split).filter((_,i)=>i%2===0),b:list.slice(0,2*split).filter((_,i)=>i%2===1),substitutes:list.slice(2*split),generated_at:new Date().toISOString()}}
- function sync(){simpleState.published_teams=permitted&&draw?.published_at?draw:null}
+ function sync(){simpleState.published_teams=permitted&&draw?.published_at?{...draw,my_team:role==='member'||role==='guest'?'a':null,a:draw.a.map((player,index)=>({...player,me:(role==='member'||role==='guest')&&index===0})),b:draw.b.map(player=>({...player,me:false})),substitutes:draw.substitutes.map(player=>({...player,me:false}))}:null}
  if(generated){draw=newDraw();if(published)draw.published_at=new Date().toISOString();sync()}
  if(role==='organizer'&&full){
   const mount=document.createElement('section');mount.className='card preview-organizer-composition';

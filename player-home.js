@@ -123,6 +123,26 @@ function sent63(x){
  const labels={invited:'En attente',confirmed:'Acceptée',declined:'Refusée',withdrawn:'Désistement',cancelled:'Annulée',expired:'Expirée',waiting:'Liste d’attente',requested:'Demandée'};
  return '<div class="sent63"><b>Invitations envoyées · '+rows.length+'</b>'+rows.map(r=>'<div><span>'+esc(r.name)+'</span><small class="'+(r.status==='invited'?'pending':r.status==='confirmed'?'accepted':'other')+'">'+esc(labels[r.status]||'À vérifier')+'</small></div>').join('')+'</div>';
 }
+// Only the server identifies the viewer's own team; equal nicknames do not imply identity.
+function simpleTeamLabel(teams){
+ return ({a:'Équipe A',b:'Équipe B',substitutes:'Remplaçant'})[teams?.my_team]||'';
+}
+function simpleTeamDetails(x,scope){
+ const teams=x.published_teams;
+ if(!teams?.published_at||!Array.isArray(teams.a)||!Array.isArray(teams.b))return '';
+ const own=simpleTeamLabel(teams);
+ const groups=[['a','Équipe A',teams.a],['b','Équipe B',teams.b]];
+ if(Array.isArray(teams.substitutes)&&teams.substitutes.length)groups.push(['substitutes','Remplaçants',teams.substitutes]);
+ const badge=own?'<span class="simple-my-team" data-my-team="'+esc(teams.my_team)+'">⚽ '+(teams.my_team==='substitutes'?'Tu es remplaçant':'Ton équipe : '+esc(own))+'</span>':'<span class="simple-my-team neutral">✓ Équipes validées</span>';
+ const lists=groups.map(([key,label,players])=>'<section class="simple-roster-col'+(key===teams.my_team?' is-mine':'')+'"><h4>'+esc(label)+' · '+players.length+(key===teams.my_team?' <span>Ton équipe</span>':'')+'</h4><ul>'+players.map(player=>'<li'+(player?.me===true?' class="simple-roster-me"':'')+'>'+esc(typeof player==='string'?player:player?.name||'Joueur SWÉ')+(player?.me===true?' <b>Toi</b>':'')+'</li>').join('')+'</ul></section>').join('');
+ return '<div class="simple-roster-wrap">'+badge+'<details class="simple-rosters" data-simple-rosters="'+esc(scope+':'+x.id)+'"><summary>Voir les compositions</summary><div class="simple-roster-grid">'+lists+'</div></details></div>';
+}
+function simpleTeamMarkup(container,html){
+ if(!container||container._simpleTeamMarkup===html)return;
+ const open=new Set([...container.querySelectorAll('details[data-simple-rosters][open]')].map(n=>n.dataset.simpleRosters));
+ container.innerHTML=html;container._simpleTeamMarkup=html;
+ container.querySelectorAll('details[data-simple-rosters]').forEach(n=>{if(open.has(n.dataset.simpleRosters))n.open=true});
+}
 function draw61(){
  const deck=E('personal61');if(!deck)return;
  const games=games61(),pending=games.filter(x=>x.status==='invited');
@@ -133,7 +153,7 @@ function draw61(){
   const invited=x.status==='invited',date=new Date(x.start_at);
   const day=date.toLocaleDateString('fr-FR',{timeZone:'America/Martinique',day:'2-digit',month:'short'}).split(' ');
   const format=format63(x);
-  return '<article><div class="date61"><b>'+esc(day[0])+'</b>'+esc(day[1])+'</div><div class="info61"><small>'+format+' · '+(invited?'Invitation à confirmer':x.status==='confirmed'?'Inscription confirmée':x.status==='waiting'?'Liste d’attente':'Demande en attente')+'</small><strong>'+esc(x.title||'Mon SWÉ')+'</strong><span>'+esc(formatDate(x.start_at))+' · '+esc([x.venue_name,x.terrain_label].filter(Boolean).join(' · ')||'Lieu à confirmer')+'</span></div><div class="actions61">'+(invited?'<button type="button" data-answer61="yes" data-id="'+esc(x.id)+'">Accepter</button><button type="button" data-answer61="no" data-id="'+esc(x.id)+'">Refuser</button>':'')+((x.visibility==='public'||['confirmed','invited','waiting','requested'].includes(x.status))?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">'+(x.published_teams?'Voir les équipes →':'Voir le match →')+'</a>':'')+'</div></article>';
+  return '<article><div class="date61"><b>'+esc(day[0])+'</b>'+esc(day[1])+'</div><div class="info61"><small>'+format+' · '+(invited?'Invitation à confirmer':x.status==='confirmed'?'Inscription confirmée':x.status==='waiting'?'Liste d’attente':'Demande en attente')+'</small><strong>'+esc(x.title||'Mon SWÉ')+'</strong><span>'+esc(formatDate(x.start_at))+' · '+esc([x.venue_name,x.terrain_label].filter(Boolean).join(' · ')||'Lieu à confirmer')+'</span></div><div class="actions61">'+(invited?'<button type="button" data-answer61="yes" data-id="'+esc(x.id)+'">Accepter</button><button type="button" data-answer61="no" data-id="'+esc(x.id)+'">Refuser</button>':'')+((x.visibility==='public'||['confirmed','invited','waiting','requested'].includes(x.status))?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">'+(x.published_teams?'Voir les équipes →':'Voir le match →')+'</a>':'')+'</div>'+simpleTeamDetails(x,'active')+'</article>';
  }).join('');
  const cards=cardsFor(visible);
  const native=E('myPlayerInvites');
@@ -146,7 +166,7 @@ function draw61(){
   extra.querySelectorAll('button').forEach(b=>b.disabled=replying61);
  }
  const markup=cards+(feedback61?'<div role="status">'+esc(feedback61)+'</div>':'');
- if(deck._markup!==markup){deck.innerHTML=markup;deck._markup=markup}
+ simpleTeamMarkup(deck,markup);
  deck.hidden=!markup;
  deck.querySelectorAll('button').forEach(b=>b.disabled=replying61);
 }
@@ -184,12 +204,12 @@ function drawHome(){
  }));
  for(const x of [...(community?.created||[]),...(community?.participations||[]).filter(x=>x.status==='confirmed'&&!['cancelled','finished','canceled'].includes(x.match_status))]){
   if(['finished','cancelled'].includes(x.status))continue;
-  events.push({date:x.start_at,title:x.title,format:format63(x),when:formatDate(x.start_at),venue:[x.venue_name,x.terrain_label].filter(Boolean).join(' · '),count:x.max_players?Number(x.confirmed||0)+' / '+x.max_players+' joueurs':'',published:!!(x.published_teams||x.generated_teams?.published_at),url:'/swe-public.html?swe='+encodeURIComponent(x.id)});
+  events.push({date:x.start_at,title:x.title,format:format63(x),when:formatDate(x.start_at),venue:[x.venue_name,x.terrain_label].filter(Boolean).join(' · '),count:x.max_players&&x.confirmed!=null?Number(x.confirmed)+' / '+x.max_players+' joueurs':'',id:x.id,published_teams:x.published_teams,published:!!x.published_teams,url:'/swe-public.html?swe='+encodeURIComponent(x.id)});
  }
  const next=events.filter(x=>Date.parse(x.date)>Date.now()).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))[0];
  const hero=E('simpleNext');
  hero.toggleAttribute('data-idle61',!next);
- hero.innerHTML=next?'<small>PROCHAIN SWÉ'+(next.format?' · '+esc(next.format):'')+'</small><h2>'+esc(next.title||'Mon match')+'</h2><p>'+esc(next.when)+'<br>'+esc(next.venue||'Lieu à confirmer')+'</p><b>'+esc(next.count||'')+'</b>'+(next.url?'<a href="'+esc(next.url)+'">'+(next.published?'Voir les équipes →':'Voir le match →')+'</a>':'<button data-player-panel="mine">Mes inscriptions →</button>'):'<small>SWÉ SIMPLE</small><h2>On joue quand ?</h2><p>Choisis ton format ou crée un match avec tes amis.</p><button type="button" data-player-panel="discover">Explorer les matchs →</button>';
+ simpleTeamMarkup(hero,next?'<small>PROCHAIN SWÉ'+(next.format?' · '+esc(next.format):'')+'</small><h2>'+esc(next.title||'Mon match')+'</h2><p>'+esc(next.when)+'<br>'+esc(next.venue||'Lieu à confirmer')+'</p><b>'+esc(next.count||'')+'</b>'+simpleTeamDetails(next,'home')+(next.url?'<a href="'+esc(next.url)+'">'+(next.published?'Voir les équipes →':'Voir le match →')+'</a>':'<button data-player-panel="mine">Mes inscriptions →</button>'):'<small>SWÉ SIMPLE</small><h2>On joue quand ?</h2><p>Choisis ton format ou crée un match avec tes amis.</p><button type="button" data-player-panel="discover">Explorer les matchs →</button>');
 }
 function filterDiscovery(){
  const listing=E('sweIndependentDiscoveryRows');if(!listing)return;
@@ -385,13 +405,22 @@ document.addEventListener('refresh81',()=>loadCommunity(true));
 function renderCommunity(){
  drawHome();group(E('personal61'),'home discover mine',selected==='home'?-1:4);draw61();
  const out=E('swePlayerMineRows');if(!out)return;
- if(!community){E('swePlayerCommunityRegistrations')?.replaceChildren();out.innerHTML=loadError?'<p class="muted" role="status">Tes SWÉs ne sont pas disponibles pour le moment. Tu peux réessayer.</p>':'<p class="muted" role="status">Chargement de tes SWÉs…</p>';return}
+ if(!community){simpleTeamMarkup(E('swePlayerCommunityRegistrations'),'');simpleTeamMarkup(out,loadError?'<p class="muted" role="status">Tes SWÉs ne sont pas disponibles pour le moment. Tu peux réessayer.</p>':'<p class="muted" role="status">Chargement de tes SWÉs…</p>');return}
  const all=Array.isArray(community.created)?community.created:[];
  const ordered=[...all].sort((a,b)=>(a.status!=='open')-(b.status!=='open')||String(a.start_at).localeCompare(String(b.start_at)));
  const rows=selected==='home'?ordered.slice(0,2):ordered;
  E('mineTools').hidden=!rows.length;
- out.innerHTML=rows.length?rows.map(x=>'<article class="swe-player-match"><div class="host63"><span class="format63">'+format63(x)+'</span><b>'+((x.key78||x.visibility==='public')&&x.status==='open'&&new Date(x.start_at)>new Date()?'<a href="'+esc(access78.url(x.id,x.key78))+'">'+esc(x.title||'SWÉ rapide')+' ↗</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div>'+events81.buttons(x)+(x.status==='expired'?'':access78.manage(x)+organizerRoster(x))+'</div><span class="swe-player-pill">'+(x.status==='finished'?'Terminé '+esc(x.score81||''):esc(Number(x.confirmed||0))+' / '+esc(Number(x.max_players||10))+' joueurs')+'</span></article>').join(''):'<p class="muted">Tu n’as pas encore créé de SWÉ rapide. Lance ton premier match !</p>';
- const regs=E('swePlayerCommunityRegistrations');if(regs){const joins=(Array.isArray(community.participations)?community.participations:[]).filter(x=>!all.some(c=>c.id===x.id)&&!games61().some(g=>g.id===x.id)&&x.status!=='invited');const visible=selected==='home'?joins.slice(0,2):joins;regs.innerHTML=visible.length?'<h3 class="swe-player-small-title">Historique de mes SWÉ</h3>'+visible.map(x=>'<article class="swe-player-match"><div><b>'+((x.visibility==='public'||['confirmed','invited','waiting','requested'].includes(x.status))?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">'+esc(x.title||'SWÉ rapide')+'</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div></div><span class="swe-player-pill">'+esc(({confirmed:'Inscrit',invited:'Invité',waiting:'Liste d’attente',requested:'En attente',declined:'Refusé',cancelled:'Annulé',withdrawn:'Désinscrit'})[x.status]||x.status||'À confirmer')+'</span></article>').join(''):''}
+ simpleTeamMarkup(out,rows.length?rows.map(x=>'<article class="swe-player-match"><div class="host63"><span class="format63">'+format63(x)+'</span><b>'+((x.key78||x.visibility==='public')&&x.status==='open'&&new Date(x.start_at)>new Date()?'<a href="'+esc(access78.url(x.id,x.key78))+'">'+esc(x.title||'SWÉ rapide')+' ↗</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div>'+events81.buttons(x)+(x.status==='expired'?'':access78.manage(x)+organizerRoster(x)+simpleTeamDetails(x,'created'))+'</div><span class="swe-player-pill">'+(x.status==='finished'?'Terminé '+esc(x.score81||''):esc(Number(x.confirmed||0))+' / '+esc(Number(x.max_players||10))+' joueurs')+'</span></article>').join(''):'<p class="muted">Tu n’as pas encore créé de SWÉ rapide. Lance ton premier match !</p>');
+ const regs=E('swePlayerCommunityRegistrations');
+ if(regs){
+  const joins=(Array.isArray(community.participations)?community.participations:[]).filter(x=>!all.some(c=>c.id===x.id)&&!games61().some(g=>g.id===x.id)&&x.status!=='invited').sort((a,b)=>Date.parse(b.start_at)-Date.parse(a.start_at));
+  const visible=selected==='home'?joins.slice(0,2):joins;
+  simpleTeamMarkup(regs,visible.length?'<h3 class="swe-player-small-title">Historique de mes SWÉ</h3>'+visible.map(x=>{
+    const finished=x.match_status==='finished',label=finished?'Terminé'+(x.score81?' · '+x.score81:''):({confirmed:'Inscrit',invited:'Invité',waiting:'Liste d’attente',requested:'En attente',declined:'Refusé',cancelled:'Annulé',withdrawn:'Désinscrit'})[x.status]||x.status||'À confirmer';
+    const link=x.visibility==='public'||['confirmed','invited','waiting','requested'].includes(x.status);
+    return '<article class="swe-player-match"><div class="simple-history-info"><b>'+(link?'<a href="/swe-public.html?swe='+encodeURIComponent(x.id)+'">'+esc(x.title||'SWÉ rapide')+'</a>':esc(x.title||'SWÉ rapide'))+'</b><div class="muted">'+esc(formatDate(x.start_at))+' · '+esc(x.venue_name||'Lieu à confirmer')+'</div></div><span class="swe-player-pill">'+esc(label)+'</span>'+simpleTeamDetails(x,'history')+'</article>';
+  }).join(''):'');
+ }
 }
 function formatDate(date){if(!date)return 'Date à préciser';const d=new Date(date);return Number.isFinite(d.getTime())?d.toLocaleString('fr-FR',{timeZone:'America/Martinique',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Date à préciser'}
 async function loadCommunity(force=false){
@@ -511,6 +540,8 @@ document.addEventListener('click',e=>{if(e.target.closest?.('.tabs button,[data-
 window.addEventListener('pageshow',e=>{if(e.persisted)loadedAt=0;schedule()});
 document.addEventListener('swe:discovery-updated',()=>{discoveryLoadedAt=0;loadPublicDiscovery()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncMode()&&Date.now()-loadedAt>10000)loadCommunity(true)});
+// Poll only while the player area is visible to pick up newly validated teams without a reload.
+setInterval(()=>{if(!document.hidden&&syncMode())loadCommunity()},45000);
 document.addEventListener('swe:simple-match-created',()=>{loadedAt=0;discoveryLoadedAt=0;if(syncMode()){loadCommunity(true);loadPublicDiscovery()}});
 document.addEventListener('click',e=>{if(e.target.closest?.('#cancelWorkspaceSetup')){offerMode(false);setTimeout(()=>{if(state()?.session&&typeof setView==='function')setView('myplayer')},0)}},true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule,{once:true});else schedule();

@@ -22,7 +22,7 @@ function render(){
  const state={type:'swe-preview-config',eventType:type,phase,role:$('previewRole').value,config};
  const next=document.createElement('iframe');next.title=type==='simple'?'Aperçu de la page actuelle du SWÉ simple':'Aperçu de la page actuelle du tournoi';next.setAttribute('sandbox','allow-scripts');next.setAttribute('referrerpolicy','no-referrer');
  next.onload=()=>{if(frame===next)next.contentWindow.postMessage(state,'*')};
- if(window.SWEPreviewFrames?.[type])next.srcdoc=window.SWEPreviewFrames[type];else next.src=type==='simple'?'./registration-preview-simple.html?swe=00000000-0000-4000-8000-000000000001&v=141-teams':'./registration-preview-tournament.html';
+ if(window.SWEPreviewFrames?.[type])next.srcdoc=window.SWEPreviewFrames[type];else next.src=type==='simple'?'./registration-preview-simple.html?swe=00000000-0000-4000-8000-000000000001&v=142-team-history':'./registration-preview-tournament.html';
  frame=next;$('previewPage').replaceChildren(next);
 }
 window.addEventListener('message',e=>{if(e.source!==frame?.contentWindow||e.data?.type!=='swe-preview-height')return;const height=Number(e.data.height);if(Number.isFinite(height))frame.style.height=Math.max(360,Math.min(24000,Math.ceil(height)))+'px'});

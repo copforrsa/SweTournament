@@ -130,3 +130,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 .simple-composition-team li{padding:7px 3px;border-bottom:1px solid rgba(32,75,59,.12);overflow-wrap:anywhere;font-weight:650;font-size:.9rem}
 .simple-composition-team li:last-child{border:0}
 @media(max-width:480px){.simple-composition{padding:12px}.simple-composition-grid{gap:7px}.simple-composition-team h3{padding:9px}.simple-composition-team ol{padding-left:25px}.simple-composition-team li{font-size:.84rem}}
+
+.simple-composition-team.is-my-team{border:2px solid #158165}
+.simple-composition-team .team-own-tag{display:block;font-size:.72rem;font-weight:800;color:#0e6746;margin-top:3px}
+.simple-composition-team li.is-me{font-weight:850;background:#d2f0de;border-radius:6px;color:#124b36}
+.simple-composition-team li.is-me b{font-size:.75rem;color:#0b6546}
+#teamCompositionStatus{font-weight:700}

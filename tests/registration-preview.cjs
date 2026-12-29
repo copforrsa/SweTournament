@@ -27,6 +27,9 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
    await page.selectOption('#previewPhase','ready');await frame().locator('.simple-composition-team').first().waitFor();
    assert.equal(await frame().locator('.simple-composition-team').count(),2);assert.equal(await frame().locator('.simple-composition-team li').count(),10);
    assert.equal(await frame().locator('[data-simple-publish]').count(),0);
+   assert.equal(await frame().locator('.simple-composition-team.is-my-team').count(),1);assert.equal(await frame().locator('.simple-composition-team li.is-me').count(),1);
+   await page.selectOption('#previewPhase','finished');await frame().locator('.simple-composition-team.is-my-team').waitFor();assert.equal(await frame().locator('.simple-composition-team li').count(),10);assert.match(await frame().locator('#feedback').innerText(),/Match terminé/);
+   await page.selectOption('#previewPhase','ready');await frame().locator('.simple-composition-team.is-my-team').waitFor();
    await page.selectOption('#previewRole','visitor');await frame().locator('#availabilityCount').filter({hasText:'0 / 10'}).waitFor();assert.equal(await frame().locator('#teamComposition').isVisible(),false);
    await page.selectOption('#previewRole','guest');await frame().locator('.simple-composition-team').first().waitFor();assert.equal(await frame().locator('.simple-composition-team li').count(),10);
    await page.selectOption('#previewRole','organizer');await page.selectOption('#previewPhase','review');await frame().locator('[data-simple-publish]').click();await frame().locator('.simple-composition-team').first().waitFor();

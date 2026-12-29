@@ -11,20 +11,21 @@ function renderPublishedTeams(data){
  const teams=data?.published_teams;
  const published=!!(teams?.published_at&&Array.isArray(teams.a)&&Array.isArray(teams.b));
  const waiting=!!(data?.available&&(data.my_status==='confirmed'||data.my_guest||data.owner));
- const signature=JSON.stringify(published?teams:waiting?'pending':null);
+ const signature=JSON.stringify(published?[teams,!!data.finished]:waiting?'pending':null);
  if(section.dataset.composition===signature)return;
  section.dataset.composition=signature;section.hidden=!published&&!waiting;lists.replaceChildren();
  if(section.hidden)return;
  badge.textContent=published?'✓ Équipes validées':'En attente de validation';badge.classList.toggle('pending',!published);
- status.textContent=published?'Voici les équipes validées par l’organisateur.':'Les équipes seront affichées ici après validation par l’organisateur.';
+ const own=({a:'Équipe A',b:'Équipe B',substitutes:'Remplaçant'})[teams?.my_team];
+ status.textContent=published?(own?(teams.my_team==='substitutes'?'Tu es remplaçant.':'Ton équipe : '+own+'.'):(data.finished?'Composition du match terminé.':'Voici les équipes validées par l’organisateur.')):'Les équipes seront affichées ici après validation par l’organisateur.';
  if(!published)return;
- const groups=[['Équipe A',teams.a],['Équipe B',teams.b]];
- if(Array.isArray(teams.substitutes)&&teams.substitutes.length)groups.push(['Remplaçants',teams.substitutes]);
- for(const [label,players] of groups){
-  const card=document.createElement('div');card.className='simple-composition-team';
-  const heading=document.createElement('h3');heading.textContent=label+' · '+players.length;
+ const groups=[['a','Équipe A',teams.a],['b','Équipe B',teams.b]];
+ if(Array.isArray(teams.substitutes)&&teams.substitutes.length)groups.push(['substitutes','Remplaçants',teams.substitutes]);
+ for(const [group,label,players] of groups){
+  const card=document.createElement('div');card.className='simple-composition-team';if(group===teams.my_team)card.classList.add('is-my-team');
+  const heading=document.createElement('h3');heading.textContent=label+' · '+players.length;if(group===teams.my_team){const tag=document.createElement('small');tag.className='team-own-tag';tag.textContent='Ton équipe';heading.append(tag)}
   const list=document.createElement('ol');
-  for(const player of players){const li=document.createElement('li');li.textContent=typeof player==='string'?player:player.name;list.append(li)}
+  for(const player of players){const li=document.createElement('li');li.textContent=typeof player==='string'?player:player.name;if(player?.me===true){li.classList.add('is-me');const tag=document.createElement('b');tag.textContent=' · Toi';li.append(tag)}list.append(li)}
   card.append(heading,list);lists.append(card);
  }
 }

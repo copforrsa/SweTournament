@@ -638,3 +638,31 @@ html[data-swe-theme=dark] :is(#personal61,#simpleInvites63) :is(small,a),html[da
 #football80 :is(input,select){width:100%;box-sizing:border-box;font-size:16px;min-height:48px;margin-top:6px;border-radius:12px}
 #football80 button{margin-top:16px;background:#006047!important;color:white!important;border-radius:12px;min-height:46px;padding:10px 16px;white-space:normal}
 #football80 p:empty{display:none}
+
+/* Validated simple-SWÉ team, available on the player's home and match history. */
+#view-myplayer .simple-roster-wrap{width:100%;min-width:0;display:grid;gap:8px;margin-top:7px;text-align:left}
+#view-myplayer .simple-my-team{justify-self:start;display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:6px 11px;color:#104f73;background:#dbeefa;font-size:.82rem;font-weight:850;border:1px solid #b6d9eb;line-height:1.3}
+#view-myplayer .simple-my-team[data-my-team=b]{background:#ddf3e6;border-color:#b7dfc8;color:#15543a}
+#view-myplayer .simple-my-team[data-my-team=substitutes],#view-myplayer .simple-my-team.neutral{background:#f0f3e9;border-color:#d1dbcc;color:#3a5041}
+#view-myplayer .simple-rosters{background:#f8fcfa;border:1px solid #d2e3da;border-radius:11px;overflow:hidden;color:#18382d}
+#view-myplayer .simple-rosters>summary{padding:10px 12px;cursor:pointer;color:#125438;font-weight:800;font-size:.87rem}
+#view-myplayer .simple-roster-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:0 7px 7px}
+#view-myplayer .simple-roster-col{min-width:0;border:1px solid #cfdfeb;border-radius:9px;background:#edf5fc;overflow:hidden}
+#view-myplayer .simple-roster-col:nth-child(2){border-color:#c6e2d0;background:#eff8f1}
+#view-myplayer .simple-roster-col:nth-child(3){grid-column:1/-1;background:#f1f4ed;border-color:#d9e0d4}
+#view-myplayer .simple-roster-col.is-mine{border:2px solid #167b61}
+#view-myplayer .simple-roster-col h4{font-size:.85rem;line-height:1.35;margin:0;padding:9px 8px;background:#dceaf5;color:#163d5a;overflow-wrap:anywhere}
+#view-myplayer .simple-roster-col:nth-child(2) h4{background:#daeddf;color:#1b4e36}
+#view-myplayer .simple-roster-col:nth-child(3) h4{background:#e3e8de;color:#34483d}
+#view-myplayer .simple-roster-col h4 span{display:block;font-size:.72rem;color:#0d6845;margin-top:2px}
+#view-myplayer .simple-roster-col ul{list-style:none;padding:4px 5px;margin:0}
+#view-myplayer .simple-roster-col li{font-size:.83rem;font-weight:600;color:#183a34;padding:6px 5px;overflow-wrap:anywhere;border-bottom:1px solid #b9cfc577}
+#view-myplayer .simple-roster-col li:last-child{border:0}
+#view-myplayer .simple-roster-col li.simple-roster-me{font-weight:850;background:#cdeedb;border-radius:5px;border:0}
+#view-myplayer .simple-roster-me b{font-size:.68rem;color:#075634;margin-left:3px}
+#view-myplayer #personal61 article:has(.simple-roster-wrap){flex-wrap:wrap}
+#view-myplayer #personal61 article>.simple-roster-wrap,#view-myplayer .swe-player-match>.simple-roster-wrap{flex:0 0 100%}
+#view-myplayer #simpleNext .simple-roster-wrap{max-width:530px;margin-top:12px}
+#view-myplayer .simple-history-info{flex:1;min-width:0}
+html[data-swe-theme=dark] #view-myplayer .simple-rosters{background:#193b31;border-color:#4f7063;color:#fff}
+html[data-swe-theme=dark] #view-myplayer .simple-rosters>summary{color:#bdebd2}
