@@ -720,3 +720,13 @@ html[data-swe-theme=dark] #view-myplayer :is(#playerStatsTabs,.swe-tourney-metri
 html[data-swe-theme=dark] #view-myplayer :is(.swe-tourney-score,.swe-tourney-grade){color:#0a4b33}
 @media(min-width:700px){#view-myplayer .swe-tourney-card .simple-roster-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
 @media(max-width:450px){#view-myplayer .swe-tourney-card{padding:10px}#view-myplayer .swe-tourney-rank{grid-template-columns:20px minmax(0,1fr) auto;gap:5px}#view-myplayer #playerStatsTabs button{font-size:.76rem}}
+
+/* Keep selection and contrast explicit, even with global button styles. */
+#view-myplayer #playerStatsTabs button{background:#f0f5f2!important;color:#275145!important;transition:none!important;box-shadow:none!important}
+#view-myplayer #playerStatsTabs button[aria-current=page]{background:#075a42!important;color:#fff!important}
+html[data-swe-theme=dark] #view-myplayer #playerStatsTabs button{background:#173830!important;color:#e0f3e8!important}
+html[data-swe-theme=dark] #view-myplayer #playerStatsTabs button[aria-current=page]{background:#087052!important;color:#fff!important}
+html.swe-player-home-active #view-myplayer #playerOrganizerCta.swe-player-filtered{display:none!important}
+#view-myplayer[data-player-panel=distinctions] #statsBanner,#view-myplayer[data-player-panel=season] #statsBanner{padding:18px 20px;min-height:0}
+#view-myplayer[data-player-panel=distinctions] #statsBanner h1,#view-myplayer[data-player-panel=season] #statsBanner h1{font-size:clamp(23px,3vw,34px);margin:4px 0}
+#view-myplayer[data-player-panel=distinctions] #statsBanner :is(p,#swePlayerCardShortcut),#view-myplayer[data-player-panel=season] #statsBanner :is(p,#swePlayerCardShortcut){display:none!important}

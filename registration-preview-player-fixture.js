@@ -54,7 +54,10 @@ const install=({config:c,phase,role,eventType})=>{
  // Avoid external navigation and real account controls inside the isolated sandbox.
  document.addEventListener('click',e=>{if(e.target.closest('a,#swePlayerLogout,#swePlayerCreateQuick,#swePlayerManage,#mineTools,#simpleCard,#swePlayerCardShortcut')){e.preventDefault();e.stopImmediatePropagation()}},true);
  // Populate the same native dashboard containers the production renderer reorganizes.
- E('myPlayerStats').innerHTML=['Matchs','Victoires','Buts','Passes'].map((label,i)=>'<div><small>'+label+'</small><b>'+(finished&&i<2?1:0)+'</b></div>').join('');
+ const ownMatchNotes=tournamentData.tournaments.flatMap(x=>(window.SWETournamentMVP?.matchRatings(x)||[]).filter(r=>r.playerId==='j0').map(r=>({ ...r,match:x.matches.find(m=>m.id===r.matchId)})));
+ const totals=tournament?[ownMatchNotes.length,ownMatchNotes.filter(r=>r.teamId===r.match.home_team_id?r.match.home_score>r.match.away_score:r.match.away_score>r.match.home_score).length,ownMatchNotes.reduce((n,r)=>n+r.g,0),ownMatchNotes.reduce((n,r)=>n+r.a,0)]:[finished?1:0,finished?1:0,0,0];
+ window.S.playerDashboard.stats={matches:totals[0],wins:totals[1],goals:totals[2],assists:totals[3]};
+ E('myPlayerStats').innerHTML=['Matchs','Victoires','Buts','Passes'].map((label,i)=>'<div><small>'+label+'</small><b>'+totals[i]+'</b></div>').join('');
  E('myPlayerMySwes').innerHTML=tournament?'<p class="muted">'+(finished?'Aucun tournoi à venir.':'Inscription confirmée · '+c.title.replace(/[<>&]/g,'') )+'</p>':'<p class="muted">Aucun tournoi de démonstration.</p>';
  const panel=tournament||finished||phase==='closed'||phase==='expired'?'mine':'home';
  try{history.replaceState({swePlayer:{user:'player-preview',panel,format:'all'}},'')}catch(_){}

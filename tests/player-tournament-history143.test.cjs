@@ -25,7 +25,7 @@ test('Player preview uses real renderer for both events; entrypoint has new asse
  assert.match(read('registration-preview-player.html'),/tournament-mvp119\.js/);
  assert.match(source,/data-player-panel="distinctions"/);assert.match(source,/data-player-panel="season"/);
  assert.ok(read('assets/generated/swe-runtime-r550-part1.js').includes(source.trim()));
- assert.match(read('index.html'),/player-home\.css\?v=143-tournament-player/);
+ assert.match(read('index.html'),/player-home\.css\?v=143b-tournament-player/);
  const sql=read('supabase/migrations/20261230171523_swe_player_tournament_history_v143.sql');
  assert.match(sql,/gp\.user_id=auth\.uid\(\)/);assert.match(sql,/private\.swe_tournament_mvp_v2/);assert.match(sql,/private\.swe_season_mvp_v1/);assert.match(sql,/revoke all on function public\.get_my_tournament_history_v143\(\) from public,anon/);
 });
