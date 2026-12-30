@@ -666,3 +666,57 @@ html[data-swe-theme=dark] :is(#personal61,#simpleInvites63) :is(small,a),html[da
 #view-myplayer .simple-history-info{flex:1;min-width:0}
 html[data-swe-theme=dark] #view-myplayer .simple-rosters{background:#193b31;border-color:#4f7063;color:#fff}
 html[data-swe-theme=dark] #view-myplayer .simple-rosters>summary{color:#bdebd2}
+
+/* Tournament player history and stats subnavigation — compact on mobile. */
+#view-myplayer .swe-tourney-panel{min-width:0;padding:clamp(12px,2.4vw,24px)}
+#view-myplayer .swe-tourney-panel h2,#playerActiveTournamentRows h2{margin:0 0 12px;font-size:1.24rem;line-height:1.25}
+#playerActiveTournamentRows:empty{display:none}
+#view-myplayer .swe-tourney-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#view-myplayer .swe-tourney-heading h2{margin:0}
+#view-myplayer .swe-tourney-heading button{font-size:.8rem;padding:7px 10px;min-height:36px}
+#view-myplayer .swe-tourney-card{display:grid;gap:8px;min-width:0;padding:13px;border:1px solid #d6e4dc;border-radius:14px;background:#fff;margin:9px 0;color:#173c31;overflow-wrap:anywhere}
+#view-myplayer .swe-tourney-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+#view-myplayer .swe-tourney-card h3{margin:0;font-size:1rem;line-height:1.3}
+#view-myplayer .swe-tourney-card header small{font-size:.76rem;color:#587167;line-height:1.45}
+#view-myplayer .swe-tourney-card .swe-player-pill{flex-shrink:0;font-size:.73rem;max-width:45%;text-align:center;white-space:normal}
+#view-myplayer .swe-tourney-subhead{font-size:.92rem;margin:16px 0 5px;color:inherit}
+#view-myplayer .swe-tourney-card .simple-roster-col:nth-child(3){grid-column:auto}
+#view-myplayer .swe-tourney-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--team-color);border:1px solid #0002;margin-right:6px;vertical-align:baseline}
+#view-myplayer .swe-tourney-empty{font-size:.83rem;color:#566b61;margin:3px 0;line-height:1.4}
+#view-myplayer .swe-tourney-details{background:#f8fbf9;border:1px solid #d4e4dc;border-radius:10px;overflow:hidden}
+#view-myplayer .swe-tourney-details summary{cursor:pointer;padding:10px 11px;font-size:.84rem;font-weight:800;color:#125438;line-height:1.4}
+#view-myplayer .swe-tourney-details summary b{display:inline-block;margin-left:4px;color:#085735}
+#view-myplayer .swe-tourney-match{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-top:1px solid #dce8e1}
+#view-myplayer .swe-tourney-match>div{min-width:0;display:grid;gap:3px}
+#view-myplayer .swe-tourney-match strong{font-size:.84rem;line-height:1.4;overflow-wrap:anywhere}
+#view-myplayer .swe-tourney-match small{font-size:.74rem;color:#566b61;font-weight:500}
+#view-myplayer .swe-tourney-grade{flex:none;padding:7px 8px;border-radius:8px;background:#d9efe3;color:#0c6341;font-size:1.13rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+#view-myplayer .swe-tourney-grade small{font-size:.69rem;color:inherit}
+#view-myplayer .swe-tourney-score{display:inline-block;padding:1px 5px;background:#e1eee6;border-radius:5px;font-weight:900;white-space:nowrap}
+#view-myplayer .swe-tourney-badges{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+#view-myplayer .swe-tourney-badges span{font-size:.74rem;padding:5px 8px;border-radius:8px;border:1px solid #e6ce85;background:#fff1c1;color:#6b4807;font-weight:800}
+#view-myplayer .swe-tourney-award-list{padding:0 9px 8px}
+#view-myplayer .swe-tourney-award-list h4{font-size:.8rem;margin:9px 0 3px}
+#view-myplayer .swe-tourney-rank{min-width:0;display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 8px;border-bottom:1px solid #dce8e1;font-size:.84rem;line-height:1.3}
+#view-myplayer .swe-tourney-rank>span{font-weight:800;text-align:center;color:#60756b}
+#view-myplayer .swe-tourney-rank strong{overflow-wrap:anywhere}
+#view-myplayer .swe-tourney-rank b{font-variant-numeric:tabular-nums;white-space:nowrap}
+#view-myplayer .swe-tourney-rank.is-me{background:#dff3e7;border-radius:8px;color:#0d573b}
+#view-myplayer .swe-tourney-rank small{font-size:.68rem;color:#075f3b}
+#view-myplayer #playerStatsTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;border:1px solid #d4e2db;border-radius:13px;padding:5px;background:#f0f5f2}
+#view-myplayer #playerStatsTabs button,#view-myplayer .swe-tourney-metrics button{min-width:0;white-space:normal;font-size:.82rem;line-height:1.25;font-weight:800;padding:9px 5px;min-height:44px;background:transparent;color:#275145;border:0;border-radius:9px;text-align:center}
+#view-myplayer #playerStatsTabs button[aria-current=page],#view-myplayer .swe-tourney-metrics button[aria-pressed=true]{background:#075a42;color:#fff}
+#view-myplayer .swe-tourney-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#view-myplayer .swe-tourney-totals>div{display:grid;align-content:space-between;gap:5px;background:#f9f4e3;border:1px solid #eedcaa;border-radius:11px;padding:10px 8px;color:#594619;min-width:0}
+#view-myplayer .swe-tourney-totals span{font-size:.75rem;font-weight:750;line-height:1.25}
+#view-myplayer .swe-tourney-totals strong{font-size:1.55rem;font-weight:900}
+#view-myplayer .swe-tourney-season-label{display:grid;gap:5px;font-size:.83rem;font-weight:800}
+#view-myplayer .swe-tourney-season-label select{width:100%;min-width:0;max-width:100%;padding:10px;font-size:16px}
+#view-myplayer .swe-tourney-metrics{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;border:1px solid #d4e2db;border-radius:12px;padding:4px;margin:12px 0}
+#view-myplayer .swe-tourney-position{background:#e5f4ec;color:#15553d;border-radius:10px;padding:10px;font-size:.88rem}
+html[data-swe-theme=dark] #view-myplayer :is(.swe-tourney-card,.swe-tourney-details,#playerStatsTabs){background:#173830;border-color:#446c5b;color:#f5fff8}
+html[data-swe-theme=dark] #view-myplayer :is(.swe-tourney-card header small,.swe-tourney-empty,.swe-tourney-match small,.swe-tourney-details summary,.swe-tourney-details summary b,.swe-tourney-rank>span){color:#c3dfcf}
+html[data-swe-theme=dark] #view-myplayer :is(#playerStatsTabs,.swe-tourney-metrics) button:not([aria-current=page]):not([aria-pressed=true]){color:#e0f3e8}
+html[data-swe-theme=dark] #view-myplayer :is(.swe-tourney-score,.swe-tourney-grade){color:#0a4b33}
+@media(min-width:700px){#view-myplayer .swe-tourney-card .simple-roster-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+@media(max-width:450px){#view-myplayer .swe-tourney-card{padding:10px}#view-myplayer .swe-tourney-rank{grid-template-columns:20px minmax(0,1fr) auto;gap:5px}#view-myplayer #playerStatsTabs button{font-size:.76rem}}

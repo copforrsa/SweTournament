@@ -569,7 +569,7 @@ const E=id=>document.getElementById(id);
 const state=()=>{try{return S}catch(_){return null}};
 const api=()=>{try{return sb}catch(_){return null}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const panels=['home','mine','stats','group','profile','preferences','organizer','discover'];
+const panels=['home','mine','stats','distinctions','season','group','profile','preferences','organizer','discover'];
 // One visible menu, with the group reachable directly and preferences under the account menu.
 const navPanels=['home','mine','discover','stats','group','profile','organizer'];
 const navLabels=['Accueil','Mes SWÉ','Explorer','Stats','Groupe','Profil','Organiser'];
@@ -704,6 +704,106 @@ function simpleTeamMarkup(container,html){
  container.innerHTML=html;container._simpleTeamMarkup=html;
  container.querySelectorAll('details[data-simple-rosters]').forEach(n=>{if(open.has(n.dataset.simpleRosters))n.open=true});
 }
+
+/* Tournament history: server-scoped identity, published rosters and official awards. */
+let tournamentData=null,tournamentBusy=false,tournamentLoaded=0,tournamentError=false,tournamentTicket=0,seasonPick='',seasonMetric='mvp';
+const tourneys=()=>tournamentData?.tournaments||[];
+const tourDate=x=>x?.tournament_date?String(x.tournament_date).split('-').reverse().join('/'):'Date à préciser';
+const tourNote=x=>Number(x).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const ownIds=x=>new Set((x.my_player_ids||[]).map(String));
+const personalRows=x=>(window.SWETournamentMVP?.matchRatings(x)||[]).filter(r=>ownIds(x).has(String(r.playerId)));
+const official=x=>x.tournament.status==='finished'&&x.tournament.rotation_state?.completion_reason!=='interrupted_no_winner';
+const keepers=x=>{
+ if(!official(x)||!x.awards_enabled||Number(x.tournament.rating_version)!==2)return [];
+ const rows=window.SWERatingV2?.keeperRows(x)||[];return rows.filter(r=>r.cleanSheets>0&&r.cleanSheets===rows[0].cleanSheets);
+};
+function ownTitles(x){
+ if(!official(x)||!x.awards_enabled)return [];
+ const ids=ownIds(x),top=x.top||[],titles=[];
+ if(top[0]&&ids.has(String(top[0].player_id)))titles.push('🏆 MVP du tournoi');
+ if(top.some(r=>ids.has(String(r.player_id))))titles.push('⭐ Équipe du tournoi');
+ if(keepers(x).some(r=>ids.has(String(r.id))))titles.push('🧤 Meilleur gardien');
+ return titles;
+}
+function tournamentRoster(x,scope){
+ if(!x)return '';
+ const t=x.tournament,ids=ownIds(x),teams=x.teams||[],roster=x.roster||[],people=new Map((x.players||[]).map(p=>[String(p.id),p.name]));
+ if(!t.teams_published_at)return '<p class="swe-tourney-empty">Composition non publiée. Elle apparaîtra après validation.</p>';
+ if(!teams.length)return '<p class="swe-tourney-empty">Aucune composition enregistrée.</p>';
+ const mine=teams.filter(tm=>roster.some(r=>r.team_id===tm.id&&ids.has(String(r.player_id))));
+ const own=mine.length?'<span class="simple-my-team">⚽ Ton équipe : '+esc(mine.map(tm=>tm.name).join(' / '))+'</span>':'<span class="simple-my-team neutral">Équipes validées · Pas d’affectation enregistrée</span>';
+ return '<div class="simple-roster-wrap">'+own+'<details class="simple-rosters" data-simple-rosters="'+esc(scope+':'+t.id)+'"><summary>Voir les '+teams.length+' compositions</summary><div class="simple-roster-grid">'+teams.map(tm=>{
+  const list=roster.filter(r=>r.team_id===tm.id),isMine=mine.includes(tm),color=/^#[0-9a-f]{6}$/i.test(tm.color||'')?tm.color:'#557466';
+  return '<section class="simple-roster-col'+(isMine?' is-mine':'')+'"><h4><i class="swe-tourney-dot" style="--team-color:'+color+'"></i>'+esc(tm.name)+' · '+list.length+(isMine?' <span>Ton équipe</span>':'')+'</h4><ul>'+list.map(r=>'<li'+(ids.has(String(r.player_id))?' class="simple-roster-me"':'')+'>'+esc(people.get(String(r.player_id))||'Joueur SWÉ')+(ids.has(String(r.player_id))?' <b>Toi</b>':'')+'</li>').join('')+'</ul></section>';
+ }).join('')+'</div></details></div>';
+}
+function tournamentNotes(x){
+ if(!x.notes_enabled)return '<p class="swe-tourney-empty">Les notes de match ne sont pas activées pour ce groupe.</p>';
+ const rows=personalRows(x),matches=new Map((x.matches||[]).map(m=>[m.id,m])),teams=new Map((x.teams||[]).map(t=>[t.id,t.name]));
+ if(!rows.length)return '<p class="swe-tourney-empty">'+(x.tournament.status==='finished'?'Aucune note individuelle enregistrée pour ce tournoi.':'Tes notes apparaîtront à la validation de chaque match joué.')+'</p>';
+ const average=rows.reduce((n,r)=>n+r.rating,0)/rows.length;
+ const items=rows.slice().sort((a,b)=>Number(matches.get(a.matchId)?.match_order||0)-Number(matches.get(b.matchId)?.match_order||0)).map(r=>{
+  const m=matches.get(r.matchId),home=r.teamId===m.home_team_id,own=home?m.home_score:m.away_score,opp=home?m.away_score:m.home_score;
+  return '<div class="swe-tourney-match"><div><small>Match '+esc(m.match_order??'')+(m.pitch?' · '+esc(m.pitch):'')+'</small><strong>'+esc(teams.get(r.teamId)||'Ton équipe')+' <span class="swe-tourney-score">'+own+' – '+opp+'</span> '+esc(teams.get(home?m.away_team_id:m.home_team_id)||'Adversaire')+'</strong><small>'+r.g+' but'+(r.g===1?'':'s')+' · '+r.a+' passe'+(r.a===1?'':'s')+(r.goalkeeperBonus?' · 🧤 Goal de feu +0,75':'')+'</small></div><b class="swe-tourney-grade">'+tourNote(r.rating)+'<small>/10</small></b></div>';
+ }).join('');
+ return '<details class="swe-tourney-details" data-simple-rosters="notes:'+esc(x.tournament.id)+'"><summary>Mes notes · '+rows.length+' match'+(rows.length===1?'':'s')+' <b>'+tourNote(average)+'/10</b></summary>'+items+'</details>';
+}
+function tournamentAwards(x,scope){
+ if(!official(x)||!x.awards_enabled)return x.tournament.status==='finished'&&x.tournament.rotation_state?.completion_reason==='interrupted_no_winner'?'<p class="swe-tourney-empty">Tournoi interrompu : bilan des matchs joués, sans distinction officielle.</p>':'';
+ const top=x.top||[],goalies=keepers(x),ids=ownIds(x),titles=ownTitles(x);
+ if(!top.length&&!goalies.length)return '<p class="swe-tourney-empty">Aucune distinction officielle enregistrée.</p>';
+ return '<div class="swe-tourney-awards">'+(titles.length?'<div class="swe-tourney-badges">'+titles.map(t=>'<span>'+t+'</span>').join('')+'</div>':'')+'<details class="swe-tourney-details" data-simple-rosters="awards:'+esc(scope+':'+x.tournament.id)+'"><summary>Distinctions'+(top[0]?' · MVP : '+esc(top[0].name):'')+'</summary><div class="swe-tourney-award-list">'+(top.length?'<h4>⭐ Équipe du tournoi · Top '+top.length+'</h4>'+top.map((r,i)=>'<div class="swe-tourney-rank'+(ids.has(String(r.player_id))?' is-me':'')+'"><span>'+(i===0?'🏆':i+1)+'</span><strong>'+esc(r.name)+(ids.has(String(r.player_id))?' <small>Toi</small>':'')+'</strong><b>'+tourNote(r.avg_rating)+'/10</b></div>').join(''):'')+(goalies.length?'<h4>🧤 Meilleur gardien'+(goalies.length>1?' · Ex æquo':'')+'</h4>'+goalies.map(r=>'<div class="swe-tourney-rank'+(ids.has(String(r.id))?' is-me':'')+'"><span>🧤</span><strong>'+esc(r.name)+(ids.has(String(r.id))?' <small>Toi</small>':'')+'</strong><b>'+r.cleanSheets+' clean sheet'+(r.cleanSheets===1?'':'s')+'</b></div>').join(''):'')+'</div></details></div>';
+}
+function tournamentCard(x){
+ const t=x.tournament,finished=t.status==='finished',status=t.expired81?'Expiré':finished?'Terminé':t.status==='live'?'En cours':t.teams_published_at?'Équipes validées':'À venir';
+ return '<article class="swe-tourney-card"><header><div><h3>'+esc(t.name||'Tournoi SWÉ')+'</h3><small>'+esc(tourDate(t))+' · '+esc(t.workspace_name||'')+(t.venue?' · '+esc(t.venue):'')+'</small></div><span class="swe-player-pill">'+status+'</span></header>'+tournamentRoster(x,'tournament')+(t.teams_published_at?tournamentNotes(x)+tournamentAwards(x,'history'):'')+'</article>';
+}
+function tournamentSetup(view){
+ const section=node('section','playerTournamentHistory','<div class="swe-tourney-heading"><h2>Mes tournois</h2><button type="button" id="playerTournamentRefresh">Actualiser</button></div><div id="playerTournamentRows" aria-live="polite"></div>');
+ section.className='card swe-tourney-panel';view.append(section);group(section,'mine',22);
+ E('playerTournamentRefresh').onclick=()=>loadTournamentData(true);
+ const active=node('section','playerActiveTournaments','<div id="playerActiveTournamentRows"></div>');view.append(active);group(active,'home',2);
+ const tabs=node('nav','playerStatsTabs','<button type="button" data-player-panel="stats">Mes stats</button><button type="button" data-player-panel="distinctions">Distinctions</button><button type="button" data-player-panel="season">Classement de la saison</button>');
+ tabs.setAttribute('aria-label','Statistiques joueur');view.append(tabs);group(tabs,'stats distinctions season',6);
+ const awards=node('section','playerDistinctions','<h2>Mes distinctions</h2><div id="playerDistinctionRows" aria-live="polite"></div>');awards.className='card swe-tourney-panel';view.append(awards);group(awards,'distinctions',10);
+ const season=node('section','playerSeasonRankings','<h2>Classement de la saison</h2><div id="playerSeasonRows" aria-live="polite"></div>');season.className='card swe-tourney-panel';view.append(season);group(season,'season',10);
+ season.addEventListener('change',e=>{if(e.target.id==='playerSeasonSelect'){seasonPick=e.target.value;renderTournamentData()}});
+ season.addEventListener('click',e=>{const b=e.target.closest('[data-season-metric]');if(b){seasonMetric=b.dataset.seasonMetric;renderTournamentData()}});
+}
+function rankingsMarkup(){
+ const seasons=tournamentData?.seasons||[];
+ if(!seasons.length)return '<p class="muted">Aucun classement de saison disponible pour tes groupes liés.</p>';
+ const season=seasons.find(s=>s.id===seasonPick)||seasons.find(s=>s.is_active)||seasons[0];seasonPick=season.id;
+ const metrics=[...(season.mvp_enabled?[['mvp','MVP']]:[]),...(season.rankings_enabled?[['g','Buteurs'],['a','Passeurs']]:[])];
+ if(!metrics.some(([k])=>k===seasonMetric))seasonMetric=metrics[0]?.[0]||'mvp';
+ const ids=ownIds(season),key=seasonMetric==='mvp'?'mvp_count':seasonMetric;
+ const rows=(seasonMetric==='mvp'?season.mvp?.players||[]:season.players||[]).filter(r=>Number(r[key])>0).slice().sort((a,b)=>Number(b[key])-Number(a[key])||(key==='mvp_count'?0:Number(b[key==='g'?'a':'g'])-Number(a[key==='g'?'a':'g']))||String(a.name).localeCompare(String(b.name),'fr')||String(a.id||a.player_id).localeCompare(String(b.id||b.player_id)));
+ const rank=rows.findIndex(r=>ids.has(String(r.id||r.player_id)));
+ return '<label class="swe-tourney-season-label">Groupe et saison<select id="playerSeasonSelect">'+seasons.map(s=>'<option value="'+esc(s.id)+'"'+(s.id===season.id?' selected':'')+'>'+esc(s.workspace_name+' · '+s.name)+(s.is_active?' (en cours)':'')+'</option>').join('')+'</select></label><div class="swe-tourney-metrics">'+metrics.map(([k,l])=>'<button type="button" data-season-metric="'+k+'" aria-pressed="'+(k===seasonMetric)+'">'+l+'</button>').join('')+'</div><p class="swe-tourney-position">'+(rank>=0?'Ta position : <b>'+(rank+1)+' / '+rows.length+'</b> · '+Number(rows[rank][key])+' '+(key==='mvp_count'?'MVP':key==='g'?'buts':'passes'):'Tu ne figures pas encore dans ce classement.')+'</p>'+(seasonMetric==='mvp'?'<p class="muted">'+(season.mvp?.rated_tournaments??0)+' tournoi(s) avec un MVP officiel.</p>':'')+(rows.length?'<div class="swe-tourney-ranking">'+rows.map((r,i)=>'<div class="swe-tourney-rank'+(ids.has(String(r.id||r.player_id))?' is-me':'')+'"><span>'+(i+1)+'</span><strong>'+esc(r.name)+(ids.has(String(r.id||r.player_id))?' <small>Toi</small>':'')+'</strong><b>'+Number(r[key])+'</b></div>').join('')+'</div>':'<p class="muted">Aucun résultat enregistré.</p>');
+}
+function renderTournamentData(){
+ const out=E('playerTournamentRows');if(!out)return;
+ const list=tourneys(),history=list.filter(x=>x.tournament.status==='finished'||x.tournament.expired81),active=list.filter(x=>!history.includes(x));
+ const message=tournamentError?'<p class="muted">Impossible d’actualiser tes tournois. Réessaie avec Actualiser.</p>':'<p class="muted">Chargement de tes tournois…</p>';
+ simpleTeamMarkup(out,!tournamentData?message:(active.length?'<h3 class="swe-tourney-subhead">À venir et en cours</h3>'+active.map(tournamentCard).join(''):'')+(history.length?'<h3 class="swe-tourney-subhead">Historique de mes tournois</h3>'+history.map(tournamentCard).join(''):'')+(!list.length?'<p class="muted">Aucun tournoi lié à ton compte SWÉ pour le moment.</p>':''));
+ const ready=active.filter(x=>x.tournament.teams_published_at);
+ simpleTeamMarkup(E('playerActiveTournamentRows'),ready.length?'<h2>Mes équipes de tournoi</h2>'+ready.map(x=>'<article class="swe-tourney-card"><header><h3>'+esc(x.tournament.name||'Tournoi SWÉ')+'</h3><small>'+esc(tourDate(x.tournament))+'</small></header>'+tournamentRoster(x,'home-tournament')+'<button type="button" data-player-panel="mine">Voir mes tournois →</button></article>').join(''):'');
+ const won=history.filter(x=>ownTitles(x).length),awarded=history.filter(x=>official(x)&&x.awards_enabled&&((x.top||[]).length||keepers(x).length));
+ const counts=[['🏆','MVP',won.filter(x=>ownTitles(x).includes('🏆 MVP du tournoi')).length],['⭐','Équipe du tournoi',won.filter(x=>ownTitles(x).includes('⭐ Équipe du tournoi')).length],['🧤','Meilleur gardien',won.filter(x=>ownTitles(x).includes('🧤 Meilleur gardien')).length]];
+ simpleTeamMarkup(E('playerDistinctionRows'),!tournamentData?message:'<div class="swe-tourney-totals">'+counts.map(([icon,label,n])=>'<div><span>'+icon+' '+label+'</span><strong>'+n+'</strong></div>').join('')+'</div>'+(won.length?'<h3>Mes récompenses</h3>'+won.map(x=>'<article class="swe-tourney-card"><header><div><h3>'+esc(x.tournament.name||'Tournoi SWÉ')+'</h3><small>'+esc(tourDate(x.tournament))+' · '+esc(x.tournament.workspace_name)+'</small></div></header>'+tournamentAwards(x,'won')+'</article>').join(''):'<p class="muted">Pas encore de distinction personnelle enregistrée.</p>')+(awarded.length?'<h3>Palmarès de mes tournois</h3>'+awarded.map(x=>'<article class="swe-tourney-card"><header><div><h3>'+esc(x.tournament.name||'Tournoi SWÉ')+'</h3><small>'+esc(tourDate(x.tournament))+'</small></div></header>'+tournamentAwards(x,'palmares')+'</article>').join(''):''));
+ simpleTeamMarkup(E('playerSeasonRows'),!tournamentData?message:rankingsMarkup());
+}
+async function loadTournamentData(force=false){
+ const uid=state()?.session?.user?.id,c=api();if(!uid||!c||tournamentBusy||(!force&&Date.now()-tournamentLoaded<45000))return;
+ tournamentBusy=true;tournamentError=false;const ticket=++tournamentTicket;let timer;
+ try{
+  const result=await Promise.race([c.rpc('get_my_tournament_history_v143'),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('timeout')),15000)})]);
+  if(ticket!==tournamentTicket||state()?.session?.user?.id!==uid)return;
+  if(result.error)throw result.error;tournamentData=result.data||{tournaments:[],seasons:[]};
+ }catch(_){if(ticket===tournamentTicket)tournamentError=true}
+ finally{clearTimeout(timer);if(ticket===tournamentTicket&&state()?.session?.user?.id===uid){tournamentBusy=false;tournamentLoaded=Date.now();renderTournamentData();}}
+}
+
 function draw61(){
  const deck=E('personal61');if(!deck)return;
  const games=games61(),pending=games.filter(x=>x.status==='invited');
@@ -806,7 +906,7 @@ window.sweCallSlot=async(id,out)=>{
 function ensure(view){
  if(E('swePlayerHeader'))return;
  const header=node('header','swePlayerHeader','<a class="swe-player-brand" href="?start=player" aria-label="Accueil joueur SWÉ"><i>SWÉ</i> Simple</a><nav id="swePlayerNav" aria-label="Rubriques de mon espace joueur">'+navPanels.map((p,i)=>'<button type="button" data-player-panel="'+p+'">'+navLabels[i]+'</button>').join('')+'</nav><button id="swePlayerHomeAlerts" aria-label="Notifications"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18h16l-2-4V9a6 6 0 0 0-12 0v5zM10 21q2 2 4 0"/></svg></button><div id="swePlayerAccount"><button type="button" id="swePlayerAccountToggle" aria-expanded="false" aria-controls="swePlayerAccountMenu"><span id="swePlayerAvatar" aria-hidden="true">●</span><span id="swePlayerName">Mon compte</span><span aria-hidden="true">⌄</span></button><div id="swePlayerAccountMenu" class="swe-player-account-menu hidden"><button type="button" data-player-panel="profile">Mon profil</button><button type="button" data-player-panel="preferences">Mes préférences</button><button type="button" id="swePlayerLogout">Se déconnecter</button></div></div>');
- view.prepend(header);
+ view.prepend(header);tournamentSetup(view);
  const profileBanner=node('section','playerProfileBanner','<small>SWÉ SIMPLE</small><h2>Mon profil</h2><button type="button" data-player-panel="preferences">Mes préférences →</button>');
  group(profileBanner,'profile preferences',0);view.append(profileBanner);
  view.addEventListener('click',async e=>{
@@ -846,7 +946,7 @@ function ensure(view){
  view.append(block);group(block,'discover',19);
  E('myPlayerRefresh')?.addEventListener('click',()=>{loadCommunity(true);discoveryLoadedAt=0;loadPublicDiscovery()});
  if(E('myPlayerOpportunities'))new MutationObserver(filterDiscovery).observe(E('myPlayerOpportunities'),{childList:true});
- const agenda=node('section','mineBanner','<strong>SWÉ SIMPLE</strong><h1>Mes SWÉ</h1><p>Retrouve tes matchs et tes invitations.</p><div id="mineActions"><button type="button" data-inbox38="simple" aria-haspopup="dialog">Les invitations</button><button type="button" data-player-panel="discover">Explorer les matchs →</button></div>');
+ const agenda=node('section','mineBanner','<strong>SWÉ SIMPLE</strong><h1>Mes SWÉ</h1><p>Retrouve tes matchs, tes tournois et tes compositions.</p><div id="mineActions"><button type="button" data-inbox38="simple" aria-haspopup="dialog">Les invitations</button><button type="button" data-player-panel="discover">Explorer les matchs →</button></div>');
  view.append(agenda);group(agenda,'mine',3);
  const mine=node('section','swePlayerMine','<div class="swe-player-section-head"><h3>Mes SWÉ organisés</h3><button type="button" id="swePlayerMineRefresh">Actualiser</button></div><div id="swePlayerMineRows" aria-live="polite"></div>');
  mine.className='swe-player-created-block';view.append(mine);
@@ -887,8 +987,8 @@ function statsPage(view,stats){
  if(!stats)return;
  stats.classList.add('statsPanel');
  if(!E('statsBanner')){
-  const hero=node('section','statsBanner','<strong>SWÉ SIMPLE</strong><h1>Mes statistiques</h1><p>Retrouve tes performances sur le terrain.</p><button type="button" id="swePlayerCardShortcut"><svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="1" y="4" width="22" height="16" rx="3"/><circle cx="8" cy="10" r="2"/><path d="M4 17q4-8 8 0M14 10h6m-6 4h4"/></svg>Ma carte de joueur</button>');
-  group(hero,'stats',5);view.append(hero);E('swePlayerCardShortcut').onclick=openPlayerCard;
+  const hero=node('section','statsBanner','<strong>SWÉ</strong><h1>Mes statistiques</h1><p>Retrouve tes performances sur le terrain.</p><button type="button" id="swePlayerCardShortcut"><svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="1" y="4" width="22" height="16" rx="3"/><circle cx="8" cy="10" r="2"/><path d="M4 17q4-8 8 0M14 10h6m-6 4h4"/></svg>Ma carte de joueur</button>');
+  group(hero,'stats distinctions season',5);view.append(hero);E('swePlayerCardShortcut').onclick=openPlayerCard;
  }
  const source=E('myPlayerStats');
  if(source.dataset.cardsReady)return;
@@ -1085,14 +1185,14 @@ function paint(){
   const restore=route?.user===uid&&panels.includes(route.panel);
   selected=restore?route.panel:new URLSearchParams(location.search).has('joinSwe')?'discover':'home';
   filter=restore&&selected==='discover'?route.format:'all';
-  discoveryLoadedAt=0;discoveryLoading=false;sizes.clear();E('sweIndependentDiscoveryRows')?.replaceChildren();community=null;busy=false;loadedAt=0;generation++}
+  discoveryLoadedAt=0;discoveryLoading=false;sizes.clear();E('sweIndependentDiscoveryRows')?.replaceChildren();community=null;busy=false;loadedAt=0;generation++;tournamentData=null;tournamentBusy=false;tournamentLoaded=0;tournamentError=false;tournamentTicket++;seasonPick='';seasonMetric='mvp'}
  if(history.state?.swePlayer?.user!==uid)recordPanel(selected,true);
  else if(history.state.swePlayer.panel==='creator')recordPanel(selected);
  ensure(view);if(selected==='profile'&&E('playerPortrait58').dataset.uid!==uid){E('playerPortrait58').dataset.uid=uid;profilePlaces()}updateAccount();decorate(view);if(!E('workspaceSetup')?.classList.contains('hidden'))offerMode(true);view.dataset.playerPanel=selected;
  const hero=E('playerProfileBanner');if(hero){const pref=selected==='preferences';hero.querySelector('h2').textContent=pref?'Mes préférences':'Mon profil';const link=hero.querySelector('button');link.dataset.playerPanel=pref?'profile':'preferences';link.textContent=pref?'← Mon profil':'Mes préférences →'}
  view.querySelectorAll('[data-player-sections]').forEach(n=>n.classList.toggle('swe-player-filtered',!n.dataset.playerSections.split(' ').includes(selected)));
- view.querySelectorAll('#swePlayerNav button').forEach(b=>{const yes=b.dataset.playerPanel===selected;b.setAttribute('aria-current',yes?'page':'false')});
- renderCommunity();loadCommunity();filterDiscovery();loadPublicDiscovery();
+ view.querySelectorAll('#swePlayerNav button').forEach(b=>{const yes=b.dataset.playerPanel===selected||(b.dataset.playerPanel==='stats'&&['distinctions','season'].includes(selected));b.setAttribute('aria-current',yes?'page':'false')});
+ view.querySelectorAll('#playerStatsTabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.playerPanel===selected?'page':'false'));renderCommunity();loadCommunity();filterDiscovery();loadPublicDiscovery();renderTournamentData();loadTournamentData();
 }
 function schedule(){syncMode();clearTimeout(timer);timer=setTimeout(paint,260)}
 ['swe:rendered','swe:page-view','swe:player-ui-ready','swe:player-profile-updated'].forEach(e=>document.addEventListener(e,schedule));
@@ -1100,9 +1200,9 @@ document.addEventListener('swe:page-view',()=>{if(state()?.lastView==='simple-sw
 document.addEventListener('click',e=>{if(e.target.closest?.('.tabs button,[data-swe-go]'))schedule()});
 window.addEventListener('pageshow',e=>{if(e.persisted)loadedAt=0;schedule()});
 document.addEventListener('swe:discovery-updated',()=>{discoveryLoadedAt=0;loadPublicDiscovery()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncMode()&&Date.now()-loadedAt>10000)loadCommunity(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncMode()){if(Date.now()-loadedAt>10000)loadCommunity(true);if(Date.now()-tournamentLoaded>10000)loadTournamentData(true)}});
 // Poll only while the player area is visible to pick up newly validated teams without a reload.
-setInterval(()=>{if(!document.hidden&&syncMode())loadCommunity()},45000);
+setInterval(()=>{if(!document.hidden&&syncMode()){loadCommunity();loadTournamentData()}},45000);
 document.addEventListener('swe:simple-match-created',()=>{loadedAt=0;discoveryLoadedAt=0;if(syncMode()){loadCommunity(true);loadPublicDiscovery()}});
 document.addEventListener('click',e=>{if(e.target.closest?.('#cancelWorkspaceSetup')){offerMode(false);setTimeout(()=>{if(state()?.session&&typeof setView==='function')setView('myplayer')},0)}},true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule,{once:true});else schedule();
