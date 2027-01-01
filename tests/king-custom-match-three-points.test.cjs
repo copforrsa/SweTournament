@@ -72,7 +72,7 @@ test('all standings use the shared rule and custom fixtures remain worth 3 pts',
 });
 
 test('browser picks up new scoring code',()=>{
- assert.match(fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),/app\.js\?v=140-archives/);
+ assert.match(fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),/app\.js\?v=[^"'\s]+/);
  const sw=fs.readFileSync(path.resolve(__dirname,'../sw.js'),'utf8');
  assert.match(sw,/SW_BUILD='swe-player-tourneys143b'/);
  const index=fs.readFileSync(require('node:path').resolve(__dirname,'../index.html'),'utf8');

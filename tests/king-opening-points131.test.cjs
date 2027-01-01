@@ -60,7 +60,7 @@ test('archived dates and non-King formats retain their previous point rules',()=
  assert.equal(rules.create({...t,format:'classic',rotation_mode:null},matches).victoryPoints(matches[3]),3);
 });
 test('all relevant scripts load shared scoring before the app and preserve the generated bundle',()=>{
- const html=read('index.html'),liveHtml=read('live.html');assert(html.indexOf('king-scoring131.js')<html.indexOf('./app.js?v=140-archives'));
+ const html=read('index.html'),liveHtml=read('live.html');assert(html.indexOf('king-scoring131.js')>=0&&html.indexOf('./app.js?v=')>html.indexOf('king-scoring131.js'));
  assert(liveHtml.indexOf('king-scoring131.js')>=0&&liveHtml.indexOf('./live.js?v=')>liveHtml.indexOf('king-scoring131.js'));
  assert(read('assets/generated/swe-runtime-r550-part3.js').includes(panel));
 });
