@@ -1574,6 +1574,7 @@ function renderMyPlayerHub(){
   if(!d?.profile){if(identity){identity.classList.add('hidden');identity.innerHTML='';}return;}
 
   const p=d.profile,st=d.stats||{};
+  window.SWEEmailProfileLinks150?.mount($('#myEmailProfileLinks150'),{client:sb,identityKey:S.session?.user?.id,onLinked:()=>loadMyPlayerDashboard()});
   if(identity){identity.classList.remove('hidden');identity.innerHTML='<span class="player-id-badge">'+esc(p.public_player_id)+'</span><span class="muted">ID joueur permanent</span>';}
   if($('#myPlayerPublicId'))$('#myPlayerPublicId').textContent=p.public_player_id;
   if($('#myPlayerName')&&document.activeElement!==$('#myPlayerName'))$('#myPlayerName').value=p.display_name||'';
@@ -7418,7 +7419,7 @@ async function loadPublicPage(token,bootState){
       '<div class="player" style="margin-top:12px;background:#f8fbf9"><b>✅ Inscription</b><div class="muted" style="margin-top:6px;line-height:1.6">Inscris-toi en cliquant sur <b>« Je participe »</b>. Si tu viens accompagné, indique le nom de tes invités. Chaque membre peut ajouter jusqu’à <b>5 invités maximum</b>.</div></div>'+
       '<div class="space"></div><select id="publicPlayerSelect"><option value="">Choisis ton nom</option></select>'+
       '<div id="publicSelectedStatus" class="muted" style="margin-top:7px">Choisis ton nom pour voir ton statut.</div><div class="muted" style="margin-top:5px">Si un autre joueur t’a proposé une équipe, les boutons <b>Accepter</b> / <b>Refuser</b> apparaîtront ici après sélection de ton nom.</div><div id="publicTeamInvitationDecision" class="hidden" style="margin-top:10px"></div>'+
-      '<div class="space"></div><div id="publicParticipationActions" class="row"><button id="publicJoin" class="primary">✅ Je participe</button><button id="publicLeave">❌ Je ne participe pas</button></div>'+
+      '<div class="space"></div><div id="publicParticipationActions" class="row"><button id="publicJoin" class="primary">✅ Je participe</button><button id="publicLeave">❌ Je ne participe pas</button><button type="button" id="publicUpdateRegistrationContact150" hidden>📧 Mes coordonnées</button></div>'+
       '<div class="muted" style="font-size:.85rem;margin-top:8px">Nouveau : retrouve tes performances dans ton espace joueur. <a href="/?start=player&amp;signup=1">Créer gratuitement un compte SWÉ</a> après ton inscription.</div>'+
       '<div id="publicPaymentBox" data-payment-controller="app" class="hidden" style="margin-top:12px"></div>'+
       '<div id="publicThirdHalfRegistration" class="hidden" style="margin-top:12px"></div>'+
@@ -7842,8 +7843,10 @@ async function loadPublicPage(token,bootState){
       const pid=$('#publicPlayerSelect')?.value;
       const status=$('#publicSelectedStatus');
       if(!status)return;
+      const contactButton=$('#publicUpdateRegistrationContact150');if(contactButton)contactButton.hidden=true;
       if(!pid){status.textContent='Choisis ton nom pour voir ton statut et le nombre d’invités qu’il te reste.';return}
       const reg=registrations.find(r=>r.tournament_id===regTour.id&&String(r.player_id)===String(pid)&&r.present);
+      if(contactButton)contactButton.hidden=!reg||!regTour.registration_open||regTour.status==='finished'||(tournamentDeadlineMs(regTour)!==null&&Date.now()>=tournamentDeadlineMs(regTour));
       const cancelledReg=registrations.find(r=>r.tournament_id===regTour.id&&String(r.player_id)===String(pid)&&!r.present&&r.registration_status==='cancelled');
       const usage=publicGuestUsage(pid);
       const inviteText=usage.remaining>0
@@ -8359,6 +8362,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       });
     }
 
+    const contactUpdate=$('#publicUpdateRegistrationContact150');if(contactUpdate)contactUpdate.onclick=async()=>{const pid=$('#publicPlayerSelect').value;if(!pid)return;contactUpdate.disabled=true;try{const player=players.find(p=>String(p.id)===String(pid));if(await askRegistrationContact(player?.name||'Joueur',pid))toast('Coordonnées enregistrées, inscription inchangée ✅');}finally{contactUpdate.disabled=false;}};
     $('#publicJoin').onclick=async()=>{
       if(regTour.format!=='league'&&tournamentDeadlineMs(regTour)!==null&&Date.now()>=tournamentDeadlineMs(regTour))return $('#publicRegStatus').textContent='⛔ Les inscriptions sont terminées.';
       const pid=$('#publicPlayerSelect').value;if(!pid)return $('#publicRegStatus').textContent='Choisis ton nom.';
