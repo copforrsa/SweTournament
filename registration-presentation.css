@@ -286,3 +286,22 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
   text-shadow: 0 1px 3px rgba(0, 0, 0, .35);
   overflow-wrap: anywhere;
 }
+
+/* Last tournament awards: a compact, standalone section at the bottom. */
+.sp-previous-awards{display:grid;grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+.sp-previous-awards .sp-award-intro,.sp-previous-awards .swe-top-five{grid-column:1/-1}
+.sp-previous-awards .sp-award-intro{background:transparent!important;box-shadow:none!important;border:0!important;padding:4px 2px 0!important;margin:0!important}
+.sp-award-intro h2{margin:0 0 5px}
+.sp-award-intro p{margin:0}
+.sp-award-winner{min-width:0}
+.sp-award-winner h2{font-size:clamp(16px,1.9vw,20px);margin:0 0 12px}
+.sp-award-person{display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.sp-award-person+ .sp-award-person{border-top:1px solid #dfe9e3;margin-top:8px;padding-top:8px}
+.sp-award-person strong{font-size:clamp(19px,2.4vw,25px);line-height:1.15}
+.sp-award-person span{font-size:13px;font-weight:650;color:#386b57}
+.sp-previous-awards .swe-top-five ol{grid-template-columns:repeat(5,minmax(0,1fr))}
+.sp-previous-awards .swe-top-five li{grid-template-columns:29px minmax(0,1fr);align-content:start}
+.sp-previous-awards .swe-top-five .top-five-score{grid-column:2}
+@media(max-width:1050px){.sp-previous-awards .swe-top-five ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){#registrationSeasonRankings{order:10}}
+@media(max-width:620px){.sp-previous-awards{grid-template-columns:1fr}.sp-previous-awards .swe-top-five ol{grid-template-columns:1fr}.sp-previous-awards .swe-top-five li{grid-template-columns:30px minmax(0,1fr) auto}.sp-previous-awards .swe-top-five .top-five-score{grid-column:auto}}
