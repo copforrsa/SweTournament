@@ -24,7 +24,7 @@ jobs:
       - name: Validate Revolut cooler payment options
         run: node --test tests/revolut-cooler-option.test.cjs
       - name: Validate King scoring and live rounds
-        run: node --test tests/king-opening-points131.test.cjs tests/king-archive-ranking.test.cjs tests/king-custom-match-ranking.test.cjs tests/king-custom-match-three-points.test.cjs tests/live-king-rounds132.test.cjs tests/live-ranking-team-colors.test.cjs
+        run: node --test tests/crown-scoring.test.cjs tests/king-opening-points131.test.cjs tests/king-archive-ranking.test.cjs tests/king-custom-match-ranking.test.cjs tests/king-custom-match-three-points.test.cjs tests/live-king-rounds132.test.cjs tests/live-ranking-team-colors.test.cjs
 
       - name: Validate registration preview workflows
         run: node --test tests/registration-preview-state.test.cjs tests/archive-mvp140.test.cjs tests/simple-swe-publication141.test.cjs tests/simple-swe-team-history142.test.cjs tests/player-tournament-history143.test.cjs

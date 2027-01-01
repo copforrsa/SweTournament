@@ -4,11 +4,16 @@ const scoring=require('../king-scoring131.js');
 const rounds=require('../live-king-rounds132.js');
 const teams=['A','B','C','D','E','F'].map(id=>({id,name:id}));
 const mk=(order,role,h,a,hs,as,status='finished')=>({id:String(order),home_team_id:h,away_team_id:a,home_score:hs,away_score:as,status,match_order:order,rotation_role:role,round_label:'Tour '+Math.ceil(order/3)});
-test('Crown awards 4 from opening, 3 elsewhere and never resolves draws via tie-break',()=>{
+test('New Roi du terrain awards 3 on opening at Carrefour, 4 thereafter, 3 elsewhere and never resolves draws via tie-break',()=>{
  const t={format:'swe_crown',tournament_date:'2027-01-03'};
  const m=mk(1,'king','A','B',2,1),draw={...mk(4,'king','A','C',2,2),tie_break_winner_team_id:'A',tie_break_method_used:'king_retains'};
- const s=scoring.create(t,[m,draw]);assert.equal(s.victoryPoints(m),4);assert.equal(s.victoryPoints(mk(2,'middle','C','D',3,2)),3);assert.equal(s.winner(draw),null);
+ const s=scoring.create(t,[m,draw]);assert.equal(s.victoryPoints(m),3);assert.equal(s.victoryPoints(mk(4,'king','A','C',3,2)),4);assert.equal(scoring.create(t,[mk(4,'king','A','C',3,2)]).victoryPoints(mk(4,'king','A','C',3,2)),4);assert.equal(scoring.create(t,[]).victoryPoints({match_order:4,rotation_role:'king'}),4);assert.equal(scoring.create({...t,tournament_date:'2026-12-28'},[m]).victoryPoints(m),4,'older editions preserved');assert.equal(s.victoryPoints(mk(2,'middle','C','D',3,2)),3);assert.equal(s.winner(draw),null);assert.equal(s.winner({...mk(1,'king','A','B',1,1),tie_break_winner_team_id:'B'}),null);
  assert.equal(scoring.create({...t,format:'king_of_pitch'},[m]).victoryPoints(m),3,'historical opening rule preserved');
+});
+test('First-round draw at Carrefour gives no winner and leaves the throne vacant',()=>{
+ const t={format:'swe_crown',tournament_date:'2027-01-03',rotation_state:{round:2,team_count:6,matches_per_round:3,king_holder_team_id:null}};
+ const m=[mk(1,'king','A','B',1,1),mk(2,'middle','C','D',2,1),mk(3,'stream','E','F',3,1),mk(4,'king','C','E',0,0,'scheduled')];
+ const s=scoring.create(t,m),model=rounds.create(t,teams,m,s);assert.equal(s.winner(m[0]),null);assert.equal(model.holder,null);assert.equal(model.rounds.find(r=>r.number===1).holderAfter,null);assert.equal(model.rounds.find(r=>r.number===2).holderBefore,null);
 });
 test('Crown clears incumbent on a draw; next round has a vacant throne',()=>{
  const t={format:'swe_crown',rotation_state:{round:3,team_count:6,matches_per_round:3,king_holder_team_id:null}};
