@@ -616,13 +616,13 @@ div:has(> :is(#sweFinalTotal,#sweRevolutTotal)){flex-direction:column;align-item
         </div>
         <div class="player" style="margin-top:12px;background:#f3f8ff;border:1px solid #c6d9ee">
           <b>💳 Paiement et boutons Revolut</b>
-          <div class="muted" style="margin:5px 0 10px">Le prix du SWÉ et la contribution à la glacière sont détaillés avant le règlement.</div>
+          <div class="muted" style="margin:5px 0 10px">Le prix du SWÉ est fixé par l’administrateur. Une contribution s’ajoute uniquement si la glacière est activée.</div>
           <div class="grid g2">
             <label><span class="muted">Solution</span><select id="tourAdminPaymentProvider"><option value="">Choisir…</option><option value="Revolut">Revolut</option><option value="PayPal">PayPal</option><option value="Lydia">Lydia</option><option value="Autre">Autre</option></select></label>
             <label><span class="muted">Ton lien HTTPS</span><input id="tourAdminPaymentLink" type="url" maxlength="500" placeholder="https://..."></label>
           </div>
-          <label style="display:block;margin-top:12px"><b>🧊 Participation à la glacière</b>
-          <select id="cooler75"><option value="optional">Facultative · SWÉ seul ou avec glacière</option><option value="required">Obligatoire · par joueur, invités compris</option></select>
+          <label hidden style="display:none;margin-top:12px"><b>🧊 Participation à la glacière</b>
+          <select id="cooler75" disabled><option value="optional">Facultative · SWÉ seul ou avec glacière</option><option value="required">Obligatoire · par joueur, invités compris</option></select>
           <small>Pour Revolut et le règlement sur place. En mode obligatoire, chaque joueur choisit parmi les montants ci-dessous.</small></label>
           <label class="row" style="justify-content:flex-start;margin-top:10px"><input id="tourAdminPaymentLinkEnabled" type="checkbox" style="width:auto"><span><b>Afficher ce lien aux inscrits</b><div class="muted">L’argent arrive directement sur ton compte.</div></span></label>
         </div>
@@ -1059,7 +1059,7 @@ div:has(> :is(#sweFinalTotal,#sweRevolutTotal)){flex-direction:column;align-item
 <link rel="stylesheet" href="./third-half-contributions-v4427.css?v=4430-compact-donors">
 <script src="./player-merge.js?v=wrapped-transfer" defer></script>
 <script src="./tournament-payment-review.js?v=118" defer></script>
-<link rel="stylesheet" href="/roster39.css?v=88"><link rel="stylesheet" href="./friday48.css?v=archive-payment117b"><script src="./friday-test.js?v=86" defer></script><script src="./events81.js?v=81" defer></script><script src="./player-phrase-rotation.js?v=104" defer></script><script src="./player-performance-phrases101.js?v=101" defer></script><script src="./registration-comments103.js?v=103" defer></script><link rel="stylesheet" href="./tournament-mvp119.css?v=125-clean-sheet"><script src="./rating-v2.js?v=125-clean-sheet" defer></script><script src="./tournament-mvp119.js?v=125-clean-sheet" defer></script><script src="./app.js?v=140-archives" defer></script>
+<link rel="stylesheet" href="/roster39.css?v=88"><link rel="stylesheet" href="./friday48.css?v=archive-payment117b"><script src="./friday-test.js?v=145-cooler-option" defer></script><script src="./events81.js?v=81" defer></script><script src="./player-phrase-rotation.js?v=104" defer></script><script src="./player-performance-phrases101.js?v=101" defer></script><script src="./registration-comments103.js?v=103" defer></script><link rel="stylesheet" href="./tournament-mvp119.css?v=125-clean-sheet"><script src="./rating-v2.js?v=125-clean-sheet" defer></script><script src="./tournament-mvp119.js?v=125-clean-sheet" defer></script><script src="./app.js?v=145-cooler-option" defer></script>
 <script src="./access78.js?v=78" defer></script><script src="./assets/generated/swe-runtime-r550-part1.js?v=143b-tournament-player" defer></script>
 
 

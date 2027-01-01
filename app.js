@@ -792,7 +792,9 @@ function applyPermissions(){
 }
 
 function refreshTournamentThirdHalfSetup(){
-  const enabled=$('#tourThirdHalfActive')?.checked===true;
+  const enabled=!!S.workspaceFeatures.third_half_enabled&&$('#tourThirdHalfActive')?.checked===true;
+  const mode=$('#cooler75');if(mode){mode.disabled=!enabled;mode.closest('label').hidden=!enabled;mode.closest('label').style.display=enabled?'':'none';}
+  $('#tourAdminPaymentLink')?.sweEditor?.preview();
   const setup=$('#tourThirdHalfSetup');
   if(setup)setup.classList.toggle('hidden',!enabled);
   const players=(S.players||[]).filter(p=>p.active!==false).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'fr'));
@@ -3673,20 +3675,24 @@ function renderSeasonManagement(){
  }
 }
 
+function coolerPaymentActive(t){return t?.third_half_active===true;}
+function coolerPaymentRequired(t){return coolerPaymentActive(t)&&t.cooler_required===true;}
+function revolutConfiguredExtras(t){return t.revolut_extras??[300,500,1000];}
 function revolutChoices(t){
-  return [...(t.cooler_required?[]:[0]),...(t.revolut_extras??[300,500,1000])];
+  if(!coolerPaymentActive(t))return [0];
+  return [...(coolerPaymentRequired(t)?[]:[0]),...revolutConfiguredExtras(t)];
 }
 function revolutUrl(link,cents){
   if(!/^https:\/\/revolut\.me\/[a-zA-Z0-9_-]+\/?$/.test(link))throw Error('Indique ton lien personnel https://revolut.me/… sans montant.');
   return link+'?currency=EUR&amount='+cents;
 }
-function revolutEditor(parent,provider,link,fee,t){
+function revolutEditor(parent,provider,link,fee,t,isCoolerActive=()=>coolerPaymentActive(t)){
   const panel=document.createElement('div');
   panel.style.cssText='padding:14px;margin:12px 0;border:1px solid #b8ddd3;border-radius:12px;background:#f3fbf8;color:#123a34';
   panel.innerHTML='<b>💳 Boutons Revolut</b><p>Indique les contributions à la glacière, séparées par des espaces. Les totaux ci-dessous incluent la place.</p><label>Contributions en euros<input type="text" placeholder="3 5 10" autocomplete="off"></label><div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0" aria-live="polite"></div><small>Chaque bouton utilise ton lien personnel. Les réglages enregistrés seront repris à la création des prochains tournois.</small>';
   parent.append(panel);
-  const input=panel.querySelector('input'),out=panel.querySelector('div');
-  input.value=revolutChoices(t).filter(n=>n>0).map(n=>String(n/100).replace('.',',')).join(' ');
+  const input=panel.querySelector('input'),out=panel.querySelector('div'),label=panel.querySelector('label'),description=panel.querySelector('p');
+  input.value=revolutConfiguredExtras(t).filter(n=>n>0).map(n=>String(n/100).replace('.',',')).join(' ');
   function read(){
     const values=input.value.trim().split(/\s+/).filter(Boolean).map(v=>/^\d+([.,]\d{1,2})?$/.test(v)?Math.round(Number(v.replace(',','.'))*100):0);
     if(values.some(v=>v<=0||v>100000)||new Set(values).size!==values.length)throw Error('Indique des montants différents de 0,01 à 1 000 €, séparés par des espaces.');
@@ -3696,8 +3702,11 @@ function revolutEditor(parent,provider,link,fee,t){
     panel.hidden=provider.value!=='Revolut';
     out.replaceChildren();
     try{
-      const required=provider.id==='tourAdminPaymentProvider'?$('#cooler75').value==='required':t.cooler_required;
-      for(const n of [...(required?[]:[0]),...read()]){
+      const active=isCoolerActive();
+      const required=active&&(provider.id==='tourAdminPaymentProvider'?$('#cooler75').value==='required':coolerPaymentRequired(t));
+      label.hidden=!active;label.style.display=active?'':'none';input.disabled=!active;
+      description.textContent=active?'Indique les contributions à la glacière, séparées par des espaces. Les totaux ci-dessous incluent la place.':'Glacière désactivée : seul le prix du tournoi est demandé.';
+      for(const n of active?[...(required?[]:[0]),...read()]:[0]){
         const price=fee()+n,chip=document.createElement('span');
         chip.style.cssText='background:#155c53;color:white;padding:7px 12px;border-radius:8px;font-weight:bold';
         chip.textContent=(price/100).toLocaleString('fr-FR')+' €';
@@ -3710,7 +3719,7 @@ function revolutEditor(parent,provider,link,fee,t){
   return {preview,save(){
     if(provider.value!=='Revolut')return {};
     if(link.value.trim())revolutUrl(link.value.trim(),0);
-    return {revolut_extras:read()};
+    return {revolut_extras:isCoolerActive()?read():revolutConfiguredExtras(t)};
   }};
 }
 function initRevolutDefaults(workspace){
@@ -3723,10 +3732,11 @@ function initRevolutDefaults(workspace){
   enabled.checked=!!saved?.admin_payment_link_enabled;
   link.swePanel?.remove();
   const slot=document.createElement('div');link.swePanel=slot;link.closest('.player').append(slot);
-  link.sweEditor=revolutEditor(slot,provider,link,()=>Math.round(Number(price.value)*100),saved||{});
+  link.sweEditor=revolutEditor(slot,provider,link,()=>Math.round(Number(price.value)*100),saved||{},()=>!!S.workspaceFeatures.third_half_enabled&&!!$('#tourThirdHalfActive')?.checked);
   if(link.previewListener)price.removeEventListener('input',link.previewListener);
   link.previewListener=link.sweEditor.preview;
   price.addEventListener('input',link.previewListener);$('#cooler75').onchange=link.previewListener;
+  refreshTournamentThirdHalfSetup();
 }
 
 function tournamentInterrupted(t){
@@ -3879,7 +3889,7 @@ function renderTournaments(){
       const dm=document.createElement('select');dm.innerHTML='<option value="unlisted">Non répertorié</option><option value="request">Sur demande</option><option value="public">Public • inscription directe</option>';dm.value=t.discovery_mode||'unlisted';
       const ext=document.createElement('label');ext.className='row';ext.style.gap='6px';const extCb=document.createElement('input');extCb.type='checkbox';extCb.style.width='auto';extCb.checked=!!t.allow_external_players;ext.append(extCb,document.createTextNode('Joueurs externes'));
       const pay=document.createElement('label');pay.className='row';pay.style.gap='6px';const payCb=document.createElement('input');payCb.type='checkbox';payCb.style.width='auto';payCb.checked=!!t.external_payment_required;payCb.disabled=!S.organizerSettings?.external_payment_ready;pay.append(payCb,document.createTextNode('Paiement externe requis'));
-      const online=document.createElement('label');online.className='row';const onlineCb=document.createElement('input');onlineCb.type='checkbox';onlineCb.style.width='auto';onlineCb.checked=!!t.online_payment_enabled;onlineCb.disabled=!S.organizerSettings?.external_payment_ready;online.append(onlineCb,document.createTextNode('💳 Collecte en ligne'));const third=document.createElement('label');third.className='row';const thirdCb=document.createElement('input');thirdCb.type='checkbox';thirdCb.style.width='auto';thirdCb.checked=!!t.third_half_active;thirdCb.disabled=!S.workspaceFeatures.third_half_enabled;third.append(thirdCb,document.createTextNode('🧊 Glacière'));const saveDiscovery=document.createElement('button');saveDiscovery.textContent='Enregistrer les options';saveDiscovery.onclick=async()=>{if(dm.value!=='unlisted'&&!extCb.checked)return toast('Active les joueurs externes pour rendre ce Swé visible.');if(payCb.checked&&Number(t.entry_fee_cents||0)<=0)return toast('Indique d’abord un prix par participant.');const {error}=await sb.from('tournaments').update({discovery_mode:dm.value,allow_external_players:extCb.checked,external_payment_required:payCb.checked&&!!S.organizerSettings?.external_payment_ready,online_payment_enabled:onlineCb.checked&&!!S.organizerSettings?.external_payment_ready,third_half_active:thirdCb.checked&&!!S.workspaceFeatures.third_half_enabled}).eq('id',t.id);if(error)return toast(error.message);await loadAll();toast('Visibilité du Swé mise à jour ✅');};
+      const online=document.createElement('label');online.className='row';const onlineCb=document.createElement('input');onlineCb.type='checkbox';onlineCb.style.width='auto';onlineCb.checked=!!t.online_payment_enabled;onlineCb.disabled=!S.organizerSettings?.external_payment_ready;online.append(onlineCb,document.createTextNode('💳 Collecte en ligne'));const third=document.createElement('label');third.className='row';const thirdCb=document.createElement('input');thirdCb.type='checkbox';thirdCb.style.width='auto';thirdCb.checked=!!t.third_half_active;thirdCb.disabled=!S.workspaceFeatures.third_half_enabled;third.append(thirdCb,document.createTextNode('🧊 Glacière'));const saveDiscovery=document.createElement('button');saveDiscovery.textContent='Enregistrer les options';saveDiscovery.onclick=async()=>{if(dm.value!=='unlisted'&&!extCb.checked)return toast('Active les joueurs externes pour rendre ce Swé visible.');if(payCb.checked&&Number(t.entry_fee_cents||0)<=0)return toast('Indique d’abord un prix par participant.');const {error}=await sb.from('tournaments').update({discovery_mode:dm.value,allow_external_players:extCb.checked,external_payment_required:payCb.checked&&!!S.organizerSettings?.external_payment_ready,online_payment_enabled:onlineCb.checked&&!!S.organizerSettings?.external_payment_ready,third_half_active:thirdCb.checked&&!!S.workspaceFeatures.third_half_enabled,cooler_required:thirdCb.checked&&!!S.workspaceFeatures.third_half_enabled&&!!t.cooler_required}).eq('id',t.id);if(error)return toast(error.message);await loadAll();toast('Visibilité du Swé mise à jour ✅');};
       discovery.append(dm,ext,pay,online,third,saveDiscovery);reg.appendChild(discovery);
 
       const adminPayment=document.createElement('section');adminPayment.className='tournament-action-section';adminPayment.innerHTML='<div class="tournament-action-heading"><span class="tournament-step-number">2</span><div><h3>💳 Paiement et boutons Revolut</h3><p>Tarifs et lien de participation</p></div></div><div class="grid g2"><label><b>Solution</b><select data-admin-payment-provider><option value="">Choisir…</option>'+['Revolut','PayPal','Lydia','Autre'].map(x=>'<option value="'+x+'" '+(t.admin_payment_provider===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label><b>Ton lien HTTPS</b><input data-admin-payment-link type="url" maxlength="500" placeholder="https://..." value="'+esc(t.admin_payment_link||'')+'"></label></div><label class="row" style="justify-content:flex-start;margin-top:10px"><input data-admin-payment-enabled type="checkbox" style="width:auto" '+(t.admin_payment_link_enabled?'checked':'')+'><span><b>Afficher aux inscrits</b><div class="muted">Les paiements arrivent directement sur ton compte.</div></span></label><button type="button" class="primary" style="margin-top:10px" data-save-admin-payment>Enregistrer les réglages</button>';
@@ -4485,7 +4495,7 @@ $('#createTournament').onclick=async()=>{
       max_team_redraws:4,
       team_review_duration_minutes:60
     };
-    row.cooler_required=$('#cooler75').value==='required';
+    row.cooler_required=row.third_half_active&&$('#cooler75').value==='required';
     if(row.cooler_required&&(!row.admin_payment_link_enabled||row.admin_payment_provider!=='Revolut'||!row.admin_payment_link||!row.entry_fee_cents||!row.revolut_extras?.length))throw Error('Glacière obligatoire — active ton lien Revolut, indique le prix du SWÉ et au moins une contribution.');
     if(row.format==='swe_crown'){
       const pitchNames=selectedPitches.map(p=>String(p.name||'').trim().toLowerCase());
@@ -6966,6 +6976,7 @@ async function loadPublicPage(token,bootState){
     get tournament_players(){return registrations.filter(r=>r.tournament_id===regTour.id)},
     canPay(){return regTour.registration_open&&regTour.status!=='finished'&&regTour.entry_fee_cents>0&&regTour.admin_payment_link_enabled&&regTour.admin_payment_provider==='Revolut'&&/^https:\/\/revolut\.me\/[a-zA-Z0-9_-]+\/?$/.test(regTour.admin_payment_link)},
     async save(pid,guests,mode,extra,fee,link){
+      if(!revolutChoices(regTour).includes(extra)||fee!==Number(regTour.entry_fee_cents||0)||link!==regTour.admin_payment_link)throw Error('Les options de paiement ont changé. Ferme puis rouvre le paiement.');
       const {error,data}=await sb.rpc('friday_choices56',{p_token:token,p_tournament:regTour.id,p_host:pid,p_guests:guests,p_mode:mode,p_extra:extra,p_fee:fee,p_link:link});
       if(error||!data)throw Error(error?.message||'Choix non enregistré');
     }
@@ -7932,7 +7943,10 @@ async function loadPublicPage(token,bootState){
         }
         const st=data||{};
         const preference=choiceData?.payment_preference;
-        const extra=Number(choiceData?.cooler_choice_cents||revolutChoices(regTour)[0]||0);
+        const choices=revolutChoices(regTour);
+        const savedExtra=Number(choiceData?.cooler_choice_cents??choices[0]??0);
+        const paymentSettled=!!(choiceData?.manual_paid_at||st.payment_status==='paid'||reg?.online_paid);
+        const extra=paymentSettled?savedExtra:(choices.includes(savedExtra)?savedExtra:(choices[0]??0));
         const fee=Number(regTour.entry_fee_cents||0);
         const method=preference==='online'?'En ligne':preference==='onsite'?'Sur place':'';
         const formula=extra?'Ta place + '+publicMoney(extra)+' de participation à la glacière':'Tournoi uniquement';
@@ -7958,7 +7972,7 @@ async function loadPublicPage(token,bootState){
  applyPublicPaymentView(box,html,publicPaymentCache.bg,publicPaymentCache.border);
  box.querySelectorAll('[data-swe-extra]').forEach(btn=>btn.onclick=()=>{const n=Number(btn.dataset.sweExtra),total=fee+n;box.querySelectorAll('[data-swe-extra]').forEach(x=>{const selected=x===btn;x.setAttribute('aria-pressed',String(selected));x.style.borderColor=selected?'#16734e':'#cbd5e1';x.style.boxShadow=selected?'0 0 0 2px #16734e':'none';});box.querySelector('#sweRevolutTotal').textContent=publicMoney(total);const link=box.querySelector('#sweRevolutPay');link.dataset.amount=String(total);});
  box.querySelector('#sweRevolutPay').onclick=e=>payRegisteredPlayerOnline(e.currentTarget,box.querySelector('#sweRevolutFeedback'),pid,fee);
- box.querySelector('#sweRevolutOnsite').onclick=async()=>{const {error}=await sb.rpc('public_set_tournament_payment_preference',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:'onsite',p_cooler_cents:Number(box.querySelector('#sweRevolutPay').dataset.amount)-fee});box.querySelector('#sweRevolutFeedback').textContent=error?'Impossible d’enregistrer le choix : '+error.message:'Paiement sur place choisi. La réception sera confirmée par l’organisateur.';if(!error){await refreshPublicRegistration();await renderPublicPaymentBox({skipStripeReconcile:true});}};
+ box.querySelector('#sweRevolutOnsite').onclick=async()=>{if(!revolutChoices(regTour).includes(Number(box.querySelector('#sweRevolutPay').dataset.amount)-fee)){box.querySelector('#sweRevolutFeedback').textContent='Les options ont changé. Actualise la page.';return;}const {error}=await sb.rpc('public_set_tournament_payment_preference',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:'onsite',p_cooler_cents:Number(box.querySelector('#sweRevolutPay').dataset.amount)-fee});box.querySelector('#sweRevolutFeedback').textContent=error?'Impossible d’enregistrer le choix : '+error.message:'Paiement sur place choisi. La réception sera confirmée par l’organisateur.';if(!error){await refreshPublicRegistration();await renderPublicPaymentBox({skipStripeReconcile:true});}};
 
  return;
 }
@@ -8238,6 +8252,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       if (button.disabled) return;
       button.disabled = true;
       const amount = Number(button.dataset.amount || fee);
+      if(!revolutChoices(regTour).includes(amount-fee)){button.disabled=false;feedback.textContent='Les options ont changé. Actualise la page avant de payer.';return;}
       feedback.textContent = 'Enregistrement de ton inscription…';
       try {
         if(bootState.teamPayer===pid){
@@ -8282,15 +8297,15 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       const close=()=>ov.remove();
       const directRevolut=regTour.admin_payment_link_enabled && regTour.admin_payment_provider==='Revolut' && /^https:\/\/revolut\.me\/[a-zA-Z0-9_-]+\/?$/.test(regTour.admin_payment_link||'');
       if(directRevolut && !isSub){
-        const pid=$('#publicPlayerSelect')?.value,fee=Number(regTour.entry_fee_cents||800),panel=document.createElement('div');
+        const pid=$('#publicPlayerSelect')?.value,fee=Number(regTour.entry_fee_cents||0),panel=document.createElement('div');
         ov.firstElementChild.style.maxHeight='90vh';ov.firstElementChild.style.overflowY='auto';
         panel.style.cssText='text-align:left;margin-top:16px;border-top:1px solid #ddd;padding-top:12px';
-        panel.innerHTML='<b>🧊 Choisis ta participation à la glacière</b><p style="font-size:13px">'+(regTour.cooler_required?'Obligatoire par joueur':'Facultative')+'</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+revolutChoices(regTour).map((n,i)=>(i===1?'<h4 style="grid-column:1/-1;margin:8px 0 0">🧊 Tournoi + contribution à la glacière</h4>':'')+'<button type="button" data-extra="'+n+'" aria-pressed="'+(i===0)+'" style="'+(i===0?'grid-column:1/-1;':'')+'min-height:84px;border:2px solid '+(i===0?'#16734e':'#cbd5e1')+';border-radius:12px;background:'+['#e7f6ee','#e3f2ff','#fff0d6','#eee5ff'][i?1+(i-1)%3:0]+';color:'+['#16634b','#185a99','#985a0a','#6741a5'][i?1+(i-1)%3:0]+';padding:10px;text-align:center"><strong style="display:block;font-size:1.3rem">'+publicMoney(fee+n)+'</strong><span style="font-size:.8rem">'+(n?'Ta place + '+publicMoney(n)+' de participation à la glacière':'⚽ Tournoi uniquement')+'</span></button>').join('')+'</div><button type="button" id="confirmRevolut" style="display:block;width:100%;margin-top:12px;padding:14px;background:#126b4c;color:white;border-radius:12px;text-align:center;text-decoration:none;font-weight:bold">Payer en ligne</button><button type="button" id="confirmOnsite" style="display:flex;justify-content:center;align-items:center;text-align:center;width:100%;margin-top:8px;padding:12px">🏟️ Payer sur place</button><p id="confirmPayFeedback" style="font-size:12px;color:#475569">Paiement à confirmer par l’organisateur.</p>';
+        panel.innerHTML='<b>'+ (coolerPaymentActive(regTour)?'🧊 Choisis ta participation à la glacière':'⚽ Règle ta participation au tournoi')+'</b><p style="font-size:13px">'+(coolerPaymentActive(regTour)?(coolerPaymentRequired(regTour)?'Obligatoire par joueur':'Facultative'):'Prix fixé par l’administrateur')+'</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+revolutChoices(regTour).map((n,i)=>(i===1?'<h4 style="grid-column:1/-1;margin:8px 0 0">🧊 Tournoi + contribution à la glacière</h4>':'')+'<button type="button" data-extra="'+n+'" aria-pressed="'+(i===0)+'" style="'+(i===0?'grid-column:1/-1;':'')+'min-height:84px;border:2px solid '+(i===0?'#16734e':'#cbd5e1')+';border-radius:12px;background:'+['#e7f6ee','#e3f2ff','#fff0d6','#eee5ff'][i?1+(i-1)%3:0]+';color:'+['#16634b','#185a99','#985a0a','#6741a5'][i?1+(i-1)%3:0]+';padding:10px;text-align:center"><strong style="display:block;font-size:1.3rem">'+publicMoney(fee+n)+'</strong><span style="font-size:.8rem">'+(n?'Ta place + '+publicMoney(n)+' de participation à la glacière':'⚽ Tournoi uniquement')+'</span></button>').join('')+'</div><button type="button" id="confirmRevolut" style="display:block;width:100%;margin-top:12px;padding:14px;background:#126b4c;color:white;border-radius:12px;text-align:center;text-decoration:none;font-weight:bold">Payer en ligne</button><button type="button" id="confirmOnsite" style="display:flex;justify-content:center;align-items:center;text-align:center;width:100%;margin-top:8px;padding:12px">🏟️ Payer sur place</button><p id="confirmPayFeedback" style="font-size:12px;color:#475569">Paiement à confirmer par l’organisateur.</p>';
         const ok=ov.querySelector('#registrationConfirmOk');ok.before(panel);ok.textContent='Fermer — payer plus tard';
         panel.querySelectorAll('[data-extra]').forEach(btn=>btn.onclick=()=>{const total=fee+Number(btn.dataset.extra);panel.querySelectorAll('[data-extra]').forEach(x=>{x.setAttribute('aria-pressed',String(x===btn));x.style.borderColor=x===btn?'#16734e':'#cbd5e1';x.style.boxShadow=x===btn?'0 0 0 2px #16734e':'none';});const link=panel.querySelector('#confirmRevolut');link.dataset.amount=String(total);});
-        if(regTour.cooler_required)panel.querySelector('[data-extra]')?.click();
+        panel.querySelector('[data-extra]')?.click();
         panel.querySelector('#confirmRevolut').onclick=e=>payRegisteredPlayerOnline(e.currentTarget,panel.querySelector('#confirmPayFeedback'),pid,fee);
-        panel.querySelector('#confirmOnsite').onclick=async()=>{const {error}=await sb.rpc('public_set_tournament_payment_preference',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:'onsite',p_cooler_cents:Number(panel.querySelector('#confirmRevolut').dataset.amount||fee)-fee});panel.querySelector('#confirmPayFeedback').textContent=error?error.message:'Paiement sur place enregistré.';if(!error)close();};
+        panel.querySelector('#confirmOnsite').onclick=async()=>{if(!revolutChoices(regTour).includes(Number(panel.querySelector('#confirmRevolut').dataset.amount||fee)-fee)){panel.querySelector('#confirmPayFeedback').textContent='Les options ont changé. Actualise la page.';return;}const {error}=await sb.rpc('public_set_tournament_payment_preference',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:'onsite',p_cooler_cents:Number(panel.querySelector('#confirmRevolut').dataset.amount||fee)-fee});panel.querySelector('#confirmPayFeedback').textContent=error?error.message:'Paiement sur place enregistré.';if(!error)close();};
       }
       ov.querySelector('#registrationConfirmOk').onclick=close;
       ov.onclick=e=>{if(e.target===ov)close()};
@@ -8301,11 +8316,12 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       const pid=$('#publicPlayerSelect').value;if(!pid)return $('#publicRegStatus').textContent='Choisis ton nom.';
       if(!(liveSheet?.openPayment&&liveSheet.canPay())&&regTour.admin_payment_link_enabled && regTour.admin_payment_provider==='Revolut'){
         const old=document.getElementById('sweFinalizeRegistration');if(old)old.remove();
+        const fee=Number(regTour.entry_fee_cents||0),coolerActive=coolerPaymentActive(regTour);
         const d=document.createElement('dialog');d.id='sweFinalizeRegistration';d.style.cssText='width:min(94vw,480px);max-height:92dvh;overflow:auto;border:1px solid #dce5e1;border-radius:22px;padding:0;color:#16332d;background:#fff;box-shadow:0 24px 80px #102b3855;font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;font-size:14px;line-height:1.5';
-        d.innerHTML='<style>#sweFinalizeRegistration::backdrop{background:#102b38aa;backdrop-filter:blur(3px)}#sweFinalizeRegistration *{box-sizing:border-box;font-family:inherit}#sweFinalizeRegistration button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:48px;border-radius:12px;font-size:14px;font-weight:650;letter-spacing:0;padding:12px;box-shadow:none}#sweFinalizeRegistration select{display:block;width:100%;margin-top:7px;min-height:48px;border:1px solid #cbd9d5;border-radius:10px;background:#fff;color:#202936;font-size:16px;font-weight:700;text-align:center;text-align-last:center;padding:10px 12px}#sweFinalizeRegistration label{display:block;text-align:center;font-weight:750;font-size:16px;color:#24559a}#sweFinalizeRegistration header{text-align:center}#sweFinalizeRegistration button:focus-visible,#sweFinalizeRegistration select:focus-visible{outline:3px solid #e8b94e;outline-offset:2px}</style><header style="background:#123d34;color:white;padding:22px 24px"><small style="font-size:11px;letter-spacing:1.5px;font-weight:650;color:#a6e2c8">SWÉ TOURNAMENT · SAISON 2</small><h2 style="font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.5px;color:white;margin:8px 0;width:100%;display:block;text-align:center;align-self:stretch">Finalise ton inscription</h2><p style="font-size:13px;color:#d4e9e1;margin:0">Choisis ta participation et ton mode de paiement.</p></header><div style="padding:22px 24px"><label>01 · Participation financière<select id="sweFinalExtra"><option value="0">Tournoi seul — 8 €</option><option value="300">Ta place + 3 € de participation à la glacière — 11 €</option><option value="500">Ta place + 5 € de participation à la glacière — 13 €</option><option value="1000">Ta place + 10 € de participation à la glacière — 18 €</option></select></label><label style="margin-top:18px">02 · Un apport pour la 3e mitan ? <span style="font-weight:600;color:#64748b">(facultatif)</span><select id="sweFinalItem"><option value="">Non / pas cette fois</option><option value="beers_3">3 bières</option><option value="beers_6">6 bières</option><option value="beers_12">12 bières</option><option value="soft_drinks">Boissons sans alcool</option><option value="ice">Glaçons</option><option value="snacks">À grignoter</option><option value="other">Autre apport</option></select></label><div style="display:flex;align-items:center;justify-content:space-between;background:#edf6f1;border-radius:12px;padding:14px;margin:18px 0"><span style="font-weight:600">Total à régler</span><strong id="sweFinalTotal" style="font-size:25px;letter-spacing:-.7px;color:#126447">8,00 €</strong></div><div style="display:grid;gap:10px"><button type="button" data-mode="online" style="background:#126b4c;color:white;border:1px solid #126b4c">Payer en ligne</button><div style="display:flex;justify-content:center;align-items:center;gap:8px;margin:0 0 4px"><span style="display:inline-flex;align-items:center;justify-content:center;background:#17428a;color:white;font-weight:800;border-radius:5px;width:44px;height:26px">CB</span><span style="display:inline-flex;align-items:center;justify-content:center;background:#101010;color:white;font-weight:700;border-radius:5px;width:70px;height:26px">Revolut</span><img src="https://upload.wikimedia.org/wikipedia/commons/b/b0/Apple_Pay_logo.svg" alt="Apple Pay" style="width:54px;height:26px;object-fit:contain"></div><button type="button" data-mode="onsite" style="background:#e8f1ff;color:#184d89;border:1px solid #bdd4f5">🏟️ Payer sur place</button><button type="button" data-cancel style="background:#fff;color:#9b3440;border:1px solid #e8c9cd">Annuler</button></div><p role="status" style="margin:8px 0 0;color:#a12e38"></p></div>';
-        d.querySelector('#sweFinalExtra').onchange=e=>{d.querySelector('#sweFinalTotal').textContent=publicMoney(Number(regTour.entry_fee_cents||800)+Number(e.target.value));};
+        d.innerHTML='<style>#sweFinalizeRegistration::backdrop{background:#102b38aa;backdrop-filter:blur(3px)}#sweFinalizeRegistration *{box-sizing:border-box;font-family:inherit}#sweFinalizeRegistration button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:48px;border-radius:12px;font-size:14px;font-weight:650;letter-spacing:0;padding:12px;box-shadow:none}#sweFinalizeRegistration select{display:block;width:100%;margin-top:7px;min-height:48px;border:1px solid #cbd9d5;border-radius:10px;background:#fff;color:#202936;font-size:16px;font-weight:700;text-align:center;text-align-last:center;padding:10px 12px}#sweFinalizeRegistration label{display:block;text-align:center;font-weight:750;font-size:16px;color:#24559a}#sweFinalizeRegistration header{text-align:center}#sweFinalizeRegistration button:focus-visible,#sweFinalizeRegistration select:focus-visible{outline:3px solid #e8b94e;outline-offset:2px}</style><header style="background:#123d34;color:white;padding:22px 24px"><small style="font-size:11px;letter-spacing:1.5px;font-weight:650;color:#a6e2c8">SWÉ TOURNAMENT · SAISON 2</small><h2 style="font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.5px;color:white;margin:8px 0;width:100%;display:block;text-align:center;align-self:stretch">Finalise ton inscription</h2><p style="font-size:13px;color:#d4e9e1;margin:0">Choisis ta participation et ton mode de paiement.</p></header><div style="padding:22px 24px"><label'+(coolerActive?'':' hidden style="display:none"')+'>Participation financière<select id="sweFinalExtra">'+revolutChoices(regTour).map(n=>'<option value="'+n+'">'+(n?'Ta place + '+publicMoney(n)+' de participation à la glacière':'Tournoi seul')+' — '+publicMoney(fee+n)+'</option>').join('')+'</select></label><label style="margin-top:18px;'+(coolerActive?'':'display:none')+'">Un apport pour la 3e mitan ? <span style="font-weight:600;color:#64748b">(facultatif)</span><select id="sweFinalItem"><option value="">Non / pas cette fois</option><option value="beers_3">3 bières</option><option value="beers_6">6 bières</option><option value="beers_12">12 bières</option><option value="soft_drinks">Boissons sans alcool</option><option value="ice">Glaçons</option><option value="snacks">À grignoter</option><option value="other">Autre apport</option></select></label><div style="display:flex;align-items:center;justify-content:space-between;background:#edf6f1;border-radius:12px;padding:14px;margin:18px 0"><span style="font-weight:600">Total à régler</span><strong id="sweFinalTotal" style="font-size:25px;letter-spacing:-.7px;color:#126447">'+publicMoney(fee+(revolutChoices(regTour)[0]??0))+'</strong></div><div style="display:grid;gap:10px"><button type="button" data-mode="online" style="background:#126b4c;color:white;border:1px solid #126b4c">Payer en ligne</button><div style="display:flex;justify-content:center;align-items:center;gap:8px;margin:0 0 4px"><span style="display:inline-flex;align-items:center;justify-content:center;background:#17428a;color:white;font-weight:800;border-radius:5px;width:44px;height:26px">CB</span><span style="display:inline-flex;align-items:center;justify-content:center;background:#101010;color:white;font-weight:700;border-radius:5px;width:70px;height:26px">Revolut</span><img src="https://upload.wikimedia.org/wikipedia/commons/b/b0/Apple_Pay_logo.svg" alt="Apple Pay" style="width:54px;height:26px;object-fit:contain"></div><button type="button" data-mode="onsite" style="background:#e8f1ff;color:#184d89;border:1px solid #bdd4f5">🏟️ Payer sur place</button><button type="button" data-cancel style="background:#fff;color:#9b3440;border:1px solid #e8c9cd">Annuler</button></div><p role="status" style="margin:8px 0 0;color:#a12e38"></p></div>';
+        d.querySelector('#sweFinalExtra').onchange=e=>{d.querySelector('#sweFinalTotal').textContent=publicMoney(fee+Number(e.target.value));};
         document.body.append(d);d.showModal();d.querySelector('[data-cancel]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});
-        d.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=async()=>{const mode=btn.dataset.mode,extra=Number(d.querySelector('#sweFinalExtra').value),item=d.querySelector('#sweFinalItem').value||null;d.querySelectorAll('button').forEach(x=>x.disabled=true);const {data,error}=await registerWithCooler('public_finalize_swe_registration',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:mode,p_cooler_cents:extra,p_item:item});if(error){d.querySelector('[role="status"]').textContent=error.message;d.querySelectorAll('button').forEach(x=>x.disabled=false);return;}d.close();$('#publicRegStatus').textContent=data?.is_substitute?'🟠 Inscription enregistrée — remplaçant.':'🟢 Inscription confirmée !';await refreshPublicRegistration();if(mode==='online'&&!data?.is_substitute)location.href=regTour.admin_payment_link+'?currency=EUR&amount='+(Number(regTour.entry_fee_cents||800)+extra);});
+        d.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=async()=>{const mode=btn.dataset.mode,extra=coolerPaymentActive(regTour)?Number(d.querySelector('#sweFinalExtra').value):0,item=coolerPaymentActive(regTour)?d.querySelector('#sweFinalItem').value||null:null;if(!revolutChoices(regTour).includes(extra)){d.querySelector('[role="status"]').textContent='Les options ont changé. Ferme puis rouvre le paiement.';return;}d.querySelectorAll('button').forEach(x=>x.disabled=true);const {data,error}=await registerWithCooler('public_finalize_swe_registration',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid,p_preference:mode,p_cooler_cents:extra,p_item:item});if(error){d.querySelector('[role="status"]').textContent=error.message;d.querySelectorAll('button').forEach(x=>x.disabled=false);return;}d.close();$('#publicRegStatus').textContent=data?.is_substitute?'🟠 Inscription enregistrée — remplaçant.':'🟢 Inscription confirmée !';await refreshPublicRegistration();if(mode==='online'&&!data?.is_substitute)location.href=revolutUrl(regTour.admin_payment_link,fee+extra);});
         return;
       }
       const b=$('#publicJoin');b.disabled=true;
