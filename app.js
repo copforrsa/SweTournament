@@ -9079,108 +9079,62 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     return rows;
   }
 
-  const activeSeason=seasons.find(x=>x.is_active)||seasons[0];
-  let scor=[],seasonAss=[];
-  function collectSeasonRankings(){
-    const season=seasons.find(x=>x.is_active)||seasons[0];
-    const tids=new Set(tournaments.filter(x=>x.format!=='league'&&(!season||x.season_id===season.id)).map(x=>x.id));
-    const mids=new Set(matches.filter(x=>tids.has(x.tournament_id)).map(x=>x.id));
-    const gs=new Map(players.map(x=>[x.id,{id:x.id,name:x.name,g:0,a:0,guest:x.is_group_member===false}]));
-    goals.filter(g=>mids.has(g.match_id)&&!g.is_own_goal).forEach(g=>{if(!g.is_own_goal&&gs.has(g.scorer_player_id))gs.get(g.scorer_player_id).g++;if(gs.has(g.assister_player_id))gs.get(g.assister_player_id).a++;});
-    const rankBy=key=>{let previous=null,rank=0;return [...gs.values()].filter(x=>x[key]).sort((a,b)=>b[key]-a[key]||a.name.localeCompare(b.name)).map((x,i)=>{if(x[key]!==previous){previous=x[key];rank=i+1}return {...x,rank}})};
-    scor=rankBy('g');seasonAss=rankBy('a');
+  // Public registration: only the previous completed tournament, never season totals.
+  let previousScorers=[],previousAssists=[],publicScorersExpanded=false,publicAssistsExpanded=false,previousDistinctionId=null;
+  function previousTournamentForDistinctions(){
+    const compare=(a,b)=>String(b.tournament_date||'').localeCompare(String(a.tournament_date||''))||
+      String(b.start_time||'').localeCompare(String(a.start_time||''))||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id));
+    return tournaments.filter(t=>t.status==='finished'&&t.format!=='league'&&t.teams_published_at&&!/^TEST(?:\b|[\s—-])/i.test(String(t.name||''))&&
+      (!regTour||(String(t.id)!==String(regTour.id)&&(String(t.tournament_date||'')<String(regTour.tournament_date||'')||
+       (t.tournament_date===regTour.tournament_date&&t.start_time&&regTour.start_time&&String(t.start_time)<String(regTour.start_time))))))
+      .sort(compare)[0]||null;
   }
-  collectSeasonRankings();
-  let publicScorersExpanded=false;
-  const renderPublicSeasonScorers=()=>{
-    const visible=publicScorersExpanded?scor:scor.slice(0,10);
-    $('#publicSeasonScorers').innerHTML=visible.map(x=>'<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+x.rank+'</b><span>'+esc(x.name)+(x.guest?' <span class="guest-badge">Invité</span>':'')+'</span><b class="right">'+x.g+' but'+(x.g>1?'s':'')+'</b></div>').join('')||'<p class="muted">Aucun but enregistré.</p>';
-    const b=$('#togglePublicSeasonScorers');if(b){b.classList.toggle('hidden',scor.length<=10);b.textContent=publicScorersExpanded?'Réduire':'Développer';}
-  };
-  renderPublicSeasonScorers();
-  if($('#togglePublicSeasonScorers'))$('#togglePublicSeasonScorers').onclick=()=>{publicScorersExpanded=!publicScorersExpanded;renderPublicSeasonScorers();};
-
-  let publicAssistsExpanded=false;
-  const renderPublicSeasonAssists=()=>{
-    const visible=publicAssistsExpanded?seasonAss:seasonAss.slice(0,10);
-    $('#publicSeasonAssists').innerHTML=visible.map(x=>'<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+x.rank+'</b><span>'+esc(x.name)+(x.guest?' <span class="guest-badge">Invité</span>':'')+'</span><b class="right">'+x.a+' passe'+(x.a>1?'s':'')+'</b></div>').join('')||'<p class="muted">Aucune passe enregistrée.</p>';
-    const b=$('#togglePublicSeasonAssists');if(b){b.classList.toggle('hidden',seasonAss.length<=10);b.textContent=publicAssistsExpanded?'Réduire':'Développer';}
-  };
-  renderPublicSeasonAssists();
-  if($('#togglePublicSeasonAssists'))$('#togglePublicSeasonAssists').onclick=()=>{publicAssistsExpanded=!publicAssistsExpanded;renderPublicSeasonAssists();};
-
-  function renderTournamentTopFive(){
-    const box=$('#publicTournamentTopFive');if(!box)return false;
-    const seasonId=regTour?.season_id||activeSeason?.id;
-    const season=seasons.find(s=>s.id===seasonId)||activeSeason;
-    const seasonTournamentIds=new Set(tournaments.filter(t=>t.format!=='league'&&(!seasonId||t.season_id===seasonId)).map(t=>t.id));
-    const finishedTournamentIds=new Set(tournaments.filter(t=>t.status==='finished'&&seasonTournamentIds.has(t.id)).map(t=>t.id));
-    const completed=matches.filter(m=>m.status==='finished'||finishedTournamentIds.has(m.tournament_id));
-    const rows=publicPlayerRatingsEnabled&&seasonTournamentIds.size?topPlayersFromData(completed,goals,matchAssignments,players,seasonTournamentIds).slice(0,5):[];
-    box.classList.toggle('hidden',!rows.length);if(!rows.length){box.replaceChildren();return false;}
-    const html='<div class="top-five-heading"><small>LES JOUEURS À L’HONNEUR</small><h2>👑 Top 5 de la saison</h2><p>'+esc(season?.name||'Saison en cours')+' · Tous les résultats validés de la saison</p></div><ol>'+rows.map((x,i)=>'<li><span class="top-five-rank" aria-label="Place '+(i+1)+'">'+(i+1)+'</span><span class="top-five-name">'+esc(x.name)+'<span class="top-five-detail">'+x.matches+' match'+(x.matches>1?'s':'')+' · ⚽ '+x.g+' · 🎯 '+x.a+'</span></span><span class="top-five-score">'+x.avg.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})+'<small>/10</small></span></li>').join('')+'</ol><p class="top-five-caption">Moyenne de la saison · tous les matchs des tournois terminés sont cumulés.</p>';
-    if(box.innerHTML!==html)box.innerHTML=html;return true;
+  function renderPreviousRank(boxId,buttonId,rows,key,expanded){
+    const box=$('#'+boxId),button=$('#'+buttonId);if(!box)return;
+    const label=key==='g'?'but':'passe';
+    box.innerHTML=(expanded?rows:rows.slice(0,10)).map(x=>'<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+x.rank+'</b><span>'+esc(x.name)+(x.guest?' <span class="guest-badge">Invité</span>':'')+'</span><b class="right">'+x[key]+' '+label+(x[key]>1?'s':'')+'</b></div>').join('')||'<p class="muted">Aucun '+label+(key==='a'?' décisive':'')+' enregistré'+(key==='a'?'e':'')+'.</p>';
+    if(button){button.classList.toggle('hidden',rows.length<=10);button.textContent=expanded?'Réduire':'Développer';}
   }
-  refreshSeasonRankings=()=>{collectSeasonRankings();renderPublicSeasonScorers();renderPublicSeasonAssists();const hasTop=renderTournamentTopFive();if(regTour){$('#publicSeasonScorers')?.closest('.card')?.classList.toggle('hidden',!scor.length);$('#publicSeasonAssists')?.closest('.card')?.classList.toggle('hidden',!seasonAss.length);$('#registrationSeasonRankings')?.classList.toggle('hidden',!scor.length&&!seasonAss.length&&!hasTop);}};
-  renderTournamentTopFive();
-
-  const seasonWinStats=new Map(players.map(x=>[x.id,{id:x.id,name:x.name,matchWins:0,tournamentWins:0,g:0,a:0,avg:0,ratingTotal:0,ratingMatches:0,guest:x.is_group_member===false}]));
-  const seasonTours=tournaments.filter(t=>t.format!=='league'&&t.status==='finished'&&(!activeSeason||t.season_id===activeSeason.id));
-  const seasonTourIdsForWins=new Set(seasonTours.map(t=>t.id));
-  const seasonMatchesForWins=matches.filter(m=>seasonTourIdsForWins.has(m.tournament_id));
-  const seasonMatchIdsForWins=new Set(seasonMatchesForWins.map(m=>m.id));
-
-  goals.filter(g=>seasonMatchIdsForWins.has(g.match_id)).forEach(g=>{
-    if(!g.is_own_goal&&seasonWinStats.has(g.scorer_player_id))seasonWinStats.get(g.scorer_player_id).g++;
-    if(g.assister_player_id&&seasonWinStats.has(g.assister_player_id))seasonWinStats.get(g.assister_player_id).a++;
-  });
-
-  seasonMatchesForWins.forEach(m=>{
-    let winner=null;
-    if(m.competition_type==='fast_conquest'&&m.tie_break_winner_team_id)winner=m.tie_break_winner_team_id;
-    else if(Number(m.home_score)>Number(m.away_score))winner=m.home_team_id;
-    else if(Number(m.away_score)>Number(m.home_score))winner=m.away_team_id;
-    matchAssignments.filter(a=>a.match_id===m.id&&a.team_id).forEach(a=>{
-      const s=seasonWinStats.get(a.player_id);if(!s)return;
-      if(winner&&String(a.team_id)===String(winner))s.matchWins++;
-      if(publicPlayerRatingsEnabled){
-        const rr=ratingForMatchPlayer(m,a.player_id,a.team_id,goals);
-        if(rr&&(!window.SWERatingV2?.v2(m)||m.status==='finished')){s.ratingTotal+=rr.rating;s.ratingMatches++;}
-      }
-    });
-  });
-
-  seasonTours.forEach(t=>{
-    if(tournamentInterrupted(t))return;
-    const standings=tournamentStandings(t.id);
-    const champion=t.format==='fast_conquest'?standings.find(x=>x.id===t.rotation_state?.fast_conquest?.champion):standings[0];
-    if(!champion)return;
-    const tMatchIds=new Set(matches.filter(m=>m.tournament_id===t.id).map(m=>m.id));
-    const championPlayers=new Set(matchAssignments.filter(a=>tMatchIds.has(a.match_id)&&String(a.team_id)===String(champion.id)).map(a=>a.player_id));
-    championPlayers.forEach(pid=>{if(seasonWinStats.has(pid))seasonWinStats.get(pid).tournamentWins++});
-  });
-  seasonWinStats.forEach(s=>{s.avg=s.ratingMatches?s.ratingTotal/s.ratingMatches:0;});
-  const winRows=[...seasonWinStats.values()].filter(x=>x.matchWins||x.tournamentWins||x.g||x.a)
-    .sort((a,b)=>b.tournamentWins-a.tournamentWins||b.matchWins-a.matchWins||b.g-a.g||b.a-a.a||b.avg-a.avg||a.name.localeCompare(b.name));
-  let publicWinsExpanded=false;
-  const renderPublicSeasonWins=()=>{
-    const visible=publicWinsExpanded?winRows:winRows.slice(0,5);
-    $('#publicSeasonWins').innerHTML=visible.map((x,i)=>
-      '<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+(winRows.indexOf(x)+1)+'</b><span><b>'+esc(x.name)+'</b>'+(x.guest?' <span class="guest-badge">Invité</span>':'')+
-      '<div class="muted">'+x.matchWins+' victoire'+(x.matchWins>1?'s':'')+' • ⚽ '+x.g+' • 🎯 '+x.a+(publicPlayerRatingsEnabled&&x.ratingMatches?' • ⭐ '+x.avg.toFixed(1)+'/10':'')+'</div></span>'+
-      '<b class="right">🏆 '+x.tournamentWins+'</b></div>'
-    ).join('')||'<p class="muted">Aucune victoire enregistrée pour cette saison.</p>';
-    const b=$('#togglePublicSeasonWins');if(b){b.classList.toggle('hidden',winRows.length<=5);b.textContent=publicWinsExpanded?'Réduire':'Développer la liste';}
-  };
-  renderPublicSeasonWins();
-  if($('#togglePublicSeasonWins'))$('#togglePublicSeasonWins').onclick=()=>{publicWinsExpanded=!publicWinsExpanded;renderPublicSeasonWins();};
-
-  if(publicPlayerRatingsEnabled){
-    const topWrap=$('#publicTopPlayerSeasonWrap'),topBox=$('#publicSeasonTopPlayers');
-    if(topWrap)topWrap.classList.remove('hidden');
-    const top=topPlayersFromData(seasonMatchesForWins,goals,matchAssignments,players,seasonTourIdsForWins).slice(0,10);
-    if(topBox)topBox.innerHTML=top.map((x,i)=>'<div class="rank '+(x.guest?'guest-row':'')+'"><b>'+(i===0?'👑':(i+1))+'</b><span><b>'+esc(x.name)+'</b>'+(x.guest?' <span class="guest-badge">Invité</span>':'')+'<div class="muted">'+x.matches+' match'+(x.matches>1?'s':'')+' • ⚽ '+x.g+' • 🎯 '+x.a+'</div></span><b class="right">⭐ '+x.avg.toFixed(1)+'</b></div>').join('')||'<p class="muted">Aucune note disponible.</p>';
+  function drawPreviousScorers(){renderPreviousRank('publicSeasonScorers','togglePublicSeasonScorers',previousScorers,'g',publicScorersExpanded);}
+  function drawPreviousAssists(){renderPreviousRank('publicSeasonAssists','togglePublicSeasonAssists',previousAssists,'a',publicAssistsExpanded);}
+  function refreshPreviousDistinctions(){
+    const intro=$('#publicPreviousDistinctionsIntro'),topBox=$('#publicTournamentTopFive'),scCard=$('#publicSeasonScorers')?.closest('.card'),asCard=$('#publicSeasonAssists')?.closest('.card');
+    const previous=regTour?.format==='league'?null:previousTournamentForDistinctions();
+    if(String(previous?.id||'')!==String(previousDistinctionId||'')){publicScorersExpanded=publicAssistsExpanded=false;previousDistinctionId=previous?.id||null;}
+    const matchIds=new Set(matches.filter(m=>String(m.tournament_id)===String(previous?.id)&&m.status==='finished').map(m=>String(m.id)));
+    const priorMatches=matches.filter(m=>matchIds.has(String(m.id))),priorGoals=goals.filter(g=>matchIds.has(String(g.match_id))),priorAssignments=matchAssignments.filter(a=>matchIds.has(String(a.match_id)));
+    const stats=new Map(players.map(x=>[String(x.id),{id:x.id,name:x.name,g:0,a:0,guest:x.is_group_member===false}]));
+    for(const g of priorGoals){if(g.is_own_goal)continue;const scorer=stats.get(String(g.scorer_player_id)),assister=stats.get(String(g.assister_player_id));if(scorer)scorer.g++;if(assister)assister.a++;}
+    const rankBy=key=>{let last=null,rank=0;const other=key==='g'?'a':'g';return [...stats.values()].filter(x=>x[key]).sort((a,b)=>b[key]-a[key]||b[other]-a[other]||String(a.name).localeCompare(String(b.name),'fr')).map((x,i)=>{if(x[key]!==last){last=x[key];rank=i+1;}return {...x,rank};});};
+    previousScorers=rankBy('g');previousAssists=rankBy('a');
+    drawPreviousScorers();drawPreviousAssists();
+    scCard?.classList.toggle('hidden',!previous||!matchIds.size);asCard?.classList.toggle('hidden',!previous||!matchIds.size);
+    if(intro){
+      intro.classList.toggle('hidden',regTour?.format==='league');
+      const target=previous?publicHistoryUrl(token,previous.id):'';
+      const name=previous?esc(previous.name||'Tournoi du '+(previous.tournament_date||'')):'';
+      const date=previous?esc(String(previous.tournament_date||'').split('-').reverse().join('/')):'';
+      const seasonLink='<a href="/?start=player" style="font-weight:750;color:#176b58">Mon espace joueur · classement de la saison →</a>';
+      intro.innerHTML='<div><h2 class="sectiontitle" style="margin-bottom:5px">🏅 Distinctions du précédent tournoi</h2>'+
+        (previous?'<p class="muted" style="margin:0">'+name+' · '+date+(tournamentInterrupted(previous)?' · Bilan partiel':'')+'</p>':'<p class="muted" style="margin:0">Les distinctions apparaîtront après le premier tournoi terminé.</p>')+
+        '</div><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">'+(target?'<a href="'+esc(target)+'" class="primary">Voir les résultats →</a>':'')+seasonLink+'</div>';
+    }
+    const input={tournament:previous,matches:priorMatches,goals:priorGoals,assignments:priorAssignments,players,teams};
+    const mvp=previous&&publicPlayerRatingsEnabled&&window.SWETournamentMVP?window.SWETournamentMVP.calculate(input).filter(x=>x.eligible!==false).slice(0,5):[];
+    const keepers=previous&&publicPlayerRatingsEnabled&&Number(previous.rating_version)===2?(window.SWERatingV2?.keeperRows(input)||[]).filter(x=>x.cleanSheets>0):[];
+    const winners=keepers.filter(x=>x.cleanSheets===keepers[0]?.cleanSheets);
+    if(topBox){
+      topBox.classList.toggle('hidden',!mvp.length&&!winners.length);
+      const html='<div class="top-five-heading"><small>LES JOUEURS À L’HONNEUR</small><h2>👑 '+(mvp.length?'Top '+mvp.length+' du tournoi':'Distinctions')+'</h2><p>'+esc(previous?.name||'')+'</p></div>'+
+        (mvp.length?'<ol>'+mvp.map((x,i)=>'<li><span class="top-five-rank" aria-label="Place '+(i+1)+'">'+(i+1)+'</span><span class="top-five-name">'+esc(x.name)+(i===0&&!tournamentInterrupted(previous)?' <small> · MVP</small>':'')+'<span class="top-five-detail">'+x.matches+' match'+(x.matches>1?'s':'')+' · ⚽ '+x.g+' · 🎯 '+x.a+'</span></span><span class="top-five-score">'+x.avg.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+'<small>/10</small></span></li>').join('')+'</ol><p class="top-five-caption">Équipe du tournoi · moyenne des matchs réellement joués.</p>':'')+
+        (winners.length?'<div style="border-top:1px solid #dfe8e3;margin-top:12px;padding-top:12px"><b>🧤 '+(tournamentInterrupted(previous)?'Meilleures performances des gardiens':'Gardien'+(winners.length>1?'s':'')+' du tournoi')+'</b>'+winners.map(x=>'<p style="margin:6px 0">'+esc(x.name)+' · '+x.cleanSheets+' match'+(x.cleanSheets>1?'s':'')+' sans but encaissé</p>').join('')+'</div>':'');
+      if(topBox.innerHTML!==html)topBox.innerHTML=html;
+    }
   }
+  refreshSeasonRankings=refreshPreviousDistinctions;
+  if($('#togglePublicSeasonScorers'))$('#togglePublicSeasonScorers').onclick=()=>{publicScorersExpanded=!publicScorersExpanded;drawPreviousScorers();};
+  if($('#togglePublicSeasonAssists'))$('#togglePublicSeasonAssists').onclick=()=>{publicAssistsExpanded=!publicAssistsExpanded;drawPreviousAssists();};
+  refreshPreviousDistinctions();
 
   const historySeason=regTour?.season_id||seasons.find(s=>s.is_active)?.id||null;
   const finishedHistory=tournaments.filter(t=>t.status==='finished'&&t.format!=='league'&&(!historySeason||t.season_id===historySeason));

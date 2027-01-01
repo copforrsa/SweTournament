@@ -53,7 +53,47 @@ function renderOfficialRankings(data){
   expandable('#seasonScorers','#toggleSeasonScorers',scorers,'g','but','buteurs');
   expandable('#seasonAssists','#toggleSeasonAssists',assists,'a','passe','passeurs');
 }
-async function load(){try{await resolveShortLink();if(!token)throw new Error('Paramètres du lien de saison incomplets.');const r=await sb.rpc('get_public_workspace_snapshot_v2',{p_token:token});if(r.error)throw r.error;const viewedSeasonId=render(r.data||{});try{if(typeof window.sweRenderSeasonNewcomers!=='function')throw new Error('Historique indisponible');await window.sweRenderSeasonNewcomers(sb,token,viewedSeasonId,r.data||{});}catch(error){console.warn('Classement des nouveaux joueurs',error);$('#seasonNewPlayers').innerHTML='<p class="muted">Impossible de vérifier les premières participations. Réessaie plus tard.</p>';$('#toggleSeasonNewPlayers').classList.add('hidden');}window.swePageViewContext={page:'season',token,id:viewedSeasonId};document.dispatchEvent(new Event('swe:page-view'));const rankings=await sb.rpc('get_public_season_rankings',{p_public_token:token,p_season_id:viewedSeasonId});if(!rankings.error)renderOfficialRankings(rankings.data);$('#seasonViews').textContent=''}catch(e){$('#seasonError').textContent=e.message||'Impossible de charger les classements.';$('#seasonError').classList.remove('hidden');$('#seasonStatus').textContent='Lien indisponible';$('#seasonViews').textContent=''}}
+let loadGeneration=0;
+function showMemberGate(loggedIn=false,message=''){
+  document.body.classList.remove('season-authorized');
+  $('#seasonTitle').textContent='Réservé aux membres SWÉ';
+  $('#seasonStatus').textContent=loggedIn?'Profil joueur à rattacher':'Connexion nécessaire';
+  $('#seasonError').classList.add('hidden');
+  if(loggedIn){const p=$('#seasonMemberGate p');p.textContent=message||'Rattache ton profil dans Mes stats → Retrouver un Swé avec ton adresse email vérifiée, puis actualise cette page.';}
+  for(const id of ['seasonSummary','seasonPodium','seasonScorers','seasonAssists','seasonTopPlayers','seasonNewPlayers'])$('#'+id)?.replaceChildren();
+}
+async function load(){
+  const request=++loadGeneration;
+  document.body.classList.remove('season-authorized');
+  try{
+    await resolveShortLink();
+    if(!token)throw new Error('Paramètres du lien de saison incomplets.');
+    const {data:session}=await sb.auth.getSession();
+    if(request!==loadGeneration)return;
+    if(!session?.session){showMemberGate();return;}
+    const {data:history,error:historyError}=await sb.rpc('get_my_tournament_history_v143');
+    if(request!==loadGeneration)return;if(historyError)throw historyError;
+    const allowed=history?.seasons||[];
+    if(!allowed.length){showMemberGate(true);return;}
+    // The historical data is fetched only for a connected account. Check the
+    // target season against the server-authorised list before displaying it.
+    const r=await sb.rpc('get_public_workspace_snapshot_v2',{p_token:token});
+    if(request!==loadGeneration)return;if(r.error)throw r.error;
+    const data=r.data||{},target=seasonId||(tournamentId?data.tournaments?.find(t=>String(t.id)===String(tournamentId))?.season_id:null)||data.seasons?.find(t=>t.is_active)?.id||data.seasons?.[0]?.id;
+    const permitted=allowed.find(t=>String(t.id)===String(target));
+    if(!target||!permitted||!data.seasons?.some(t=>String(t.id)===String(target))){showMemberGate(true,'Ton compte n’est pas encore rattaché à un profil autorisé pour cette saison.');return;}
+    seasonId=target;
+    const viewedSeasonId=render(data);
+    if(request!==loadGeneration)return;
+    document.body.classList.add('season-authorized');
+    // Match the protected season ranking shown in SWÉ Live.
+    renderOfficialRankings(permitted);
+    try{if(typeof window.sweRenderSeasonNewcomers!=='function')throw new Error('Historique indisponible');await window.sweRenderSeasonNewcomers(sb,token,viewedSeasonId,data);}catch(error){if(request!==loadGeneration)return;$('#seasonNewPlayers').innerHTML='<p class="muted">Impossible de vérifier les premières participations. Réessaie plus tard.</p>';$('#toggleSeasonNewPlayers').classList.add('hidden');}
+    if(request!==loadGeneration)return;
+    window.swePageViewContext={page:'season',token,id:viewedSeasonId};document.dispatchEvent(new Event('swe:page-view'));$('#seasonViews').textContent='';
+  }catch(e){if(request!==loadGeneration)return;showMemberGate();$('#seasonError').textContent=e.message||'Impossible de charger les classements.';$('#seasonError').classList.remove('hidden');$('#seasonStatus').textContent='Lien indisponible';}
+}
+sb.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){++loadGeneration;showMemberGate();}else if(event==='SIGNED_IN'){setTimeout(load,0);}});
 $('#shareSeason').onclick=async()=>{const url=location.href,title='Résultats de la saison SWÉ',message='Voici les résultats de la saison '+shareSeasonName;if(navigator.share){try{await navigator.share({title,text:message,url});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(message+'\n'+url);$('#shareSeason').textContent='✅ Message et lien copiés'}catch(e){$('#shareSeason').textContent='Copie impossible'}};
 load();
 })();
