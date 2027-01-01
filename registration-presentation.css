@@ -305,3 +305,5 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
 @media(max-width:1050px){.sp-previous-awards .swe-top-five ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:780px){#registrationSeasonRankings{order:10}}
 @media(max-width:620px){.sp-previous-awards{grid-template-columns:1fr}.sp-previous-awards .swe-top-five ol{grid-template-columns:1fr}.sp-previous-awards .swe-top-five li{grid-template-columns:30px minmax(0,1fr) auto}.sp-previous-awards .swe-top-five .top-five-score{grid-column:auto}}
+
+#publicView #sweLastSweTeaser4270,#publicView #registrationWrappedPublic{display:none!important}
