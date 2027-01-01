@@ -110,9 +110,52 @@ function kingRestStatus(tour,teams,matches,finished){
 }
 // Keep the selected section and open match sheets across live refreshes.
 let liveView=null,liveFilter='all',rankingDetailed=false;
+
+let liveSeasonId=null,seasonRequest=0,liveSeasonData=null,seasonMetric='g',loadedSeasonId=null;
+const playerLink=signup=>'/'+(signup?'?start=player&signup=1':'?start=player');
+function seasonAccountCTA(loggedIn=false,message=''){
+ const box=$('#liveSeasonContent');if(!box)return;
+ const code=params.get('s')||'';
+ box.innerHTML='<div class="live-season-cta"><h3>'+ (loggedIn?'Rattache ton profil joueur':'Retrouve ta place dans la saison')+'</h3>'+
+ '<p>Ton compte SWÉ gratuit te permet de suivre tes buts, tes passes décisives, tes MVP et ton historique. Associe ton profil de joueur à ton adresse email pour retrouver toutes tes performances.</p>'+
+ (message?'<p role="status">'+esc(message)+'</p>':'')+
+ (loggedIn?'<p>Dans ton espace joueur, ouvre <b>Mes stats → Retrouver un Swé</b> et sélectionne ton nom'+(code?' avec le code <b>'+esc(code)+'</b>':'')+'. Le rattachement doit correspondre à ta véritable identité.</p><a class="primary" href="'+playerLink(false)+'">Ouvrir mon espace joueur →</a><p><button type="button" id="liveSeasonRetry">Actualiser après rattachement</button></p>':
+ '<form id="liveSeasonLogin"><label>Adresse email<input type="email" name="email" required autocomplete="email"></label><label>Mot de passe<input type="password" name="password" required autocomplete="current-password"></label><button class="primary" type="submit">Se connecter et voir le classement</button><div role="status" id="liveSeasonLoginStatus"></div></form><p>Pas encore de compte ? <a href="'+playerLink(true)+'">Créer gratuitement mon compte SWÉ →</a></p><p><small>Après création, retrouve ton profil historique dans Mes stats'+(code?' à l’aide du code '+esc(code):'')+'.</small></p>')+'</div>';
+ const retry=$('#liveSeasonRetry');if(retry)retry.onclick=()=>loadLiveSeason();
+ const form=$('#liveSeasonLogin');if(form)form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button'),status=$('#liveSeasonLoginStatus');b.disabled=true;status.textContent='Connexion…';try{const {error}=await sb.auth.signInWithPassword({email:form.elements.email.value.trim(),password:form.elements.password.value});form.elements.password.value='';if(error)throw error;await loadLiveSeason();}catch(err){status.textContent=err?.message||'Connexion impossible.';b.disabled=false;}};
+}
+function renderLiveSeason(){
+ const season=liveSeasonData,box=$('#liveSeasonContent');if(!season||!box)return;
+ const metrics=[...(season.rankings_enabled?[['g','Buteurs'],['a','Passeurs']]:[]),...(season.mvp_enabled?[['mvp','MVP']]:[])];
+ if(!metrics.length){box.textContent='Aucun classement disponible pour cette saison.';return;}
+ if(!metrics.some(([key])=>key===seasonMetric))seasonMetric=metrics[0][0];
+ const key=seasonMetric==='mvp'?'mvp_count':seasonMetric,ids=new Set((season.my_player_ids||[]).map(String));
+ const rows=(seasonMetric==='mvp'?season.mvp?.players||[]:season.players||[]).filter(r=>Number(r[key])>0).slice().sort((a,b)=>Number(b[key])-Number(a[key])||(key==='mvp_count'?0:Number(b[key==='g'?'a':'g'])-Number(a[key==='g'?'a':'g']))||String(a.name).localeCompare(String(b.name),'fr')||String(a.id||a.player_id).localeCompare(String(b.id||b.player_id)));
+ const rank=rows.findIndex(r=>ids.has(String(r.id||r.player_id)));
+ box.innerHTML='<h3>'+esc(season.name)+'</h3><p class="muted">'+esc(season.workspace_name||'')+'</p><div class="live-season-metrics">'+metrics.map(([k,label])=>'<button type="button" data-season-metric="'+k+'" aria-pressed="'+(k===seasonMetric)+'">'+label+'</button>').join('')+'</div>'+
+ '<p>'+(rank<0?'Tu ne figures pas encore dans ce classement.':'Ta position : <b>'+(rank+1)+' / '+rows.length+'</b>')+'</p>'+
+ (rows.length?rows.map((r,i)=>'<div class="live-season-row'+(ids.has(String(r.id||r.player_id))?' is-me':'')+'"><span>'+(i+1)+'</span><span>'+esc(r.name)+(ids.has(String(r.id||r.player_id))?' <small>Toi</small>':'')+'</span><b>'+Number(r[key])+'</b></div>').join(''):'<p class="muted">Aucun résultat enregistré.</p>')+'<p><button type="button" id="liveSeasonRefresh">Actualiser</button></p>';
+ box.querySelectorAll('[data-season-metric]').forEach(b=>b.onclick=()=>{seasonMetric=b.dataset.seasonMetric;renderLiveSeason()});
+ $('#liveSeasonRefresh').onclick=()=>loadLiveSeason();
+}
+async function loadLiveSeason(){
+ const box=$('#liveSeasonContent');if(!box||!tournamentFinished||!liveSeasonId)return;
+ const request=++seasonRequest,seasonId=liveSeasonId;loadedSeasonId=seasonId;liveSeasonData=null;box.textContent='Chargement du classement de la saison…';
+ try{
+  const {data:session}=await sb.auth.getSession();if(request!==seasonRequest)return;
+  if(!session?.session){seasonAccountCTA();return;}
+  const {data,error}=await sb.rpc('get_my_tournament_history_v143');if(request!==seasonRequest)return;
+  if(error)throw error;
+  const season=(data?.seasons||[]).find(s=>String(s.id)===String(seasonId));
+  if(!season){seasonAccountCTA(true,'Ton compte n’est pas encore rattaché à un profil autorisé pour cette saison, ou le classement n’est pas disponible.');return;}
+  liveSeasonData=season;renderLiveSeason();
+ }catch(err){if(request!==seasonRequest)return;seasonAccountCTA(false,err?.message||'Impossible de charger le classement.');}
+}
 function setLiveView(view){
  if(testMatchId)return;
- liveView=view;
+ if(view==='season'&&(!tournamentFinished||!liveSeasonId))view='matches';
+ const prior=liveView;liveView=view;
+ if(view==='season'&&(prior!=='season'||loadedSeasonId!==liveSeasonId))loadLiveSeason();
  document.querySelectorAll('[data-live-view]').forEach(el=>el.toggleAttribute('data-live-inactive',el.dataset.liveView!==view));
  document.querySelectorAll('[data-live-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.liveTab===view)));
  const fast=$('#fastConquestLive');if(fast)fast.toggleAttribute('data-live-inactive',view!=='matches'&&view!=='ranking');
@@ -138,6 +181,8 @@ function render(data){
  const tour=(data.tournaments||[]).find(t=>String(t.id)===String(tournamentId));if(!tour)throw new Error('Ce tournoi est introuvable.');
  interrupted=!data.is_test&&tour.rotation_state?.completion_reason==='interrupted_no_winner';
  tournamentFinished=!data.is_test&&(tour.status==='finished'||interrupted);
+ liveSeasonId=!data.is_test&&tour.status==='finished'?tour.season_id||null:null;
+ const seasonTab=$('[data-live-tab="season"]');if(seasonTab){seasonTab.hidden=!liveSeasonId;$('#liveNav').toggleAttribute('data-season-available',!!liveSeasonId);}
  publicCheckInterval=tournamentFinished?300000:30000;
  if(!data.is_test){
   document.body.classList.add('swe-results-page');
@@ -399,6 +444,7 @@ function checkWhenDue(){
  const interval=testMatchId?5000:Math.max(publicCheckInterval,retryDelay);
  if(!lastSyncAt||Date.now()-lastSyncAt>=interval)sync();
 }
+sb.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){++seasonRequest;liveSeasonData=null;if(liveView==='season'){loadedSeasonId=null;seasonAccountCTA();}}else if(event==='SIGNED_IN'&&liveView==='season'){setTimeout(()=>loadLiveSeason(),0);}});
 window.addEventListener('online',checkWhenDue);
 window.addEventListener('offline',()=>setStatus('Hors connexion • dernier état affiché',false));
 document.addEventListener('visibilitychange',checkWhenDue);
