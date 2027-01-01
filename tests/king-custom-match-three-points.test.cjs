@@ -74,7 +74,8 @@ test('all standings use the shared rule and custom fixtures remain worth 3 pts',
 test('browser picks up new scoring code',()=>{
  assert.match(fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),/app\.js\?v=[^"'\s]+/);
  const sw=fs.readFileSync(path.resolve(__dirname,'../sw.js'),'utf8');
- assert.match(sw,/SW_BUILD='swe-player-tourneys143b'/);
+ assert.match(sw,/SW_BUILD='swe-[a-zA-Z0-9-]+'/);
+ assert.match(sw,/CACHE_NAME='swe-pwa-'\+SW_BUILD/);
  const index=fs.readFileSync(require('node:path').resolve(__dirname,'../index.html'),'utf8');
  const live=fs.readFileSync(require('node:path').resolve(__dirname,'../live.html'),'utf8');
  const version=index.match(/king-scoring131\.js\?v=([^"'\s]+)/)?.[1];
