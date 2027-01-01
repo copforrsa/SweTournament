@@ -174,6 +174,27 @@ function mountOddTeamCircuit(current,panel,count){
 }
 
 
+
+function bindOpeningTeamSwaps(selects,onChange,onBlocked){
+ const previous=new Map(selects.map(select=>[select,select.value]));
+ for(const select of selects)select.addEventListener('change',()=>{
+   const before=previous.get(select),next=select.value;
+   if(select.disabled||next===before)return;
+   const other=selects.find(candidate=>candidate!==select&&candidate.value===next);
+   if(other?.disabled){
+     select.value=before;
+     onBlocked();
+     return;
+   }
+   if(other){
+     other.value=before;
+     previous.set(other,other.value);
+   }
+   previous.set(select,select.value);
+   onChange();
+ });
+}
+
 function mountOpening102(current,panel,teams){
  const count=teams.length,k=Math.floor(count/2),matches=(S.matches||[]).filter(m=>String(m.tournament_id)===String(current.id)).sort((a,b)=>a.match_order-b.match_order);
  const pitches=(current.reserved_pitch_ids||[]).map(id=>(S.sportsPitches||[]).find(p=>String(p.id)===String(id))).filter(Boolean);
@@ -241,8 +262,9 @@ function mountOpening102(current,panel,teams){
  }
  const resting=make('p');resting.style.fontWeight='700';
  const updateRest=()=>{const chosen=picks.flatMap(x=>[x.h.value,x.a.value]);resting.textContent=count%2?'🪑 Équipe au repos : '+(new Set(chosen).size===2*k?teams.filter(t=>!chosen.includes(String(t.id))).map(t=>t.name).join(', '):'Choisis des équipes différentes'):''};
- if(count%2){panel.append(resting);picks.forEach(x=>{x.h.addEventListener('change',updateRest);x.a.addEventListener('change',updateRest)});updateRest();}
+ if(count%2){panel.append(resting);updateRest();}
  const feedback=make('p');feedback.setAttribute('role','status');
+ bindOpeningTeamSwaps(picks.flatMap(x=>[x.h,x.a]),()=>{feedback.textContent='';updateRest();},()=>{feedback.textContent='Cette équipe participe à un match déjà enregistré.';});
  const button=make('button','Enregistrer les premiers matchs');button.type='button';button.className='primary';button.disabled=pending;
  panel.append(button,feedback);
  button.onclick=async()=>{
