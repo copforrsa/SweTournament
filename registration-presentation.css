@@ -287,23 +287,117 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
   overflow-wrap: anywhere;
 }
 
-/* Last tournament awards: a compact, standalone section at the bottom. */
-.sp-previous-awards{display:grid;grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
-.sp-previous-awards .sp-award-intro,.sp-previous-awards .swe-top-five{grid-column:1/-1}
-.sp-previous-awards .sp-award-intro{background:transparent!important;box-shadow:none!important;border:0!important;padding:4px 2px 0!important;margin:0!important}
-.sp-award-intro h2{margin:0 0 5px}
-.sp-award-intro p{margin:0}
-.sp-award-winner{min-width:0}
-.sp-award-winner h2{font-size:clamp(16px,1.9vw,20px);margin:0 0 12px}
-.sp-award-person{display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
-.sp-award-person+ .sp-award-person{border-top:1px solid #dfe9e3;margin-top:8px;padding-top:8px}
-.sp-award-person strong{font-size:clamp(19px,2.4vw,25px);line-height:1.15}
-.sp-award-person span{font-size:13px;font-weight:650;color:#386b57}
-.sp-previous-awards .swe-top-five ol{grid-template-columns:repeat(5,minmax(0,1fr))}
-.sp-previous-awards .swe-top-five li{grid-template-columns:29px minmax(0,1fr);align-content:start}
-.sp-previous-awards .swe-top-five .top-five-score{grid-column:2}
-@media(max-width:1050px){.sp-previous-awards .swe-top-five ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:780px){#registrationSeasonRankings{order:10}}
-@media(max-width:620px){.sp-previous-awards{grid-template-columns:1fr}.sp-previous-awards .swe-top-five ol{grid-template-columns:1fr}.sp-previous-awards .swe-top-five li{grid-template-columns:30px minmax(0,1fr) auto}.sp-previous-awards .swe-top-five .top-five-score{grid-column:auto}}
-
+/* Previous SWÉ: premium awards and illustrated five-player pitch. */
+#publicView .sp-previous-awards{
+  --award-gold:#f8d77d;--award-cream:#fffae8;--award-ink:#f4faf7;--award-sub:#bdd3c8;
+  display:grid;grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch;
+  padding:clamp(16px,2.5vw,30px);border:1px solid #28564b;border-radius:26px;
+  background:radial-gradient(ellipse at 92% 0%,#1f6955 0,transparent 58%),linear-gradient(135deg,#102937 0%,#102b28 65%,#0d2f29 100%);
+  box-shadow:0 20px 46px #142f3624;color:var(--award-ink);min-width:0;
+}
+#publicView .sp-previous-awards>.sp-award-intro,#publicView .sp-previous-awards>.sp-honour-card{grid-column:1/-1}
+#publicView .sp-previous-awards>.sp-award-intro{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;background:none!important;
+  border:0!important;box-shadow:none!important;padding:0 0 15px!important;margin:0!important;border-radius:0!important;
+  border-bottom:1px solid #ffffff24!important;
+}
+#publicView .sp-award-intro h2{color:#fff!important;font-size:clamp(23px,3vw,34px)!important;font-weight:850!important;line-height:1.13;letter-spacing:-.7px;margin:0 0 6px}
+#publicView .sp-award-intro p{color:var(--award-sub);font-size:13px;font-weight:550;margin:0;line-height:1.5}
+.sp-award-trophy{flex:none;display:grid;place-items:center;width:57px;height:57px;font-size:28px;border:1px solid #f8d77d70;border-radius:18px;background:linear-gradient(145deg,#fff1ad25,#e0ac3833);box-shadow:0 8px 18px #05201640}
+#publicView .sp-previous-awards>.sp-award-winner{
+  min-width:0;margin:0!important;padding:18px!important;border-radius:18px!important;
+  background:linear-gradient(145deg,#f7fff910,#f5fff906)!important;border:1px solid #ffffff29!important;box-shadow:none!important;
+}
+#publicView .sp-previous-awards .sp-award-winner h2{display:flex;align-items:center;gap:8px;color:#e0ede7!important;font-size:14px!important;font-weight:750!important;letter-spacing:0;margin:0 0 14px;line-height:1.25}
+.sp-award-ico{width:37px;height:37px;display:grid;place-items:center;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff30;font-size:20px;flex-shrink:0}
+.sp-award-goals .sp-award-ico{background:#e8c76a25;border-color:#e8c76a55}
+.sp-award-assists .sp-award-ico{background:#6dd9ef16;border-color:#6dd9ef50}
+.sp-award-keeper .sp-award-ico{background:#bca2e925;border-color:#bca2e94f}
+.sp-award-person{display:flex;align-items:center;gap:12px;min-width:0}
+.sp-award-person+.sp-award-person{border-top:1px solid #ffffff25;margin-top:12px;padding-top:12px}
+.sp-award-person>.swe-player-avatar{width:56px;height:56px;border:2px solid #ffffffa6;box-shadow:0 5px 15px #041e1b4f;flex:none}
+.sp-award-copy{min-width:0;display:grid;gap:5px}
+#publicView .sp-award-copy strong{font-size:clamp(20px,2.3vw,26px);font-weight:850;color:#fff;line-height:1.13;overflow-wrap:anywhere}
+#publicView .sp-award-copy span{font-size:13px;font-weight:700;color:var(--award-gold);line-height:1.4;overflow-wrap:anywhere}
+#publicView .sp-previous-awards>.sp-honour-card{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;min-width:0}
+.sp-honour-head{display:flex;align-items:flex-end;justify-content:space-between;padding:8px 2px 14px}
+#publicView .sp-honour-head h2{color:#fff!important;font-size:clamp(23px,3vw,31px)!important;font-weight:850!important;letter-spacing:-.65px;margin:0 0 5px;line-height:1.15}
+#publicView .sp-honour-head p{font-size:12px;color:var(--award-sub);margin:0;line-height:1.35}
+.sp-honour-pitch{
+  position:relative;isolation:isolate;border-radius:20px;border:1px solid #a4d5b980;min-width:0;overflow:hidden;padding:28px clamp(16px,5vw,56px);
+  background:radial-gradient(ellipse at 50% 50%,#65b97a1c 0,transparent 68%),linear-gradient(180deg,#0d32253a,#0d32256b),repeating-linear-gradient(90deg,#2c8051 0%,#2c8051 10%,#247548 10%,#247548 20%);
+  box-shadow:inset 0 0 54px #062d27aa,0 12px 32px #071e1c4d;
+}
+.sp-honour-lines{position:absolute;inset:13px;pointer-events:none;border:2px solid #e4f6df92;border-radius:4px;z-index:-1}
+.sp-honour-lines i{position:absolute;display:block;font-style:normal}
+.sp-field-half{left:50%;top:0;bottom:0;border-left:2px solid #e4f6df92}
+.sp-field-circle{width:clamp(75px,12vw,128px);aspect-ratio:1;border:2px solid #e4f6df92;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%)}
+.sp-field-dot{width:6px;height:6px;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#e4f6dfbc}
+.sp-field-box{width:13%;height:57%;top:21.5%;border:2px solid #e4f6df92}
+.sp-field-box-a{left:0;border-left:0}.sp-field-box-b{right:0;border-right:0}
+.sp-goal-box{width:5.5%;height:28%;top:36%;border:2px solid #e4f6df92}
+.sp-goal-box-a{left:0;border-left:0}.sp-goal-box-b{right:0;border-right:0}
+.sp-honour-team{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:18px;align-items:center;justify-items:center;min-width:0}
+.sp-honour-team.is-five{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:22px clamp(12px,4vw,48px)}
+.sp-honour-team.is-five .sp-honour-slot-1{grid-column:2;grid-row:1/3}
+.sp-honour-team.is-five .sp-honour-slot-2{grid-column:1;grid-row:1}
+.sp-honour-team.is-five .sp-honour-slot-3{grid-column:3;grid-row:1}
+.sp-honour-team.is-five .sp-honour-slot-4{grid-column:1;grid-row:2}
+.sp-honour-team.is-five .sp-honour-slot-5{grid-column:3;grid-row:2}
+.sp-honour-player{
+  position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;
+  width:100%;max-width:202px;min-width:0;padding:13px 10px 12px;background:linear-gradient(155deg,#102e31f2,#0e2429f2);
+  border:1px solid #d5f3e078;border-radius:17px;box-shadow:0 9px 22px #052b25a0;
+}
+.sp-honour-avatar{flex:none;display:grid;place-items:center;border-radius:50%;padding:2px;background:#d0f0d54d}
+.sp-honour-avatar .swe-player-avatar{display:block;width:52px;height:52px;border:2px solid #d8f6df;box-shadow:none}
+#publicView .sp-honour-name{font-size:clamp(14px,1.8vw,20px);line-height:1.17;color:#fff;font-weight:850;max-width:100%;overflow-wrap:anywhere}
+.sp-honour-rating{font-size:clamp(19px,2.7vw,27px);font-weight:900;letter-spacing:-.7px;line-height:1.05;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sp-honour-rating small{font-size:11px;font-weight:650;letter-spacing:0;color:#d0e0d9}
+.sp-honour-stats{color:#d7e5df;font-size:11px;line-height:1.4;display:flex;flex-wrap:wrap;justify-content:center;gap:3px 6px;min-width:0}
+.sp-honour-stats span{white-space:nowrap}
+.sp-honour-player.is-mvp{border:2px solid #f9d775;background:linear-gradient(150deg,#fff2b6 0%,#f6d46e 65%,#eac04e 100%);box-shadow:0 0 0 4px #ffe58a27,0 14px 28px #102e1ab0;padding:16px 10px 14px}
+.sp-honour-mvp{font-size:11px;line-height:1;letter-spacing:1.1px;font-weight:900;color:#fff1b0;background:#17382d;border:1px solid #785f22;border-radius:999px;padding:7px 12px;white-space:nowrap}
+.sp-honour-player.is-mvp .sp-honour-avatar{background:#a77b247a}
+.sp-honour-player.is-mvp .swe-player-avatar{border-color:#fff8ce;width:60px;height:60px}
+#publicView .sp-honour-player.is-mvp .sp-honour-name,.sp-honour-player.is-mvp .sp-honour-rating{color:#192d22}
+.sp-honour-player.is-mvp .sp-honour-rating small,.sp-honour-player.is-mvp .sp-honour-stats{color:#394e35}
+@media(max-width:780px){
+  #registrationSeasonRankings{order:10}
+  #publicView .sp-previous-awards{padding:16px;gap:12px;border-radius:20px}
+  #publicView .sp-previous-awards>.sp-award-winner{padding:13px!important}
+  .sp-award-person{gap:8px}.sp-award-person>.swe-player-avatar{width:44px;height:44px}
+  #publicView .sp-award-copy strong{font-size:18px}
+  #publicView .sp-award-copy span{font-size:12px}
+  .sp-honour-pitch{padding:24px 18px}
+  .sp-honour-team.is-five{gap:16px 10px}
+}
+@media(max-width:620px){
+  #publicView .sp-previous-awards{grid-template-columns:1fr}
+  #publicView .sp-previous-awards>.sp-award-winner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.13fr);align-items:center;gap:10px}
+  #publicView .sp-previous-awards .sp-award-winner h2{margin:0}
+  .sp-award-person>.swe-player-avatar{width:40px;height:40px}
+  .sp-award-ico{width:31px;height:31px;font-size:17px}
+  .sp-award-trophy{width:45px;height:45px;font-size:23px;border-radius:14px}
+  .sp-honour-pitch{padding:24px 17px;background:radial-gradient(ellipse at 50% 50%,#65b97a1c 0,transparent 68%),linear-gradient(180deg,#0d32253a,#0d32256b),repeating-linear-gradient(0deg,#2c8051 0%,#2c8051 10%,#247548 10%,#247548 20%)}
+  .sp-honour-lines{inset:9px}
+  .sp-field-half{top:50%;bottom:auto;left:0;right:0;border-left:0;border-top:2px solid #e4f6df92}
+  .sp-field-box{width:56%;height:14%;left:22%;right:auto}
+  .sp-field-box-a{top:0;border:2px solid #e4f6df92;border-top:0}
+  .sp-field-box-b{top:auto;bottom:0;border:2px solid #e4f6df92;border-bottom:0}
+  .sp-goal-box{width:28%;height:5.5%;left:36%;right:auto}
+  .sp-goal-box-a{top:0;border:2px solid #e4f6df92;border-top:0}
+  .sp-goal-box-b{top:auto;bottom:0;border:2px solid #e4f6df92;border-bottom:0}
+  .sp-honour-team.is-five{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto;gap:14px 10px}
+  .sp-honour-team.is-five .sp-honour-slot-1{grid-column:1/-1;grid-row:2;max-width:178px}
+  .sp-honour-team.is-five .sp-honour-slot-2{grid-column:1;grid-row:1}
+  .sp-honour-team.is-five .sp-honour-slot-3{grid-column:2;grid-row:1}
+  .sp-honour-team.is-five .sp-honour-slot-4{grid-column:1;grid-row:3}
+  .sp-honour-team.is-five .sp-honour-slot-5{grid-column:2;grid-row:3}
+  .sp-honour-player{padding:11px 6px 10px;gap:5px}
+  .sp-honour-avatar .swe-player-avatar{width:42px;height:42px}
+  .sp-honour-player.is-mvp .swe-player-avatar{width:50px;height:50px}
+  .sp-honour-stats{font-size:10px;gap:3px 4px}
+}
+@media(max-width:365px){#publicView .sp-previous-awards>.sp-award-winner{grid-template-columns:1fr}.sp-award-person>.swe-player-avatar{width:44px;height:44px}.sp-honour-pitch{padding:22px 12px}.sp-honour-team.is-five{gap:11px 8px}}
 #publicView #sweLastSweTeaser4270,#publicView #registrationWrappedPublic{display:none!important}

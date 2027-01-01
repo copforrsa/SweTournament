@@ -9091,7 +9091,10 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     const box=$('#'+id);if(!box)return;
     const card=box.closest('.card');
     card?.classList.toggle('hidden',!rows.length);
-    box.innerHTML=rows.map(x=>'<div class="sp-award-person"><strong>'+esc(x.name)+'</strong><span>'+Number(x[key])+' '+unit(Number(x[key]))+'</span></div>').join('');
+    box.innerHTML=rows.map(x=>{
+      const profile=players.find(p=>String(p.id)===String(x.id))||x;
+      return '<div class="sp-award-person">'+playerAvatarHtml(profile,'md')+'<div class="sp-award-copy"><strong>'+esc(x.name)+'</strong><span>'+Number(x[key])+' '+unit(Number(x[key]))+'</span></div></div>';
+    }).join('');
   }
   function refreshPreviousDistinctions(){
     const intro=$('#publicPreviousDistinctionsIntro'),topBox=$('#publicTournamentTopFive');
@@ -9107,7 +9110,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       intro.classList.toggle('hidden',!previous||!matchIds.size);
       const name=previous?esc(previous.name||'Tournoi du '+(previous.tournament_date||'')):'';
       const date=previous?esc(String(previous.tournament_date||'').split('-').reverse().join('/')):'';
-      intro.innerHTML='<h2 class="sectiontitle">🏅 Distinctions du précédent tournoi</h2><p class="muted">'+name+(date?' · '+date:'')+(partial?' · Bilan partiel':'')+'</p>';
+      intro.innerHTML='<div class="sp-award-header-copy"><h2 class="sectiontitle">Distinctions du précédent tournoi</h2><p>'+name+(date?' · '+date:'')+(partial?' · Bilan partiel':'')+'</p></div><span class="sp-award-trophy" aria-hidden="true">🏆</span>';
     }
     const input={tournament:previous,matches:priorMatches,goals:priorGoals,assignments:priorAssignments,players,teams};
     const mvp=previous&&publicPlayerRatingsEnabled&&window.SWETournamentMVP?window.SWETournamentMVP.calculate(input).filter(x=>x.eligible!==false).slice(0,5):[];
@@ -9118,8 +9121,19 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     showAward152('publicPreviousKeeper',keeperWinners,'cleanSheets',n=>'match'+(n>1?'s':'')+' sans but encaissé');
     if(topBox){
       topBox.classList.toggle('hidden',!mvp.length);
-      const html='<div class="top-five-heading"><h2>'+(partial?'⭐ Meilleures performances':'👑 MVP & équipe du tournoi')+'</h2></div>'+
-        (mvp.length?'<ol>'+mvp.map((x,i)=>'<li><span class="top-five-rank" aria-label="Place '+(i+1)+'">'+(i+1)+'</span><span class="top-five-name">'+esc(x.name)+(i===0&&!partial?' <small> · MVP</small>':'')+'<span class="top-five-detail">'+x.matches+' match'+(x.matches>1?'s':'')+' · ⚽ '+x.g+' · 🎯 '+x.a+'</span></span><span class="top-five-score">'+x.avg.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+'<small>/10</small></span></li>').join('')+'</ol>':'');
+      const html='<header class="sp-honour-head"><div><h2>'+(partial?'Meilleures performances de la semaine dernière':mvp.length===5?'Équipe de la semaine dernière':'Joueurs de la semaine dernière')+'</h2><p>'+(mvp.length===5?'Les cinq meilleures notes du tournoi · placement illustratif':'Les meilleures notes du tournoi')+'</p></div></header>'+
+        (mvp.length?'<div class="sp-honour-pitch" aria-label="Sélection des meilleurs joueurs du précédent tournoi">'+
+          '<div class="sp-honour-lines" aria-hidden="true"><i class="sp-field-half"></i><i class="sp-field-circle"></i><i class="sp-field-dot"></i><i class="sp-field-box sp-field-box-a"></i><i class="sp-field-box sp-field-box-b"></i><i class="sp-goal-box sp-goal-box-a"></i><i class="sp-goal-box sp-goal-box-b"></i></div>'+
+          '<div class="sp-honour-team'+(mvp.length===5?' is-five':'')+'">'+mvp.map((x,i)=>{
+            const profile=players.find(p=>String(p.id)===String(x.id))||x;
+            const mvpWinner=i===0&&!partial;
+            return '<article class="sp-honour-player sp-honour-slot-'+(i+1)+(mvpWinner?' is-mvp':'')+'">'+
+              (mvpWinner?'<span class="sp-honour-mvp">★ MVP</span>':'')+
+              '<div class="sp-honour-avatar">'+playerAvatarHtml(profile,'md')+'</div>'+
+              '<strong class="sp-honour-name">'+esc(x.name)+'</strong>'+
+              '<span class="sp-honour-rating">'+x.avg.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+'<small>/10</small></span>'+
+              '<span class="sp-honour-stats">'+x.matches+' match'+(x.matches>1?'s':'')+' <span aria-label="'+x.g+' buts">⚽ '+x.g+'</span> <span aria-label="'+x.a+' passes décisives">🎯 '+x.a+'</span></span></article>';
+          }).join('')+'</div></div>':'');
       if(topBox.innerHTML!==html)topBox.innerHTML=html;
     }
     $('#registrationSeasonRankings')?.classList.toggle('hidden',!previous||!matchIds.size||(!scorers.length&&!assists.length&&!keeperWinners.length&&!mvp.length));
