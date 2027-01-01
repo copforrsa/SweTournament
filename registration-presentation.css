@@ -401,3 +401,27 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
 }
 @media(max-width:365px){#publicView .sp-previous-awards>.sp-award-winner{grid-template-columns:1fr}.sp-award-person>.swe-player-avatar{width:44px;height:44px}.sp-honour-pitch{padding:22px 12px}.sp-honour-team.is-five{gap:11px 8px}}
 #publicView #sweLastSweTeaser4270,#publicView #registrationWrappedPublic{display:none!important}
+
+/* Friday registration theme is loaded afterwards: enforce award-specific colours. */
+#publicView #registrationSeasonRankings.sp-previous-awards>.sp-award-intro{
+  background:transparent!important;color:#fff!important;border:0!important;border-bottom:1px solid #ffffff24!important;box-shadow:none!important;border-radius:0!important;
+}
+#publicView #registrationSeasonRankings.sp-previous-awards>.sp-award-winner{
+  background:linear-gradient(145deg,#f7fff914,#f5fff908)!important;color:#fff!important;border:1px solid #ffffff29!important;box-shadow:none!important;border-radius:18px!important;
+}
+#publicView #registrationSeasonRankings.sp-previous-awards>.sp-honour-card{
+  background:transparent!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+}
+#publicView #registrationSeasonRankings.sp-previous-awards .sp-award-intro h2,
+#publicView #registrationSeasonRankings.sp-previous-awards .sp-honour-head h2{
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+#publicView #registrationSeasonRankings.sp-previous-awards .sp-award-winner h2{
+  color:#e0ede7!important;-webkit-text-fill-color:#e0ede7!important;
+}
+#publicView #registrationSeasonRankings.sp-previous-awards .sp-award-copy strong{
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+#publicView #registrationSeasonRankings.sp-previous-awards .sp-award-copy span{
+  color:#f8d77d!important;-webkit-text-fill-color:#f8d77d!important;
+}
