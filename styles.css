@@ -802,3 +802,118 @@ html[data-swe-theme=dark] .rank.guest-row .guest-badge{
 
 /* Archive: distinctions first, responsive rosters and scores. */
 .tournament-archives-list{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}.tournament-archive-card{height:100%;border:1px solid #d5e0dc!important;border-top:4px solid #13523b!important;box-shadow:0 6px 20px #173b2510;border-radius:16px!important;background:#fff!important}.tournament-archive-mark{background:#f8edc8!important;color:#956914!important}.history-live-hero{background:linear-gradient(125deg,#0b3529,#1b5140)!important;color:white;border:1px solid #194e39}.history-live-hero h1,.history-live-hero p,.history-live-hero .history-live-date{color:white!important}.history-summary-grid article:first-child{border-color:#d6ad47;background:#fff9e7}.archive-roster-section{margin-top:16px}.archive-team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}.archive-team-card{min-width:0;border:1px solid #d8e4de;border-radius:14px;padding:13px;background:#fff}.archive-team-card header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:800}.archive-team-rank{background:#e8f0ed;padding:4px 8px;border-radius:20px;font-size:.78rem;white-space:nowrap}.archive-team-winner{border:2px solid #d6ad47;background:#fffdf1}.archive-team-winner .archive-team-rank{color:#78500a;background:#ffe8a6}.archive-team-card ol{margin:12px 0 0;padding-left:22px;line-height:1.8}.archive-team-card li{overflow-wrap:anywhere}.archive-match-label{font-size:.86rem;font-weight:800;color:#456355;margin:4px 0 9px}.archive-match-notes{margin-top:7px}.archive-match-notes>summary{cursor:pointer;font-weight:800;color:#14533b}#tournamentHistoryPage .history-card{border-radius:16px}#tournamentHistoryPage .history-summary-grid{margin-bottom:14px}@media(max-width:600px){.archive-team-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.archive-team-card{padding:10px;font-size:.83rem}.archive-team-card header{align-items:flex-start;flex-direction:column}.history-summary-grid{gap:6px!important}.history-summary-grid article{padding:10px!important}.history-summary-grid article b{font-size:1rem!important}.tournament-archive-card{min-width:0}.history-scoreline{gap:6px!important}}
+
+
+/* Archives : cartes réellement autonomes, sans colonne d'actions qui écrase le titre. */
+#view-tournaments .tournament-archives-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+#view-tournaments .tournament-archive-card {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: start;
+  gap: 12px;
+  padding: 16px;
+  height: auto;
+}
+#view-tournaments .tournament-archive-mark {
+  width: 44px;
+  height: 44px;
+  align-self: start;
+}
+#view-tournaments .tournament-archive-main,
+#view-tournaments .tournament-archive-top,
+#view-tournaments .tournament-archive-top > div {
+  min-width: 0;
+  max-width: 100%;
+}
+#view-tournaments .tournament-archive-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+#view-tournaments .tournament-archive-kicker {
+  color: #426459;
+  font-size: .73rem;
+  letter-spacing: .06em;
+}
+#view-tournaments .tournament-archive-card h3 {
+  font-size: 1.05rem;
+  line-height: 1.35;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+  color: #12392e;
+}
+#view-tournaments .tournament-archive-date {
+  display: inline-block;
+  margin: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: normal;
+  background: #e9f4ed;
+  color: #22573e;
+  font-size: .79rem;
+  line-height: 1.4;
+}
+#view-tournaments .tournament-archive-meta {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+#view-tournaments .tournament-archive-meta span {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+  background: #f1f5f2;
+  color: #365b4b;
+  line-height: 1.4;
+}
+#view-tournaments .tournament-archive-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-start;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 11px;
+  border-top: 1px solid #e3ebe5;
+  min-width: 0;
+}
+#view-tournaments .tournament-archive-actions button {
+  flex: 1 1 110px;
+  min-width: 0;
+  min-height: 42px;
+  font-size: .85rem;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+#view-tournaments .tournament-archive-actions button:first-child {
+  flex-basis: 100%;
+  background: #14533b;
+  border-color: #14533b;
+  color: #fff;
+}
+#view-tournaments .tournament-archives-heading > div {
+  min-width: 0;
+}
+@media (max-width: 420px) {
+  #view-tournaments .tournament-archives-section { padding: 12px; }
+  #view-tournaments .tournament-archive-card {
+    padding: 12px;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 10px;
+  }
+  #view-tournaments .tournament-archive-mark {
+    width: 36px;
+    height: 36px;
+    font-size: 1.15rem;
+  }
+}
