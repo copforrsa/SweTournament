@@ -35,7 +35,7 @@
       if(!top.querySelector('.swe4477-avatar'))top.prepend(avatar(player));
       let actions=top.querySelector(':scope > .swe4477-player-actions');
       if(!actions){
-        const actionButtons=[...top.children].filter(child=>child.matches?.('button'));
+        const actionButtons=[...top.children].filter(child=>child.matches?.('button:not([data-player-status-action="reactivate"])'));
         if(actionButtons.length){
           actions=document.createElement('div');actions.className='swe4477-player-actions';
           actionButtons.forEach(button=>actions.append(button));top.append(actions);
@@ -51,12 +51,13 @@
     let nav=E('swe4477PlayerAlphabet');
     if(!nav){nav=document.createElement('nav');nav.id='swe4477PlayerAlphabet';nav.className='swe4477-player-alphabet';nav.setAttribute('aria-label','Accès alphabétique aux joueurs');tools.append(nav)}else if(nav.parentElement!==tools)tools.append(nav);
     nav.replaceChildren();const label=document.createElement('b');label.textContent='Trouver un joueur :';nav.append(label);
-    [...letters].sort((a,b)=>a.localeCompare(b,'fr')).forEach(letter=>{const button=document.createElement('button');button.type='button';button.textContent=letter;button.setAttribute('aria-label','Aller aux joueurs commençant par '+letter);button.onclick=()=>{const target=[...box.children].find(card=>card.classList.contains('player')&&card.dataset.playerInitial===letter&&!card.classList.contains('swe4477-search-hidden')&&!card.classList.contains('swe-relation-hidden'));if(!target)return;target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.remove('swe4477-flash');void target.offsetWidth;target.classList.add('swe4477-flash')};nav.append(button)});
+    [...letters].sort((a,b)=>a.localeCompare(b,'fr')).forEach(letter=>{const button=document.createElement('button');button.type='button';button.textContent=letter;button.setAttribute('aria-label','Aller aux joueurs commençant par '+letter);button.onclick=()=>{const target=[...box.children].find(card=>card.classList.contains('player')&&card.dataset.playerInitial===letter&&!card.classList.contains('swe4477-search-hidden')&&!card.classList.contains('swe-relation-hidden')&&window.getComputedStyle(card).display!=='none');if(!target)return;target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.remove('swe4477-flash');void target.offsetWidth;target.classList.add('swe4477-flash')};nav.append(button)});
     // All player controls must share the same sticky parent.  The legacy
     // search bar is created before this module, so bring it into this block
     // too instead of leaving it above the fixed controls.
     const legacyNavigation=E('swePlayerNavigationR9');if(legacyNavigation&&legacyNavigation.parentElement!==tools)tools.prepend(legacyNavigation);
     const relations=E('swePlayerRelations4462');if(relations&&relations.parentElement!==tools)tools.append(relations);
+    const activity=E('playerActivityTabs64');if(activity&&activity.parentElement!==tools)tools.append(activity);
     filterAndSort();
   }
   const style=document.createElement('style');style.textContent=`
@@ -69,7 +70,7 @@
     @media(max-width:620px){.swe4477-player-tools{top:max(6px,env(safe-area-inset-top));margin-left:-5px;margin-right:-5px;padding:9px;border-radius:14px}.swe4477-player-search{grid-template-columns:minmax(0,1fr) 126px}.swe4477-player-search label span{font-size:11px}.swe4477-player-alphabet{gap:5px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.swe4477-player-alphabet::-webkit-scrollbar{display:none}.swe4477-player-alphabet b{position:sticky;left:0;flex:0 0 auto;background:#f8fbff;padding-right:4px}.swe4477-player-alphabet button{flex:0 0 32px;width:32px;min-height:32px}.swe4477-player-tools .swe-player-relations{flex-wrap:nowrap;overflow-x:auto;padding:8px;scrollbar-width:none}.swe4477-player-tools .swe-player-relations button{flex:0 0 auto;min-height:40px;white-space:nowrap}.swe4477-player-tools .swe-player-relations p{display:none}.swe4477-avatar{width:42px;height:42px;min-width:42px}.swe4477-player-name{font-size:18px}#playersList .swe4477-player-card>.swe4477-player-top{align-items:flex-start!important}#playersList .swe4477-player-card>.swe4477-player-top>.swe4477-player-info{flex:1 1 calc(100% - 52px)!important}#playersList .swe4477-player-actions{flex:1 0 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#playersList .swe4477-player-actions button{width:100%;min-width:0;min-height:44px;padding:8px 7px;white-space:normal}#playersList .swe-player-editor{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}#playersList .swe-player-editor>input,#playersList .swe-player-editor>select{min-width:0!important;width:100%!important}#playersList .swe-player-editor>input:first-child{grid-column:1/-1}#playersList .swe-player-editor>button{grid-column:1/-1;width:100%;min-height:46px}#playersList .swe-player-team-code{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}#playersList .swe-player-team-code>span{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}#playersList .swe-player-team-code>button{width:100%;min-width:0;min-height:44px;padding:8px 7px;white-space:normal}}
     #playersList .swe4477-guest{opacity:1!important;filter:none!important;background:#fff8ec!important;border-color:#e7b861!important;border-left:5px solid #d99a21!important}
     #playersList .swe4477-guest .swe4477-player-name{color:#87520a}
-    #playersList .swe4477-inactive-member{opacity:.65!important;filter:grayscale(1)!important;background:#f1f3f5!important;border-color:#cbd2d9!important}
+    #playersList .swe4477-inactive-member{opacity:1!important;filter:none!important;background:#f1f3f5!important;border-color:#cbd2d9!important}
     #view-players{padding-right:58px}
     #swe4477PlayerAlphabet.swe4477-player-alphabet{position:fixed;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;flex-wrap:nowrap;gap:3px;padding:6px;margin:0;max-height:78dvh;overflow-y:auto;overflow-x:hidden;border:1px solid #bcd5ef;border-radius:12px;box-shadow:0 4px 14px #102f5026;background:#f8fbff;z-index:60;scrollbar-width:thin}
     #swe4477PlayerAlphabet b{display:none}

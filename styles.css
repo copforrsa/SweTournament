@@ -922,3 +922,11 @@ html[data-swe-theme=dark] .rank.guest-row .guest-badge{
     font-size: 1.15rem;
   }
 }
+
+/* Statut des profils : le filtre se cumule avec la recherche et les catégories de membres. */
+#playersList[data-activity-filter="active"]>.player[data-player-active="false"],
+#playersList[data-activity-filter="inactive"]>.player[data-player-active="true"]{display:none!important}
+#playerActivityTabs64{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}
+#playerActivityTabs64 button{min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid #b9d1c6;background:#f5faf7;color:#234b3c;font-weight:750}
+#playerActivityTabs64 button[aria-pressed="true"]{background:#08764b!important;color:#fff!important;border-color:#08764b!important}
+@media(max-width:600px){#playerActivityTabs64 button{flex:1 1 auto;padding:8px 9px}}

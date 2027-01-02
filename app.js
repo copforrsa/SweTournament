@@ -3087,6 +3087,25 @@ function memberTabs64(id,apply){
  }
  select(el.dataset.filter||'all');
 }
+// Status and membership filters are independent and remain selected after a roster reload.
+function playerActivityTabs64(box){
+  const host=document.getElementById('playerActivityTabs64');
+  if(!host||!box)return;
+  if(host.dataset.space!==S.workspace?.id){host.dataset.space=S.workspace?.id||'';host.dataset.filter='all';}
+  const active=S.players.filter(x=>x.active===true).length;
+  const segments=[['all','Tous les statuts',S.players.length],['active','Actifs',active],['inactive','Inactifs',S.players.length-active]];
+  host.replaceChildren();
+  function select(key){
+    host.dataset.filter=key;box.dataset.activityFilter=key;
+    for(const btn of host.children)btn.setAttribute('aria-pressed',String(btn.dataset.key===key));
+  }
+  for(const [key,label,count] of segments){
+    const btn=document.createElement('button');btn.type='button';btn.dataset.key=key;
+    btn.textContent=label+' · '+count;
+    btn.onclick=()=>select(key);host.append(btn);
+  }
+  select(segments.some(([key])=>key===host.dataset.filter)?host.dataset.filter:'all');
+}
 // Keep team-code changes local to the selected player card; never rebuild the roster.
 function playerTeamCodeControl(player,coorganizer=false){
   const workspace=S.workspace?.id,user=S.session?.user?.id;
@@ -3179,6 +3198,7 @@ function renderPlayers(){
   }
   const box=$('#playersList');box.innerHTML='';
   memberTabs64('memberTabs64',key=>box.dataset.segment=key);
+  playerActivityTabs64(box);
   if(isCoorg()){
     const info=document.createElement('div');info.className='readonly-note';
     info.innerHTML=S.workspaceFeatures.player_ratings_enabled
