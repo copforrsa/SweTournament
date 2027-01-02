@@ -425,3 +425,85 @@ body.swe-premium-page>.app{max-width:1240px;padding:28px 22px}
 #publicView #registrationSeasonRankings.sp-previous-awards .sp-award-copy span{
   color:#f8d77d!important;-webkit-text-fill-color:#f8d77d!important;
 }
+
+/* Mobile pitch: fit five complete cards within the field, without masking overflow. */
+#publicView #registrationSeasonRankings.sp-previous-awards{
+  width:100%;max-width:100%;min-width:0;box-sizing:border-box;
+}
+#publicView #registrationSeasonRankings.sp-previous-awards>.sp-award-winner{
+  background:linear-gradient(145deg,#32251c,#584129)!important;
+  border-color:#c49b6280!important;box-shadow:0 6px 16px #071a2530!important;
+}
+#publicView #registrationSeasonRankings.sp-previous-awards>.sp-award-assists{
+  background:linear-gradient(145deg,#172e4b,#284e79)!important;border-color:#85b2e480!important;
+}
+#publicView #registrationSeasonRankings.sp-previous-awards>.sp-award-keeper{
+  background:linear-gradient(145deg,#30253f,#533965)!important;border-color:#ba9ada80!important;
+}
+#publicView #registrationSeasonRankings.sp-previous-awards .sp-award-winner h2{
+  color:#fff9ed!important;-webkit-text-fill-color:#fff9ed!important;
+}
+#publicView #registrationSeasonRankings.sp-previous-awards .sp-award-assists .sp-award-copy span{
+  color:#bcdfff!important;-webkit-text-fill-color:#bcdfff!important;
+}
+#publicView #registrationSeasonRankings.sp-previous-awards .sp-award-keeper .sp-award-copy span{
+  color:#e7d0ff!important;-webkit-text-fill-color:#e7d0ff!important;
+}
+#publicView #registrationSeasonRankings .sp-honour-card,
+#publicView #registrationSeasonRankings .sp-honour-pitch,
+#publicView #registrationSeasonRankings .sp-honour-team{
+  box-sizing:border-box;min-width:0;max-width:100%;width:100%;
+}
+#publicView #registrationSeasonRankings .sp-honour-player{
+  box-sizing:border-box;min-width:0;
+}
+@media(max-width:620px){
+  #publicView #registrationSeasonRankings.sp-previous-awards{
+    padding:clamp(10px,3vw,16px);gap:10px;border-radius:18px;grid-template-columns:minmax(0,1fr);
+  }
+  #publicView #registrationSeasonRankings .sp-award-header-copy{min-width:0}
+  #publicView #registrationSeasonRankings .sp-award-intro h2,
+  #publicView #registrationSeasonRankings .sp-honour-head h2{
+    font-size:clamp(20px,5.5vw,25px)!important;overflow-wrap:anywhere;letter-spacing:-.4px;
+  }
+  #publicView #registrationSeasonRankings.sp-previous-awards>.sp-award-winner{
+    display:flex;flex-direction:column;align-items:stretch;gap:8px;
+    padding:10px 12px!important;border-radius:13px!important;
+  }
+  #publicView #registrationSeasonRankings .sp-award-winner h2{font-size:13px!important}
+  #publicView #registrationSeasonRankings .sp-award-person{gap:9px}
+  #publicView #registrationSeasonRankings .sp-award-person>.swe-player-avatar{width:38px;height:38px}
+  #publicView #registrationSeasonRankings .sp-award-copy{gap:2px}
+  #publicView #registrationSeasonRankings .sp-award-copy strong{font-size:18px}
+  #publicView #registrationSeasonRankings .sp-honour-head{padding:10px 1px 9px}
+  #publicView #registrationSeasonRankings .sp-honour-pitch{
+    padding:15px clamp(10px,3vw,16px);border-radius:14px;
+  }
+  #publicView #registrationSeasonRankings .sp-honour-lines{inset:6px;border-width:1px}
+  #publicView #registrationSeasonRankings .sp-honour-team{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px}
+  #publicView #registrationSeasonRankings .sp-honour-team.is-five{grid-template-rows:auto auto auto;gap:10px 10px}
+  #publicView #registrationSeasonRankings .sp-honour-player{
+    width:100%;max-width:150px;padding:8px 4px;gap:4px;border-radius:11px;
+  }
+  #publicView #registrationSeasonRankings .sp-honour-avatar{padding:1px}
+  #publicView #registrationSeasonRankings .sp-honour-avatar .swe-player-avatar{width:38px;height:38px}
+  #publicView #registrationSeasonRankings .sp-honour-name{font-size:14px;line-height:1.15}
+  #publicView #registrationSeasonRankings .sp-honour-rating{font-size:20px;letter-spacing:-.45px}
+  #publicView #registrationSeasonRankings .sp-honour-rating small{font-size:10px}
+  #publicView #registrationSeasonRankings .sp-honour-stats{font-size:10px;line-height:1.25;gap:2px 4px;max-width:100%;overflow-wrap:anywhere}
+  #publicView #registrationSeasonRankings .sp-honour-team.is-five .sp-honour-slot-1{
+    display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto auto auto;column-gap:8px;row-gap:2px;
+    width:100%;max-width:185px;padding:8px;justify-items:center;align-items:center;
+    border-radius:12px;
+  }
+  #publicView #registrationSeasonRankings .sp-honour-team.is-five .sp-honour-slot-1:not(.is-mvp){display:flex;flex-direction:column;gap:4px}
+  #publicView #registrationSeasonRankings .sp-honour-team.is-five .is-mvp .sp-honour-avatar{grid-column:1;grid-row:1/5}
+  #publicView #registrationSeasonRankings .sp-honour-team.is-five .is-mvp .sp-honour-avatar .swe-player-avatar{width:42px;height:42px}
+  #publicView #registrationSeasonRankings .sp-honour-team.is-five .is-mvp>:is(.sp-honour-mvp,.sp-honour-name,.sp-honour-rating,.sp-honour-stats){grid-column:2}
+  #publicView #registrationSeasonRankings .sp-honour-mvp{font-size:10px;padding:4px 8px;letter-spacing:.5px}
+}
+@media(max-width:350px){
+  #publicView #registrationSeasonRankings.sp-previous-awards{padding:8px;gap:9px}
+  #publicView #registrationSeasonRankings .sp-honour-pitch{padding:12px 9px}
+  #publicView #registrationSeasonRankings .sp-honour-team.is-five{gap:9px 7px}
+}
