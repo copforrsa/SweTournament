@@ -4515,7 +4515,7 @@ $('#createTournament').onclick=async()=>{
     if(row.format==='swe_crown'){
       const pitchNames=selectedPitches.map(p=>String(p.name||'').trim().toLowerCase());
       if(pitchNames.length!==3||!['carrefour','mercedes','boulogne'].every(n=>pitchNames.includes(n)))throw new Error('Le Roi du terrain nécessite Carrefour, Mercedes et Boulogne.');
-      if(row.max_players!==30)throw new Error('Le Roi du terrain se joue à 6 équipes de 5 : fixe la capacité à 30 joueurs.');
+      if(!Number.isInteger(row.max_players)||row.max_players<30||row.max_players>34)throw new Error('Le Roi du terrain se joue à 6 équipes de 5 : choisis 30 à 34 places, dont 4 remplaçants maximum.');
       row.rotation_mode='swe_crown';row.rotation_state={version:2,initialized:false,team_count:6,matches_per_round:3};
     }
     if(row.format==='fast_conquest'&&(!row.fast_team_mode||pitchIds.length!==3))throw new Error('Choisis le mode de composition et exactement trois terrains pour Fast Conquête.');
@@ -7419,7 +7419,7 @@ async function loadPublicPage(token,bootState){
       '<div class="space"></div><select id="publicPlayerSelect"><option value="">Choisis ton nom</option></select>'+
       '<div id="publicSelectedStatus" class="muted" style="margin-top:7px">Choisis ton nom pour voir ton statut.</div><div class="muted" style="margin-top:5px">Si un autre joueur t’a proposé une équipe, les boutons <b>Accepter</b> / <b>Refuser</b> apparaîtront ici après sélection de ton nom.</div><div id="publicTeamInvitationDecision" class="hidden" style="margin-top:10px"></div>'+
       '<div class="space"></div><div id="publicParticipationActions" class="row"><button id="publicJoin" class="primary">✅ Je participe</button><button id="publicLeave">❌ Je ne participe pas</button><button type="button" id="publicUpdateRegistrationContact150" hidden>📧 Mes coordonnées</button></div>'+
-      '<div class="muted" style="font-size:.85rem;margin-top:8px">Nouveau : retrouve tes performances dans ton espace joueur. <a href="/?start=player&amp;signup=1">Créer gratuitement un compte SWÉ</a> après ton inscription.</div>'+
+      '<div class="muted" style="font-size:.85rem;margin-top:8px">Si ton profil n’est pas encore rattaché à un compte SWÉ, <a href="/?start=player&amp;signup=1">crée gratuitement ton compte</a> pour retrouver tes performances.</div>'+
       '<div id="publicPaymentBox" data-payment-controller="app" class="hidden" style="margin-top:12px"></div>'+
       '<div id="publicThirdHalfRegistration" class="hidden" style="margin-top:12px"></div>'+
       (regTour.format==='league'
@@ -8329,7 +8329,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
     }
 
 
-    // The form is self-declared contact information: no email or phone lookup on a public link.
+    // Public links only receive linked-account status and a two-digit phone hint; the full number stays server-side.
     async function recordRegistrationContact(pid,details){
       if(testing)return;
       const {error}=await sb.rpc('declare_tournament_registration_contact_v1',{
@@ -8337,18 +8337,33 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       });
       if(error)throw error;
     }
-    function askRegistrationContact(name,pid=null,initial=null){
-      if(testing)return Promise.resolve({email:'',phone:''});
+    async function askRegistrationContact(name,pid=null,initial=null){
+      if(testing)return {email:'',phone:''};
+      let hint=null;
+      if(pid){
+        try{
+          const {data,error}=await sb.rpc('get_public_registration_contact_hint_v2',{p_token:token,p_tournament_id:regTour.id,p_player_id:pid});
+          if(error||!data)throw error||new Error('Inscription indisponible.');
+          hint=data;
+          if(hint.account_linked===true){const contactBtn=$('#publicUpdateRegistrationContact150');if(contactBtn)contactBtn.hidden=true;return {linked:true};}
+        }catch(error){$('#publicRegStatus').textContent=error?.message||'Impossible de vérifier le profil. Réessaie.';return null;}
+      }
+      const phoneSuffix=/^[0-9]{2}$/.test(String(hint?.phone_last2||''))?String(hint.phone_last2):null;
       return new Promise(resolve=>{
         const d=document.createElement('dialog');d.id='sweRegistrationContact149';d.style.cssText='width:min(94vw,460px);max-height:90dvh;overflow:auto;border:1px solid #d5e5dc;border-radius:20px;padding:20px;color:#18362d;background:#fff;box-shadow:0 20px 60px #1235';
-        d.innerHTML='<style>#sweRegistrationContact149::backdrop{background:#102e27a8}#sweRegistrationContact149 form{display:grid;gap:12px}#sweRegistrationContact149 label{display:grid;gap:5px;font-weight:650}#sweRegistrationContact149 input:not([type=checkbox]){width:100%;min-width:0}#sweRegistrationContact149 .swe-own-phone{display:flex;align-items:flex-start;gap:9px;font-weight:500}#sweRegistrationContact149 button{min-height:44px}</style><form><h2 style="margin:0">Tes coordonnées</h2><p style="margin:0" id="sweRegContactName149"></p><label>Ton adresse email<input name="email" type="email" autocomplete="email" maxlength="254" required placeholder="prenom@email.fr"></label><label>Ton numéro de téléphone actuel<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" required placeholder="0696…"></label><label class="swe-own-phone"><input name="owner" type="checkbox" required style="width:auto;margin-top:3px">Je confirme que ce numéro de téléphone est bien le mien.</label><p class="muted" style="margin:0;font-size:.85rem">Ces coordonnées restent privées et sont communiquées à l’organisateur. Si ton numéro a changé, indique le nouveau. Elles ne suffisent pas à rattacher ton profil.</p><div style="background:#edf7f0;border:1px solid #cfe4d6;border-radius:12px;padding:12px"><b>Retrouve tes performances avec ton compte SWÉ gratuit</b><p style="margin:5px 0 0;font-size:.88rem">Après ton inscription, crée ton compte avec cette adresse email et rattache ton profil historique pour consulter le classement de la saison, tes buts, passes et distinctions.</p></div><p role="status" style="margin:0;color:#9c2536;font-size:.88rem"></p><button class="primary" type="submit">Confirmer et continuer</button><button type="button" data-contact-cancel>Annuler</button></form>';
+        d.innerHTML='<style>#sweRegistrationContact149::backdrop{background:#102e27a8}#sweRegistrationContact149 form{display:grid;gap:12px}#sweRegistrationContact149 label{display:grid;gap:5px;font-weight:650}#sweRegistrationContact149 input:not([type=checkbox]){width:100%;min-width:0}#sweRegistrationContact149 .swe-own-phone{display:flex;align-items:flex-start;gap:9px;font-weight:500}#sweRegistrationContact149 button{min-height:44px}</style><form><h2 style="margin:0">Tes coordonnées</h2><p style="margin:0" id="sweRegContactName149"></p><label>Ton adresse email<input name="email" type="email" autocomplete="email" maxlength="254" required placeholder="prenom@email.fr"></label><div id="sweStoredPhoneChoice149" hidden><p id="sweStoredPhoneLabel149" style="font-weight:750;margin:0 0 8px"></p><label class="swe-own-phone"><input type="radio" name="phoneChoice" value="stored" style="width:auto;margin-top:3px">Oui, c’est bien mon numéro</label><label class="swe-own-phone"><input type="radio" name="phoneChoice" value="new" style="width:auto;margin-top:3px">Non, je veux indiquer mon numéro actuel</label></div><label id="sweRegPhoneInput149">Ton numéro de téléphone actuel<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" required placeholder="0696…"></label><label class="swe-own-phone"><input name="owner" type="checkbox" required style="width:auto;margin-top:3px">Je confirme que ce numéro de téléphone est bien le mien.</label><p class="muted" style="margin:0;font-size:.85rem">Ces coordonnées restent privées et sont communiquées à l’organisateur. Si ton numéro a changé, indique le nouveau. Elles ne suffisent pas à rattacher ton profil.</p><div style="background:#edf7f0;border:1px solid #cfe4d6;border-radius:12px;padding:12px"><b>Retrouve tes performances avec ton compte SWÉ gratuit</b><p style="margin:5px 0 0;font-size:.88rem">Après ton inscription, crée ton compte avec cette adresse email et rattache ton profil historique pour consulter le classement de la saison, tes buts, passes et distinctions.</p></div><p role="status" style="margin:0;color:#9c2536;font-size:.88rem"></p><button class="primary" type="submit">Confirmer et continuer</button><button type="button" data-contact-cancel>Annuler</button></form>';
         d.querySelector('#sweRegContactName149').textContent=name+' : vérifie tes informations avant de confirmer ta participation.';
         const form=d.querySelector('form'),submit=form.querySelector('button[type=submit]'),status=form.querySelector('[role=status]');let value=null,inFlight=false;
-        if(initial){form.elements.email.value=initial.email||'';form.elements.phone.value=initial.phone||'';form.elements.owner.checked=true;}
+        const choice=d.querySelector('#sweStoredPhoneChoice149'),phoneField=d.querySelector('#sweRegPhoneInput149');
+        const useStored=()=>!!phoneSuffix&&form.elements.phoneChoice.value==='stored';
+        function syncPhoneChoice(){const stored=useStored();phoneField.hidden=stored;phoneField.style.display=stored?'none':'';form.elements.phone.required=!stored;form.elements.phone.disabled=stored;}
+        if(phoneSuffix){choice.hidden=false;d.querySelector('#sweStoredPhoneLabel149').textContent='Numéro enregistré : •••••••• '+phoneSuffix;form.querySelector('[name=phoneChoice][value=stored]').checked=true;form.querySelectorAll('[name=phoneChoice]').forEach(r=>r.onchange=()=>{form.elements.owner.checked=false;syncPhoneChoice();});}
+        if(initial){form.elements.email.value=initial.email||'';if(initial.phone&&!String(initial.phone).startsWith('stored:')){form.elements.phone.value=initial.phone;if(phoneSuffix)form.querySelector('[name=phoneChoice][value=new]').checked=true;}form.elements.owner.checked=true;}
+        syncPhoneChoice();
         form.onsubmit=async e=>{
           e.preventDefault();if(inFlight||!form.reportValidity())return;
-          const phone=form.elements.phone.value.trim(),email=form.elements.email.value.trim().toLowerCase(),digits=phone.replace(/[^0-9]/g,'');
-          if(!/^[+0-9(). -]+$/.test(phone)||digits.length<8||digits.length>15){status.textContent='Indique un numéro de téléphone valide.';form.elements.phone.focus();return;}
+          const stored=useStored(),phone=stored?'stored:'+phoneSuffix:form.elements.phone.value.trim(),email=form.elements.email.value.trim().toLowerCase(),digits=phone.replace(/[^0-9]/g,'');
+          if(!stored&&(!/^[+0-9(). -]+$/.test(phone)||digits.length<8||digits.length>15)){status.textContent='Indique un numéro de téléphone valide.';form.elements.phone.focus();return;}
           if(!form.elements.owner.checked){status.textContent='Confirme que ce numéro est bien le tien.';return;}
           inFlight=true;submit.disabled=true;form.querySelector('[data-contact-cancel]').disabled=true;status.textContent='Enregistrement…';
           try{const details={email,phone};if(pid)await recordRegistrationContact(pid,details);value=details;d.close();}
@@ -8361,12 +8376,14 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       });
     }
 
-    const contactUpdate=$('#publicUpdateRegistrationContact150');if(contactUpdate)contactUpdate.onclick=async()=>{const pid=$('#publicPlayerSelect').value;if(!pid)return;contactUpdate.disabled=true;try{const player=players.find(p=>String(p.id)===String(pid));if(await askRegistrationContact(player?.name||'Joueur',pid))toast('Coordonnées enregistrées, inscription inchangée ✅');}finally{contactUpdate.disabled=false;}};
+    const contactUpdate=$('#publicUpdateRegistrationContact150');if(contactUpdate)contactUpdate.onclick=async()=>{const pid=$('#publicPlayerSelect').value;if(!pid)return;contactUpdate.disabled=true;try{const player=players.find(p=>String(p.id)===String(pid));const contact=await askRegistrationContact(player?.name||'Joueur',pid);if(contact)toast(contact.linked?'Ton compte SWÉ est déjà rattaché.':'Coordonnées enregistrées, inscription inchangée ✅');}finally{contactUpdate.disabled=false;}};
     $('#publicJoin').onclick=async()=>{
       if(regTour.format!=='league'&&tournamentDeadlineMs(regTour)!==null&&Date.now()>=tournamentDeadlineMs(regTour))return $('#publicRegStatus').textContent='⛔ Les inscriptions sont terminées.';
       const pid=$('#publicPlayerSelect').value;if(!pid)return $('#publicRegStatus').textContent='Choisis ton nom.';
       const contactName=players.find(p=>String(p.id)===String(pid))?.name||'Joueur';
-      if(!await askRegistrationContact(contactName,pid))return;
+      const joinButton=$('#publicJoin');if(joinButton.disabled)return;joinButton.disabled=true;
+      let contact;try{contact=await askRegistrationContact(contactName,pid);}finally{joinButton.disabled=false;}
+      if(!contact)return;
       if($('#publicPlayerSelect').value!==pid)return $('#publicRegStatus').textContent='Le joueur sélectionné a changé. Réessaie.';
       if(!(liveSheet?.openPayment&&liveSheet.canPay())&&regTour.admin_payment_link_enabled && regTour.admin_payment_provider==='Revolut'){
         const old=document.getElementById('sweFinalizeRegistration');if(old)old.remove();

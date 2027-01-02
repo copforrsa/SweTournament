@@ -29,7 +29,7 @@ function renderPreviewPreviousAwards(show){
 
 function tournament({config:c,phase}){
  const published=['ready','live','finished','expired'].includes(phase),closed=phase!=='open',finished=['finished','expired'].includes(phase),generated=published||phase==='review';
- const size=c.format==='swe_crown'?5:c.teamSize,cap=c.format==='swe_crown'?30:c.capacity;
+ const size=c.format==='swe_crown'?5:c.teamSize,cap=c.format==='swe_crown'?Math.max(30,Math.min(34,c.capacity)):c.capacity;
  const n=generated?cap:Math.min(cap,c.count);
  const all=names(Math.max(n+6,cap+3)).map((name,i)=>({id:'player-'+i,name,is_group_member:true}));
  const t={id:'preview-tournament',name:c.title,tournament_date:c.date,start_time:c.time,venue:c.venue,format:c.format,team_size:size,max_players:cap,entry_fee_cents:Math.round(c.fee*100),match_duration_minutes:c.duration,reservation_reference:c.reservation,registration_open:!closed,registration_deadline:closed?new Date(Date.now()-60000).toISOString():new Date(new Date(c.deadline||Date.now()+86400000).getTime()||Date.now()+86400000).toISOString(),status:finished?'finished':'draft',third_half_active:c.thirdHalf,registration_briefing:{general:c.general,observe:c.observe,evening:c.evening,rating:c.rating},team_review_status:phase==='review'?'pending':published?'approved':'not_started',generated_team_count:generated?Math.floor(n/size):0,teams_published_at:published?new Date().toISOString():null,season_id:'s1',reserved_pitch_ids:['carrefour','mercedes','boulogne']};
