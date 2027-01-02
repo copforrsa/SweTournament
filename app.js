@@ -3136,6 +3136,32 @@ function playerTeamCodeControl(player,coorganizer=false){
   codeRow.append(codeInfo,gen);paint();
   return codeRow;
 }
+// A player's availability is independent of team-code and guest creation permissions.
+function playerProfileStatusControl(player){
+  const workspace=S.workspace?.id,user=S.session?.user?.id;
+  const toggle=document.createElement('button');
+  toggle.type='button';
+  toggle.dataset.playerStatusAction=player.active?'deactivate':'reactivate';
+  toggle.textContent=player.active?'Désactiver le profil':'▶ Réactiver le profil';
+  toggle.className=player.active?'player-action-disable':'player-action-enable player-profile-reactivate';
+  toggle.setAttribute('aria-label',(player.active?'Désactiver le profil de ':'Réactiver le profil de ')+player.name);
+  toggle.onclick=async()=>{
+    if(toggle.disabled||!sameWorkspace(workspace,user))return;
+    const next=!player.active;
+    if(!confirm(next?'Réactiver '+player.name+' dans le groupe ?':'Suspendre '+player.name+' du groupe ? Son historique sera conservé.'))return;
+    toggle.disabled=true;
+    try{
+      const {error}=await sb.rpc('admin_set_player_active',{p_player_id:player.id,p_active:next});
+      if(!sameWorkspace(workspace,user))return;
+      if(error)throw error;
+      await loadAll();
+      if(sameWorkspace(workspace,user))toast(next?'Joueur réactivé ✅':'Joueur suspendu.');
+    }catch(error){
+      if(sameWorkspace(workspace,user))toast(error?.message||'Impossible de modifier le statut du profil.');
+    }finally{toggle.disabled=false;}
+  };
+  return toggle;
+}
 function renderPlayers(){
   const mergeHost=document.getElementById('workspacePlayerMerge');
   if(mergeHost){
@@ -3162,7 +3188,7 @@ function renderPlayers(){
   }
   refreshGuestOfSelect();
   S.players.forEach(x=>{
-    const d=document.createElement('div');d.className='player'+(x.is_group_member===false?' guest-row':'');d.dataset.playerId=String(x.id);d.dataset.swePlayerId44=String(x.id);d.dataset.member64=memberType64(x);
+    const d=document.createElement('div');d.className='player'+(x.is_group_member===false?' guest-row':'');d.dataset.playerId=String(x.id);d.dataset.swePlayerId44=String(x.id);d.dataset.member64=memberType64(x);d.dataset.playerActive=String(x.active===true);
     const top=document.createElement('div');top.className='row';
     const info=document.createElement('span');info.style.flex='1';
     const g=guestLabel(x);
@@ -3179,18 +3205,7 @@ function renderPlayers(){
     info.innerHTML='<b>'+esc(x.name)+'</b>'+(x.is_group_member===false?'<span class="guest-badge">Guest</span>':'')+
       '<div class="muted">'+meta+'</div><div data-group-state40="1">'+(x.is_group_member===false?'Invité · ne fait pas partie du groupe':'Membre du groupe')+'</div>';
     if(isAdmin()){
-      const toggle=document.createElement('button');toggle.textContent=x.active?'Désactiver':'Réactiver';toggle.className=x.active?'player-action-disable':'player-action-enable';
-      toggle.onclick=async()=>{
-        const next=!x.active;
-        if(!confirm(next?'Réactiver '+x.name+' dans le groupe ?':'Suspendre '+x.name+' du groupe ? Son historique sera conservé.'))return;
-        toggle.disabled=true;
-        const {error}=await sb.rpc('admin_set_player_active',{p_player_id:x.id,p_active:next});
-        toggle.disabled=false;
-        if(error)return toast(error.message);
-        await loadAll();
-        toast(next?'Joueur réactivé ✅':'Joueur suspendu.');
-
-      };
+      const toggle=playerProfileStatusControl(x);
       const del=document.createElement('button');
       del.textContent='🗑 Supprimer';
       del.className='danger smallbtn';
@@ -3377,7 +3392,7 @@ function renderPlayers(){
       panel.className='panel65';
       label.textContent=S.workspaceFeatures.player_ratings_enabled?'Fiche et évaluations':'Détails du joueur';
       panel.append(label,...Array.from(d.children).filter(el=>el!==top));
-      const actions65=document.createElement("div");actions65.className="row actions65";actions65.append(...top.querySelectorAll(":scope > button"));if(actions65.children.length)panel.append(actions65);
+      const actions65=document.createElement("div");actions65.className="row actions65";actions65.append(...top.querySelectorAll(':scope > button:not([data-player-status-action="reactivate"])'));if(actions65.children.length)panel.append(actions65);
       d.append(panel);
     }
     box.appendChild(d);
