@@ -36,9 +36,9 @@ function mount(ctx){
  if(root.__registrationPresentation&&E('registrationProgress')&&E('registrationFlow')){root.__registrationPresentation.setContext(ctx);return root.__registrationPresentation;}
  root.classList.add('swe-premium');document.body.classList.add('swe-premium-page');
  const header=root.querySelector(':scope > header');header.className='sp-hero';header.id='registrationHero';
- header.innerHTML='<div class="sp-brand">SWÉ <small>TOURNAMENT</small><span data-christmas-decor aria-hidden="true" hidden> 🎄 ❄</span></div><div class="sp-pitch" aria-hidden="true"></div><div id="registrationState"></div><div id="registrationFormat" class="sp-eyebrow"></div><h1 id="publicWorkspaceName"></h1><p>Un terrain. Des équipes. Un moment à partager.</p><div id="registrationMeta" class="sp-meta"></div>';
+ header.innerHTML='<div class="sp-brand">SWÉ <small>TOURNAMENT</small></div><div class="sp-pitch" aria-hidden="true"></div><div id="registrationState"></div><div id="registrationFormat" class="sp-eyebrow"></div><h1 id="publicWorkspaceName"></h1><p>Un terrain. Des équipes. Un moment à partager.</p><div id="registrationMeta" class="sp-meta"></div>';
  const progress=document.createElement('nav');progress.id='registrationProgress';progress.className='sp-progress';progress.setAttribute('aria-label','Progression du tournoi');header.after(progress);
- const body=document.createElement('div');body.className='sp-body';body.innerHTML='<main class="sp-main"><div id="registrationPhaseCard"></div><section id="registrationFormArea" class="sp-form-area"></section><section id="registrationTeams"></section><section id="registrationPeople" class="sp-card sp-people-card"><div class="sp-eyebrow">LE GROUPE PREND FORME</div><h2>Les inscrits</h2></section><section id="registrationSeasonRankings" class="sp-season-rankings"></section></main><aside class="sp-aside"><section id="registrationSummary" class="sp-card"></section><section id="registrationPreformedTeams" class="sp-preformed-showcase" hidden></section><section id="registrationGeneral"></section><details id="registrationParticipationRules" class="sp-card sp-participation-rules"><summary>Règles d’inscription</summary><div></div></details><details id="registrationRules" class="sp-card sp-rules"><summary>Règles du tournoi</summary><div></div></details><div id="registrationHistoryArea"></div></aside>';
+ const body=document.createElement('div');body.className='sp-body';body.innerHTML='<main class="sp-main"><div id="registrationPhaseCard"></div><section id="registrationFormArea" class="sp-form-area"></section><section id="registrationTeams"></section><section id="registrationPeople" class="sp-card sp-people-card"><div class="sp-eyebrow">LE GROUPE PREND FORME</div><h2>Les inscrits</h2></section><section id="registrationSeasonRankings" class="sp-season-rankings sp-previous-awards"></section></main><aside class="sp-aside"><section id="registrationSummary" class="sp-card"></section><section id="registrationPreformedTeams" class="sp-preformed-showcase" hidden></section><section id="registrationGeneral"></section><details id="registrationParticipationRules" class="sp-card sp-participation-rules"><summary>Règles d’inscription</summary><div></div></details><details id="registrationRules" class="sp-card sp-rules"><summary>Règles du tournoi</summary><div></div></details><div id="registrationHistoryArea"></div></aside>';
  progress.after(body);
  const form=E('registrationFormArea');['publicEntryChoiceCard','publicRegistrationCard','publicTeamBuilderCard'].forEach(id=>{const el=E(id);if(el)form.append(el)});
  const entry=E('publicEntryChoiceCard');entry.className='sp-tabs';
@@ -54,13 +54,12 @@ function mount(ctx){
  const historyArea=E('registrationHistoryArea'),last=E('publicLastTournamentDetails')?.parentElement,history=E('publicHistory')?.closest('.card');
  if(last){last.classList.add('sp-history');historyArea.append(last)}
  if(history){historyArea.append(E('publicHistory'));history.remove();}
- ['publicSeasonScorers','publicSeasonAssists','publicTournamentTopFive'].forEach(id=>{const card=E(id)?.closest('.card');if(card){card.classList.add('sp-card');E('registrationSeasonRankings').append(card)}});
+ ['publicPreviousDistinctionsIntro','publicSeasonScorers','publicSeasonAssists','publicPreviousKeeper','publicTournamentTopFive'].forEach(id=>{const card=E(id)?.closest('.card');if(card){card.classList.add('sp-card');E('registrationSeasonRankings').append(card)}});
  body.append(E('registrationSeasonRankings'));
  const competitionTeams=E('registrationTeams');if(competitionTeams)body.insertBefore(competitionTeams,E('registrationSeasonRankings'));
  // La présentation premium possède son propre grand tableau des équipes.
  // On retire l’ancien petit encart pour ne jamais afficher les compositions deux fois.
  E('publicTeams')?.closest('.card')?.remove();
- E('publicSeasonTopPlayers')?.closest('.card')?.classList.add('hidden');
  root.querySelectorAll(':scope > .grid').forEach(el=>{if(!el.querySelector('.card:not(.hidden)'))el.classList.add('hidden')});
  const donor=E('publicThirdHalfDonorCard');if(donor)body.querySelector('.sp-main').append(donor);
  const registration=E('publicRegistration'),mission=document.createElement('section');mission.id='registrationMissions';mission.className='sp-missions';mission.hidden=true;
@@ -130,10 +129,11 @@ function mount(ctx){
  registeredActions.querySelector('[data-confirm-leave]').addEventListener('click',()=>{const reason=registeredActions.querySelector('select').value;if(!reason)return;E('publicRegStatus').textContent='Désinscription : '+reason+'.';E('publicLeave')?.click();});
  guestChoice.addEventListener('click',event=>{const button=event.target.closest('[data-guest-choice]'),pid=select?.value;if(!button||!pid)return;event.stopPropagation();const yes=button.dataset.guestChoice==='yes';guestChoices.set(pid,yes);guestCompleted.set(pid,!yes);guestsStep.classList.remove('is-editing');if(guest){guest.open=yes;if(yes)queueMicrotask(()=>E('publicGuestName')?.focus());}updateFlow();},true);
  guestContinue.addEventListener('click',async()=>{
-  const pid=select?.value,add=E('publicAddGuest');if(!pid||guestContinue.disabled||add?.disabled)return;
+  const pid=select?.value,add=E('publicAddGuest');if(!pid||guestContinue.disabled)return;
   guestContinue.disabled=true;
   try{
-   if(E('publicGuestName')?.value.trim() && !(await add?.onclick?.()))return;
+   const pending=!!(E('publicPreviousGuest')?.value||E('publicGuestName')?.value.trim());
+   if(pending&&(add?.disabled||!(await add?.onclick?.())))return;
    if(select?.value!==pid)return;
    guestCompleted.set(pid,true);
    updateFlow();
@@ -337,8 +337,14 @@ function mount(ctx){
   const label=finished?'Tournoi terminé':begun?'Matchs en direct':teamsPublished?'Équipes publiées':t.team_review_status==='pending'?'Équipes en validation':(t.team_review_status==='approved'||Number(t.generated_team_count||0)>0)?'Équipes en préparation':isFull?'Effectif complet':isClosed?'Inscriptions closes':'Inscriptions ouvertes';
   const tone=['green','blue','orange','purple'][stage];root.dataset.stage=tone;
   setHtml(E('registrationState'),'<span class="sp-state '+tone+'">● '+label+'</span>');E('publicWorkspaceName').textContent=t.name||'Tournoi SWÉ';
+  if (/no[ëe]l/i.test(t.name || '')) {
+   const decor=document.createElement('span');
+   decor.setAttribute('aria-hidden','true');
+   decor.style.cssText='font-size:.6em;white-space:nowrap;vertical-align:middle';
+   decor.textContent=' 🎄❄️';
+   E('publicWorkspaceName').append(decor);
+  }
   const crown=t.format==='swe_crown',fast=t.format==='fast_conquest',king=!fast&&t.format==='king_of_pitch',conquest=!fast&&!king&&t.format==='conquest',format=crown?'👑 ROI DU TERRAIN':fast?'⚡ FAST CONQUÊTE':king?'👑 ROI DU TERRAIN':conquest?'⚔️ CONQUÊTE':'TOURNOI CLASSIQUE',formatEl=E('registrationFormat');
-  header.querySelector('[data-christmas-decor]').hidden = !/no[ëe]l/i.test(t.name || '');
   root.classList.toggle('sp-conquest',conquest);root.classList.toggle('sp-fast-conquest',fast);root.dataset.tournamentFormat=t.format||'classic';header.querySelector(':scope > p').textContent=fast?'Deux matchs de qualification, puis la conquête des trois terrains.':'Un terrain. Des équipes. Un moment à partager.';
   formatEl.textContent=format+(king||crown?' · Terres du Roi : Carrefour':'')+' · '+(t.team_size||5)+' contre '+(t.team_size||5);formatEl.classList.toggle('sp-king-format',king||crown);
   const pitches=(t.reserved_pitch_ids||[]).map(id=>d.pitches?.find(p=>p.id===id)?.name).filter(Boolean).join(', ');
