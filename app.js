@@ -3291,7 +3291,15 @@ function renderPlayers(){
       };
       edit.append(nameInput,status,host,phone,save);d.appendChild(edit);
 
-      if(x.is_group_member!==false)d.appendChild(playerTeamCodeControl(x));
+      if(x.is_group_member!==false){
+        d.appendChild(playerTeamCodeControl(x));
+        const guestControl=document.createElement('div');guestControl.className='player-link-box';guestControl.style.flexWrap='wrap';
+        const guestInfo=document.createElement('div');const guestCount=S.players.filter(g=>String(g.guest_of_player_id||'')===String(x.id)&&g.active&&!g.is_group_member).length;
+        guestInfo.innerHTML='<b>Invitations · '+guestCount+' invité'+(guestCount!==1?'s':'')+' actif'+(guestCount!==1?'s':'')+'</b><div class="small muted">'+(x.guest_creation_blocked?'Nouveaux invités bloqués · anciens invités autorisés.':'Création de nouveaux invités autorisée.')+'</div>';
+        const guestToggle=document.createElement('button');guestToggle.type='button';guestToggle.className=x.guest_creation_blocked?'player-action-enable':'light smallbtn';guestToggle.textContent=x.guest_creation_blocked?'Autoriser les nouveaux invités':'Bloquer les nouveaux invités';
+        guestToggle.onclick=async()=>{const next=!x.guest_creation_blocked;if(!confirm(next?'Autoriser '+x.name+' à créer de nouvelles fiches invités ?':'Bloquer la création de nouvelles fiches invités pour '+x.name+' ? Le joueur pourra toujours s’inscrire et réinviter ses anciens invités.'))return;guestToggle.disabled=true;const {error}=await sb.rpc('admin_set_guest_creation_blocked_v1',{p_player_id:x.id,p_blocked:next});guestToggle.disabled=false;if(error)return toast(error.message);await loadAll();toast(next?'Création de nouveaux invités autorisée.':'Création de nouveaux invités bloquée.');};
+        guestControl.append(guestInfo,guestToggle);d.appendChild(guestControl);
+      }
     }
     if(isCoorg()&&S.myPermissions.can_edit_player_personal_info){
       const edit=document.createElement('div');edit.className='row swe-player-editor';edit.style.cssText='margin-top:8px;flex-wrap:wrap;padding:10px;background:#f7f9ff;border:1px solid #dfe5f4;border-radius:14px';
@@ -7798,12 +7806,21 @@ async function loadPublicPage(token,bootState){
       if([...sel.options].some(o=>o.value===previous))sel.value=previous;
     }
 
-    const guestDirectories=new Map();
+    const guestDirectories=new Map(),guestCreationStatus=new Map();
+    function guestBlocked(host){return guestCreationStatus.get(host)===true}
     function syncGuestNameField(){
+      const host=$('#publicPlayerSelect')?.value,blocked=guestBlocked(host);
       const returning=!!$('#publicPreviousGuest')?.value;
-      $('#publicGuestName').hidden=returning;
+      const name=$('#publicGuestName'),member=$('#publicGuestMember');
+      name.hidden=returning||blocked;name.disabled=blocked;
       const label=document.querySelector('label[for="publicGuestName"]');
-      if(label)label.hidden=returning;
+      if(label)label.hidden=returning||blocked;
+      const memberLabel=member?.closest('label');
+      if(memberLabel){memberLabel.hidden=blocked;memberLabel.style.display=blocked?'none':'';}
+      if(blocked){name.value='';member.checked=false;$('#publicGuestPhone').value='';$('#publicGuestPhoneWrap').classList.add('hidden');}
+      const guestNote=$('#publicGuestCreationNotice');
+      if(guestNote)guestNote.hidden=!blocked;
+      const add=$('#publicAddGuest');if(add&&host){const closed=!regTour.registration_open||regTour.status==='finished'||(regTour.format!=='league'&&tournamentDeadlineMs(regTour)!==null&&Date.now()>=tournamentDeadlineMs(regTour));add.disabled=closed||publicGuestUsage(host).remaining<=0||(blocked&&!returning);}
     }
     function renderPreviousGuests(){
       const select=$('#publicPreviousGuest'),wrap=$('#publicPreviousGuestsWrap'),host=$('#publicPlayerSelect')?.value;
@@ -7817,15 +7834,25 @@ async function loadPublicPage(token,bootState){
           if($('#publicPlayerSelect')?.value===host)renderPreviousGuests();
         });
       }
-      const previous=guestDirectories.get(host)||[];
-      wrap.classList.toggle('hidden',!previous.length);
+      if(host&&!guestCreationStatus.has(host)){
+        guestCreationStatus.set(host,null);
+        sb.rpc('public_guest_creation_status_v1',{p_token:token,p_tournament_id:regTour.id,p_host_player_id:host}).then(({data,error})=>{
+          if(error){guestCreationStatus.delete(host);return;}
+          guestCreationStatus.set(host,data===true);
+          if($('#publicPlayerSelect')?.value===host)renderPreviousGuests();
+        }).catch(()=>guestCreationStatus.delete(host));
+      }
+      const previous=guestDirectories.get(host)||[],blocked=guestBlocked(host);
+      wrap.classList.toggle('hidden',!previous.length&&!blocked);
+      let guestNote=$('#publicGuestCreationNotice');if(!guestNote){guestNote=document.createElement('p');guestNote.id='publicGuestCreationNotice';guestNote.className='muted';guestNote.style.cssText='padding:10px;border:1px solid #e8c882;background:#fff7e2;border-radius:10px;color:#754d0e;font-weight:650';guestNote.textContent='La création de nouveaux invités est désactivée pour ce profil. Sélectionne un joueur déjà enregistré ou contacte l’administrateur.';select.after(guestNote);}
+      guestNote.hidden=!blocked;
       const old=select.value;
       const options=own=>previous.filter(p=>p.own===own).map(p=>{
         const present=registrations.some(r=>r.tournament_id===regTour.id&&r.player_id===p.id&&r.present&&r.registration_status!=='cancelled');
         return '<option value="'+esc(p.id)+'" data-name="'+esc(p.name)+'" '+(present?'disabled':'')+'>'+esc(p.name)+(present?' — déjà inscrit':'')+'</option>';
       }).join('');
       const group=(label,items)=>items?'<optgroup label="'+label+'">'+items+'</optgroup>':'';
-      const html='<option value="">Ajouter un nouvel invité</option>'+group('Mes anciens invités',options(true))+group('Autres invités du groupe',options(false));
+      const html='<option value="">'+(blocked?'Choisir un invité déjà enregistré':'Ajouter un nouvel invité')+'</option>'+group('Mes anciens invités',options(true))+group('Autres invités du groupe',options(false));
       if(select.innerHTML!==html){select.innerHTML=html;if([...select.options].some(o=>o.value===old&&!o.disabled))select.value=old;}
       syncGuestNameField();
       document.dispatchEvent(new Event('swe:public-guest-rows'));
@@ -7867,7 +7894,7 @@ async function loadPublicPage(token,bootState){
       }
       const addGuestBtn=$('#publicAddGuest');
       if(addGuestBtn){
-        addGuestBtn.disabled=usage.remaining<=0;
+        addGuestBtn.disabled=usage.remaining<=0||(guestBlocked(pid)&&!$('#publicPreviousGuest')?.value)||!regTour.registration_open||regTour.status==='finished'||(regTour.format!=='league'&&tournamentDeadlineMs(regTour)!==null&&Date.now()>=tournamentDeadlineMs(regTour));
         addGuestBtn.textContent=usage.remaining<=0
           ?'Limite de 5 invités atteinte'
           :'+ Ajouter mon invité ('+usage.remaining+' restant'+(usage.remaining>1?'s':'')+')';
@@ -8441,6 +8468,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       const existingId=$('#publicPreviousGuest').value;
       const guestName=existingId?$('#publicPreviousGuest').selectedOptions[0].dataset.name:$('#publicGuestName').value.trim();
       if(!host)return guestFeedback('Choisis d’abord ton nom dans la liste ci-dessus. Tu peux ajouter un invité même si tu es déjà inscrit.');
+      if(guestBlocked(host)&&!existingId)return guestFeedback('Sélectionne un invité déjà enregistré ou contacte l’administrateur.');
       if(!guestName)return guestFeedback('Entre le nom de ton invité.');
       const existingGuest=players.find(p=>p.id===$('#publicPreviousGuest')?.value);
       if(existingGuest&&registrations.some(r=>r.tournament_id===regTour.id&&r.player_id===existingGuest.id&&r.present))return guestFeedback('Cet invité est déjà inscrit à cette édition.');
@@ -8462,7 +8490,7 @@ if(st.reason==='online_disabled' && isTeamCaptain && fee>0){
       await refreshPublicRegistration();
       document.dispatchEvent(new Event('swe:guest-added'));
       return true;
-      }catch(error){guestFeedback(error?.message||'Connexion interrompue. Réessaie d’ajouter ton invité.');}finally{b.disabled=false;b.textContent=originalLabel;}
+      }catch(error){guestFeedback(error?.message||'Connexion interrompue. Réessaie d’ajouter ton invité.');}finally{b.disabled=false;b.textContent=originalLabel;syncGuestNameField();}
     };
     if(window.__swePublicRegistrationInterval)clearInterval(window.__swePublicRegistrationInterval);
     // Full-workspace snapshots are expensive. Refresh periodically only while visible;

@@ -129,10 +129,11 @@ function mount(ctx){
  registeredActions.querySelector('[data-confirm-leave]').addEventListener('click',()=>{const reason=registeredActions.querySelector('select').value;if(!reason)return;E('publicRegStatus').textContent='Désinscription : '+reason+'.';E('publicLeave')?.click();});
  guestChoice.addEventListener('click',event=>{const button=event.target.closest('[data-guest-choice]'),pid=select?.value;if(!button||!pid)return;event.stopPropagation();const yes=button.dataset.guestChoice==='yes';guestChoices.set(pid,yes);guestCompleted.set(pid,!yes);guestsStep.classList.remove('is-editing');if(guest){guest.open=yes;if(yes)queueMicrotask(()=>E('publicGuestName')?.focus());}updateFlow();},true);
  guestContinue.addEventListener('click',async()=>{
-  const pid=select?.value,add=E('publicAddGuest');if(!pid||guestContinue.disabled||add?.disabled)return;
+  const pid=select?.value,add=E('publicAddGuest');if(!pid||guestContinue.disabled)return;
   guestContinue.disabled=true;
   try{
-   if(E('publicGuestName')?.value.trim() && !(await add?.onclick?.()))return;
+   const pending=!!(E('publicPreviousGuest')?.value||E('publicGuestName')?.value.trim());
+   if(pending&&(add?.disabled||!(await add?.onclick?.())))return;
    if(select?.value!==pid)return;
    guestCompleted.set(pid,true);
    updateFlow();

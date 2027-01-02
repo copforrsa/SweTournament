@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),test=require('node:test'),assert=require('node:assert/strict');
+const app=fs.readFileSync(path.join(__dirname,'..','app.js'),'utf8');
+const presentation=fs.readFileSync(path.join(__dirname,'..','registration-presentation.js'),'utf8');
+const code=app.slice(app.indexOf('    const guestDirectories=new Map(),guestCreationStatus=new Map();'),app.indexOf('    function renderPreviousGuests()'));
+function setup({blocked,existing,remaining=5,open=true}){
+ const label={hidden:false},memberLabel={hidden:false,style:{}},fields={publicPlayerSelect:{value:'host'},publicPreviousGuest:{value:existing?'guest':''},publicGuestName:{value:'new player'},publicGuestMember:{checked:true,closest:()=>memberLabel},publicGuestPhone:{value:'phone'},publicGuestPhoneWrap:{classList:{add(){}}},publicGuestCreationNotice:{hidden:true},publicAddGuest:{disabled:false}};
+ const ctx={fields,document:{querySelector:()=>label},$:id=>fields[id.slice(1)],regTour:{registration_open:open,status:'draft',format:'classic'},tournamentDeadlineMs:()=>null,publicGuestUsage:()=>({remaining})};
+ vm.createContext(ctx);vm.runInContext(code+'\nguestCreationStatus.set("host",'+blocked+');syncGuestNameField();',ctx);return {fields,label,memberLabel};
+}
+test('blocked member cannot enter a new guest or promote guest to member',()=>{let {fields,label,memberLabel}=setup({blocked:true});assert.equal(fields.publicGuestName.disabled,true);assert.equal(fields.publicGuestName.hidden,true);assert.equal(fields.publicGuestName.value,'');assert.equal(fields.publicGuestMember.checked,false);assert.equal(memberLabel.hidden,true);assert.equal(label.hidden,true);assert.equal(fields.publicGuestCreationNotice.hidden,false);assert.equal(fields.publicAddGuest.disabled,true);});
+test('blocked member can select existing guest, but quota and closure still apply',()=>{assert.equal(setup({blocked:true,existing:true}).fields.publicAddGuest.disabled,false);assert.equal(setup({blocked:true,existing:true,remaining:0}).fields.publicAddGuest.disabled,true);assert.equal(setup({blocked:true,existing:true,open:false}).fields.publicAddGuest.disabled,true);});
+test('other member can add new guest normally',()=>{const {fields,memberLabel}=setup({blocked:false});assert.equal(fields.publicGuestName.disabled,false);assert.equal(fields.publicGuestName.hidden,false);assert.equal(memberLabel.hidden,false);assert.equal(fields.publicAddGuest.disabled,false);});
+test('continue recognizes selected existing guest and allows finishing without another guest',()=>{assert.match(presentation,/const pending=!!\(E\('publicPreviousGuest'\)\?\.value\|\|E\('publicGuestName'\)\?\.value\.trim\(\)\)/);assert.match(presentation,/if\(pending&&\(add\?\.disabled\|\|!\(await add\?\.onclick\?\.\(\)\)\)\)return/);assert.match(app,/admin_set_guest_creation_blocked_v1/);});
