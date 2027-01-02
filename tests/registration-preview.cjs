@@ -19,16 +19,16 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
     const result=await frame().locator('#registrationSeasonRankings').evaluate(section=>{
      const pitch=section.querySelector('.sp-honour-pitch'),field=pitch.getBoundingClientRect();
      const players=[...pitch.querySelectorAll('.sp-honour-player')], rects=players.map(p=>p.getBoundingClientRect());
-     return {viewport:innerWidth,players:players.length,allInside:rects.every(r=>r.left>=field.left-1&&r.right<=field.right+1&&r.bottom<=field.bottom+1&&r.width>0),noOverlap:rects.every((a,i)=>rects.slice(i+1).every(b=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1)),pitchFits:field.left>=0&&field.right<=innerWidth+1,backgrounds:new Set([...section.querySelectorAll('.sp-award-winner')].map(e=>getComputedStyle(e).backgroundImage)).size};
+     return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,players:players.length,allInside:rects.every(r=>r.left>=field.left-1&&r.right<=field.right+1&&r.bottom<=field.bottom+1&&r.width>0),noOverlap:rects.every((a,i)=>rects.slice(i+1).every(b=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1)),pitchFits:field.left>=0&&field.right<=innerWidth+1,backgrounds:new Set([...section.querySelectorAll('.sp-award-winner')].map(e=>getComputedStyle(e).backgroundImage)).size};
     });
-    assert.equal(result.players,5);assert.ok(result.allInside&&result.noOverlap&&result.pitchFits,JSON.stringify(result));assert.equal(result.backgrounds,3);
+    assert.equal(result.players,5);assert.ok(result.documentWidth<=result.viewport+1,JSON.stringify(result));assert.ok(result.allInside&&result.noOverlap&&result.pitchFits,JSON.stringify(result));assert.equal(result.backgrounds,3);
     if(width)assert.ok(Math.abs(result.viewport-width)<=2,JSON.stringify(result));
     console.log('Previous awards: five complete cards and three distinct backgrounds',result.viewport,'OK');
    };
    await checkAwards();
    if(viewport.width===1280){
     for(const width of [320,390]){
-     await page.locator('[data-size="'+width+'"]').click();await frame().locator('body').evaluate((_,w)=>new Promise(resolve=>{const check=()=>innerWidth===w?resolve():requestAnimationFrame(check);check()}),width);
+     await page.locator('[data-size="'+width+'"]').click();await page.waitForFunction(w=>Math.abs(document.querySelector('iframe').contentWindow.innerWidth-w)<=2,width);
      await checkAwards(width);
      await frame().locator('#registrationSeasonRankings').screenshot({path:path.join(shots,'previous-awards-'+width+'.png')});
     }
