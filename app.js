@@ -33,10 +33,11 @@ window.addEventListener('error', (e) => {
 
 const S={session:null,adminProfile:null,isSuperAdmin:false,superWorkspaces:[],workspace:null,members:[],coorgs:[],coorgCount:0,workspaceFeatures:{max_coorganizers:3,max_coorganizers_cap:100,rankings_enabled:true,league_enabled:true,tournaments_enabled:true,third_half_enabled:false,player_ratings_enabled:false,max_players_cap:35,payments_enabled:true,top_player_enabled:false,match_ratings_enabled:false,team_review_enabled:false},commercialAccess:{subscription_plan:'free',special_access_enabled:false,upgrade_requested_at:null},billingStatus:null,coorgPurchaseConfirming:false,myPermissions:{can_invite_coorganizers:false,can_enter_scores:false,can_add_members:false,can_delete_members:false,can_create_tournaments:false,can_view_players:true,can_generate_teams:false,temporary_admin_until:null},myRatings:[],lastCreatedInvite:null,invites:[],players:[],playerAliases:{},playerParticipations:null,contacts:[],skillReviews:[],skillAggregates:[],teamCodes:[],seasons:[],leagues:[],leaguePlayers:[],activeLeague:null,tournaments:[],activeTour:null,tPlayers:[],teams:[],teamPlayers:[],matchAssignments:[],matches:[],goals:[],teamBalanceScores:[],rankMode:'season',rankingSeasonId:null,rankingSeasonWorkspace:null,channel:null,goalTeamSelections:{},sportsComplexes:[],sportsPitches:[],publicMode:false,publicToken:null,tournamentCreateOpen:false,seasonAdminOpen:false,editingTournamentId:null,teamCompetitionId:null,lastView:null,coorgQuotaRequest:null,superCoorgQuotaRequests:[],myLinkedPlayerId:null,playerDashboard:null,playerDirectory:[],organizerSettings:null,playerRequests:[],identityLinkRequests:[],platformSettings:{consent_gate_enabled:false},thirdHalfFunds:[],thirdHalfPackages:[],thirdHalfAssignments:[],teamReviewState:null,onboardingStatus:null,memberships:[],organizerAccess:null,playerAccountAccess:false,superPlayerAccountAccess:[]};
 
-function workspaceTournamentPlayerCap(){
+function workspaceTournamentPlayerCap(format=$('#tourFormat')?.value){
   const raw=Number(S.workspaceFeatures?.max_players_cap);
   // La capacité provient toujours des droits Supabase de l'espace connecté.
-  return Math.max(10,Math.min(35,Number.isFinite(raw)?Math.floor(raw):10));
+  const base=Math.max(10,Math.min(35,Number.isFinite(raw)?Math.floor(raw):10));
+  return format==='swe_crown'&&base>=35?36:base;
 }
 function syncTournamentPlayerCapControl(){
   const input=$('#tourMaxPlayers'),hint=$('#tourMaxPlayersLimit');
@@ -3485,10 +3486,12 @@ function updateTournamentCountdowns(){
 if(!window.__sweDeadlineTimer){
   window.__sweDeadlineTimer=setInterval(updateTournamentCountdowns,1000);
 }
-function tournamentAutoPlan(count){
-  const n=Math.max(0,Math.min(35,Number(count||0)));
+function crownDedicatedReserves(t){return t?.format==='swe_crown'&&Number(t.max_players)>=35;}
+function tournamentAutoPlan(count,tournament=null){
+  const dedicated=crownDedicatedReserves(tournament);
+  const n=Math.max(0,Math.min(dedicated?36:35,Number(count||0)));
   if(n<10)return {teams:0,pitches:0,core:0,subs:n,rule:'10 joueurs minimum pour créer 2 équipes'};
-  const teams=Math.floor(n/5);
+  const teams=dedicated?Math.min(6,Math.floor(n/5)):Math.floor(n/5);
   const core=teams*5;
   const subs=n-core;
   const pitches=teams<=3?1:(teams<=5?2:3);
@@ -3497,6 +3500,7 @@ function tournamentAutoPlan(count){
     pitches,
     core,
     subs,
+    dedicated,
     rule:teams%2
       ?'2 buts d’écart = l’équipe dehors rentre, ou 10 min maximum'
       :'Matchs de 10 min'
@@ -3538,7 +3542,7 @@ function registrationSummaryHtml(tournamentId){
         const guest=registrationGuestText(r,playerMap);
         return '<div class="player row">'+rosterPhoto39(pl)+'<span style="flex:1">'+esc(pl?.name||'Joueur')+adminTag39(pl,tournamentId,isPlannedParticipation88(tournament,r))+
           (guest?' <span class="guest-badge">'+esc(guest)+'</span>':'')+
-          '</span><span class="muted">'+(r.is_substitute?'🟠 Remplaçant commun':'Équipe aléatoire')+'</span></div>';
+          '</span><span class="muted">'+(r.is_substitute?(crownDedicatedReserves(tournament)?'🟠 Remplaçant attitré':'🟠 Remplaçant commun'):'Équipe aléatoire')+'</span></div>';
       }).join('')
     : '<p class="muted">Aucun joueur en équipe aléatoire.</p>';
 
@@ -3887,11 +3891,11 @@ function renderTournaments(){
       const confirmed=S.activeTour===t.id?S.tPlayers.filter(x=>x.registration_status!=='waitlist'&&x.present).length:null;
       reg.innerHTML='<div class="tournament-action-heading"><span class="tournament-step-number">1</span><div><h3>👥 Inscriptions</h3><p>Capacité, accès et visibilité</p></div></div><div class="row"><span style="flex:1"><b>Inscriptions : '+(t.registration_open?'🟢 ouvertes':'🔴 fermées')+'</b><div class="muted">Maximum '+(t.max_players||20)+' joueurs'+(confirmed!==null?' • '+confirmed+' confirmé'+(confirmed>1?'s':''):'')+'</div></span></div>';
       const row=document.createElement('div');row.className='row';row.style.marginTop='8px';
-      const max=document.createElement('input');max.type='number';max.min='10';max.max=String(workspaceTournamentPlayerCap());max.value=Math.min(workspaceTournamentPlayerCap(),Number(t.max_players)||workspaceTournamentPlayerCap());max.style.maxWidth='105px';
+      const max=document.createElement('input');max.type='number';max.min='10';max.max=String(workspaceTournamentPlayerCap(t.format));max.value=Math.min(workspaceTournamentPlayerCap(t.format),Number(t.max_players)||workspaceTournamentPlayerCap(t.format));max.style.maxWidth='105px';
       const toggle=document.createElement('button');toggle.textContent=t.registration_open?'Fermer les inscriptions':'Ouvrir les inscriptions';toggle.className=t.registration_open?'danger':'primary';
       const saveMax=document.createElement('button');saveMax.textContent='Modifier places';
       toggle.onclick=async()=>{const {error}=await sb.from('tournaments').update({registration_open:!t.registration_open}).eq('id',t.id);if(error)return toast(error.message);await loadAll();toast(!t.registration_open?'Inscriptions ouvertes ✅':'Inscriptions fermées')};
-      saveMax.onclick=async()=>{const n=Math.max(10,Math.min(workspaceTournamentPlayerCap(),Number(max.value)||workspaceTournamentPlayerCap()));const {error}=await sb.from('tournaments').update({max_players:n}).eq('id',t.id);if(error)return toast(error.message);await loadAll();toast('Nombre de places mis à jour ✅')};
+      saveMax.onclick=async()=>{const n=Math.max(10,Math.min(workspaceTournamentPlayerCap(t.format),Number(max.value)||workspaceTournamentPlayerCap(t.format)));const {error}=await sb.from('tournaments').update({max_players:n}).eq('id',t.id);if(error)return toast(error.message);await loadAll();toast('Nombre de places mis à jour ✅')};
       row.append(max,saveMax,toggle);
       if(t.format!=='league'&&Number(t.registration_extension_hours||0)<3){
         const extend=document.createElement('button');
@@ -4523,7 +4527,7 @@ $('#createTournament').onclick=async()=>{
     if(row.format==='swe_crown'){
       const pitchNames=selectedPitches.map(p=>String(p.name||'').trim().toLowerCase());
       if(pitchNames.length!==3||!['carrefour','mercedes','boulogne'].every(n=>pitchNames.includes(n)))throw new Error('Le Roi du terrain nécessite Carrefour, Mercedes et Boulogne.');
-      if(!Number.isInteger(row.max_players)||row.max_players<30||row.max_players>34)throw new Error('Le Roi du terrain se joue à 6 équipes de 5 : choisis 30 à 34 places, dont 4 remplaçants maximum.');
+      if(!Number.isInteger(row.max_players)||row.max_players<30||row.max_players>36)throw new Error('Le Roi du terrain se joue à six équipes de cinq : choisis 30 à 36 places.');
       row.rotation_mode='swe_crown';row.rotation_state={version:2,initialized:false,team_count:6,matches_per_round:3};
     }
     if(row.format==='fast_conquest'&&(!row.fast_team_mode||pitchIds.length!==3))throw new Error('Choisis le mode de composition et exactement trois terrains pour Fast Conquête.');
@@ -4689,9 +4693,9 @@ function renderTeams(){
   if(attendanceCard)attendanceCard.classList.remove('hidden');
   if(compStatus){
     const confirmedCount=S.tPlayers.filter(tp=>tp.present&&tp.registration_status!=='waitlist').length;
-    const plan=t.format==='league'?null:tournamentAutoPlan(confirmedCount);
+    const plan=t.format==='league'?null:tournamentAutoPlan(confirmedCount,t);
     compStatus.innerHTML='<b>'+esc(t.format==='league'?'Swé de Ligue':'Tournoi')+' :</b> '+esc(t.name||t.tournament_date)+' • '+esc(t.tournament_date)+
-      (plan?'<div class="player" style="margin-top:8px;background:#eef8f2"><b>⚙️ Configuration automatique avec '+confirmedCount+' inscrit'+(confirmedCount>1?'s':'')+'</b><div class="muted" style="margin-top:5px">'+plan.teams+' équipes • '+plan.pitches+' terrain'+(plan.pitches>1?'s':'')+(plan.subs?' • '+plan.subs+' remplaçant'+(plan.subs>1?'s':'')+' commun'+(plan.subs>1?'s':'')+' (derniers inscrits)':'')+'<br>Règle : '+esc(plan.rule)+(plan.subs?'<br>Les remplaçants peuvent jouer pour n’importe quelle équipe.':'')+'</div></div>':'');
+      (plan?'<div class="player" style="margin-top:8px;background:#eef8f2"><b>⚙️ Configuration automatique avec '+confirmedCount+' inscrit'+(confirmedCount>1?'s':'')+'</b><div class="muted" style="margin-top:5px">'+plan.teams+' équipes • '+plan.pitches+' terrain'+(plan.pitches>1?'s':'')+(plan.subs?' • '+plan.subs+' remplaçant'+(plan.subs>1?'s':'')+(plan.dedicated?' attitré':' commun')+(plan.subs>1?'s':'')+' (derniers inscrits)':'')+'<br>Règle : '+esc(plan.rule)+(plan.subs?(plan.dedicated?'<br>Un remplaçant par équipe, rotation à cinq sur le terrain.':'<br>Les remplaçants peuvent jouer pour n’importe quelle équipe.'):'')+'</div></div>':'');
   }
 
   const ppt=$('#playersPerTeam');
@@ -4878,8 +4882,8 @@ function renderTeams(){
       }).join('');
       sel.onchange=async()=>{
         if(!sel.value)return;
-        if(teamPlayerIds(team.id).length>=Number(t.team_size||5))return toast('Cette équipe est complète. Retire d’abord un joueur pour effectuer un remplacement.');
-        const {error}=await sb.from('team_players').insert({team_id:team.id,player_id:sel.value});
+        if(!crownDedicatedReserves(t)&&teamPlayerIds(team.id).length>=Number(t.team_size||5))return toast('Cette équipe est complète. Retire d’abord un joueur pour effectuer un remplacement.');
+        const {error}=crownDedicatedReserves(t)?await sb.rpc('manager_assign_tournament_player_to_team',{p_team_id:team.id,p_player_id:sel.value}):await sb.from('team_players').insert({team_id:team.id,player_id:sel.value});
         if(error)return toast(error.message);
         try{await syncTournamentSubstitutes(t.id)}catch(e){return toast(e.message)}
         await loadTournament();renderTeams();
@@ -4892,7 +4896,7 @@ function renderTeams(){
       const r=document.createElement('div');
       r.dataset.teamPlayerId=pl.id;
       r.className='row small '+(pl.is_group_member===false?'guest-row':'');
-      r.innerHTML=playerAvatarHtml(pl)+'<span data-team-player-label style="flex:1">'+esc(playerDisplayName(pl))+(pl.is_group_member===false?' <span class="guest-badge">Guest</span>':'')+'</span>';
+      r.innerHTML=playerAvatarHtml(pl)+'<span data-team-player-label style="flex:1">'+esc(playerDisplayName(pl))+(crownDedicatedReserves(t)&&S.teamPlayers.some(tp=>tp.team_id===team.id&&tp.player_id===pl.id&&tp.is_crown_reserve)?' <span class="guest-badge">Remplaçant attitré</span>':'')+(pl.is_group_member===false?' <span class="guest-badge">Guest</span>':'')+'</span>';
       if(canFullEdit){
         const b=document.createElement('button');b.textContent='×';
         b.onclick=async()=>{const {error}=await sb.from('team_players').delete().eq('team_id',team.id).eq('player_id',id);if(error)return toast(error.message);try{await syncTournamentSubstitutes(t.id)}catch(e){return toast(e.message)}await loadTournament();renderTeams();};
@@ -4906,7 +4910,7 @@ function renderTeams(){
   const commonSubs=tournamentCommonSubstitutes();
   if(commonSubs.length){
     const sub=document.createElement('div');sub.className='team swe-substitutes-card';
-    sub.innerHTML='<div class="swe-substitutes-head"><b>🟠 Remplaçants communs</b><span>Peuvent entrer dans n’importe quelle équipe</span></div><div class="swe-substitutes-list">'+commonSubs.map(pl=>'<span>↪ '+esc(playerDisplayName(pl))+(pl.is_group_member===false?' <em>Guest</em>':'')+'</span>').join('')+'</div>';
+    sub.innerHTML='<div class="swe-substitutes-head"><b>'+(crownDedicatedReserves(t)?'🟠 Remplaçants à affecter':'🟠 Remplaçants communs')+'</b><span>'+(crownDedicatedReserves(t)?'Un par équipe':'Peuvent entrer dans n’importe quelle équipe')+'</span></div><div class="swe-substitutes-list">'+commonSubs.map(pl=>'<span>↪ '+esc(playerDisplayName(pl))+(pl.is_group_member===false?' <em>Guest</em>':'')+'</span>').join('')+'</div>';
     box.appendChild(sub);
   }
   document.dispatchEvent(new Event('swe:team-rosters-rendered'));
@@ -5002,7 +5006,8 @@ function buildMatchPlayerManager(match,home,away){
     .map(tp=>({tp,pl:p(tp.player_id)})).filter(x=>x.pl)
     .sort((a,b)=>String(a.pl.name).localeCompare(String(b.pl.name)));
   const starters=tournamentPlayers.filter(({pl})=>homeBase.has(String(pl.id))||awayBase.has(String(pl.id))||[home.id,away.id].map(String).includes(String(assignedMap.get(pl.id)||'')));
-  const substitutes=tournamentPlayers.filter(({pl})=>!starters.some(x=>String(x.pl.id)===String(pl.id)));
+  const dedicated=crownDedicatedReserves(currentTour());
+  const substitutes=dedicated?[]:tournamentPlayers.filter(({pl})=>!starters.some(x=>String(x.pl.id)===String(pl.id)));
 
   wrap.innerHTML='<div class="row" style="justify-content:space-between"><div><b>🔄 Composition du match</b><div class="muted">Les listes sont repliées pour garder la page lisible pendant la saisie des scores.</div></div></div>';
   const formula=document.createElement('div');formula.className='muted';formula.style.marginTop='6px';
@@ -5012,9 +5017,9 @@ function buildMatchPlayerManager(match,home,away){
   const makePlayerRow=({tp,pl})=>{
     const currentTeam=assignedMap.has(pl.id)?assignedMap.get(pl.id):(homeBase.has(String(pl.id))?home.id:(awayBase.has(String(pl.id))?away.id:''));
     const row=document.createElement('div');row.className='row small match-player-row';row.style.padding='7px 0';row.style.borderBottom='1px solid #edf2ef';
-    const name=document.createElement('span');name.style.flex='1';name.innerHTML='<b>'+esc(pl.name)+'</b>'+(tp.is_substitute?' <span class="guest-badge">Remplaçant commun</span>':'');
+    const name=document.createElement('span');name.style.flex='1';name.innerHTML='<b>'+esc(pl.name)+'</b>'+(tp.is_substitute?' <span class="guest-badge">'+(dedicated?'Remplaçant attitré':'Remplaçant commun')+'</span>':'');
     const sel=document.createElement('select');sel.className='match-player-team-select';sel.disabled=!canMove;
-    sel.innerHTML='<option value="">Hors match / remplaçant</option><option value="'+home.id+'">'+esc(home.name)+'</option><option value="'+away.id+'">'+esc(away.name)+'</option>';
+    sel.innerHTML='<option value="">Hors match / remplaçant</option>'+(!dedicated||homeBase.has(String(pl.id))?'<option value="'+home.id+'">'+esc(home.name)+'</option>':'')+(!dedicated||awayBase.has(String(pl.id))?'<option value="'+away.id+'">'+esc(away.name)+'</option>':'');
     sel.value=currentTeam||'';
     const future=document.createElement('label');future.className='row match-future-label';future.style.justifyContent='flex-start';future.style.gap='4px';future.style.fontSize='11px';
     const cb=document.createElement('input');cb.type='checkbox';cb.style.width='auto';cb.disabled=!canMove;future.append(cb,document.createTextNode(' matchs suivants'));
@@ -7109,7 +7114,7 @@ async function loadPublicPage(token,bootState){
           const guest=guestText(r);
           const pendingInvite=teamInvitations.find(i=>i.tournament_id===regTour.id&&String(i.player_id)===String(r.player_id)&&i.status==='pending');
           const pendingTeam=pendingInvite?tourTeams.find(t=>String(t.id)===String(pendingInvite.team_id)):null;
-          const freeState=pendingTeam?'⏳ Proposition : '+pendingTeam.name:(r.is_substitute?'🟠 Remplaçant commun':'🎲 Équipe aléatoire');
+          const freeState=pendingTeam?'⏳ Proposition : '+pendingTeam.name:(r.is_substitute?(crownDedicatedReserves(regTour)?'🟠 Remplaçant attitré':'🟠 Remplaçant commun'):'🎲 Équipe aléatoire');
           const when=publicRegistrationDateTime(r.registered_at||r.created_at);
           return '<div class="player row" style="align-items:flex-start"><span style="flex:1">'+esc(pl?.name||'Joueur')+
             (guest?' <span class="guest-badge">'+esc(guest)+'</span>':'')+
@@ -7407,7 +7412,7 @@ async function loadPublicPage(token,bootState){
     const confirmed=confirmedRows.length;
     const substitutes=confirmedRows.filter(r=>r.is_substitute).length;
     const waiting=regs.filter(r=>r.registration_status==='waitlist'&&r.present).length;
-    const publicAutoPlan=regTour.format==='league'?null:tournamentAutoPlan(confirmed);
+    const publicAutoPlan=regTour.format==='league'?null:tournamentAutoPlan(confirmed,regTour);
     const publicFee=(Number(regTour.entry_fee_cents||0)/100).toLocaleString('fr-FR',{minimumFractionDigits:Number(regTour.entry_fee_cents||0)%100?2:0,maximumFractionDigits:2});
     const reservedPitchNames=(regTour.reserved_pitch_ids||[]).map(id=>S.sportsPitches.find(p=>p.id===id)?.name).filter(Boolean);
     const publicTerrainLabel=reservedPitchNames.length?reservedPitchNames.join(', '):(regTour.venue||'À préciser');
@@ -7417,12 +7422,12 @@ async function loadPublicPage(token,bootState){
       : '';
     regBox.innerHTML=
       '<div class="player"><b>'+esc(regTour.name||('Tournoi du '+regTour.tournament_date))+'</b><div id="publicRegCount" class="muted">'+confirmed+'/'+(regTour.max_players||35)+' inscrits'+(substitutes?' • '+substitutes+' remplaçant'+(substitutes>1?'s':''):'')+(waiting?' • '+waiting+' en attente':'')+'</div>'+
-      (regTour.format!=='league'?(()=>{const plan=tournamentAutoPlan(confirmed);return '<div style="margin-top:7px;font-weight:800">⚙️ Scénario actuel : '+(plan.teams?plan.teams+' équipe'+(plan.teams>1?'s':'')+' • '+plan.pitches+' terrain'+(plan.pitches>1?'s':'')+(plan.subs?' • '+plan.subs+' remplaçant'+(plan.subs>1?'s':'')+' commun'+(plan.subs>1?'s':''):''):'moins de 10 joueurs — équipes non générables')+'</div>'})():'')+
+      (regTour.format!=='league'?(()=>{const plan=tournamentAutoPlan(confirmed,regTour);return '<div style="margin-top:7px;font-weight:800">⚙️ Scénario actuel : '+(plan.teams?plan.teams+' équipe'+(plan.teams>1?'s':'')+' • '+plan.pitches+' terrain'+(plan.pitches>1?'s':'')+(plan.subs?' • '+plan.subs+' remplaçant'+(plan.subs>1?'s':'')+(plan.dedicated?' attitré':' commun')+(plan.subs>1?'s':''):''):'moins de 10 joueurs — équipes non générables')+'</div>'})():'')+
       (regTour.registration_deadline?'<div style="margin-top:8px;padding:9px 11px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0"><b>⏱️ Compte à rebours des inscriptions</b><div data-registration-deadline="'+esc(regTour.registration_deadline)+'" style="margin-top:4px"></div><div class="muted">Fin des inscriptions : '+new Date(regTour.registration_deadline).toLocaleString('fr-FR',{timeZone:'America/Martinique',dateStyle:'short',timeStyle:'short'})+'</div></div>':'')+'</div>'+
       (regTour.format!=='league'
         ? '<div class="player" style="margin-top:12px;background:#eef8f2;border:1px solid #b7dfc4"><b>📍 Infos pratiques</b><div class="muted" style="margin-top:6px;line-height:1.7">Complexe / terrains : <b>'+esc(publicTerrainLabel)+'</b><br>Heure de réservation : <b>'+esc(publicTime)+'</b><br>Prix : <b>'+esc(publicFee)+' € / participant</b>'+(regTour.reservation_reference?'<br>Réservation : <b>'+esc(regTour.reservation_reference)+'</b>':'')+'</div><div class="muted" style="margin-top:8px;line-height:1.7"><b>Programme :</b><br>8h45 : arrivée, paiement + échauffement<br>9h00 : début du tournoi — les premières équipes arrivées commencent'+(regTour.third_half_active?'<br>11h00 : 3e mi-temps':'')+'</div></div>'
         : '')+publicAdminPayment+
-      (publicAutoPlan&&confirmed>=10?'<div class="player" style="margin-top:12px;background:#eef8f2;border:1px solid #b7dfc4"><b>⚙️ Format prévu avec '+confirmed+' inscrits</b><div class="muted" style="margin-top:5px;line-height:1.6">'+publicAutoPlan.teams+' équipes • '+publicAutoPlan.pitches+' terrain'+(publicAutoPlan.pitches>1?'s':'')+(publicAutoPlan.subs?' • '+publicAutoPlan.subs+' remplaçant'+(publicAutoPlan.subs>1?'s':'')+' commun'+(publicAutoPlan.subs>1?'s':''):'')+'.'+(publicAutoPlan.subs?' Les remplaçants pourront jouer pour n’importe quelle équipe.':'')+'</div></div>':'')+
+      (publicAutoPlan&&confirmed>=10?'<div class="player" style="margin-top:12px;background:#eef8f2;border:1px solid #b7dfc4"><b>⚙️ Format prévu avec '+confirmed+' inscrits</b><div class="muted" style="margin-top:5px;line-height:1.6">'+publicAutoPlan.teams+' équipes • '+publicAutoPlan.pitches+' terrain'+(publicAutoPlan.pitches>1?'s':'')+(publicAutoPlan.subs?' • '+publicAutoPlan.subs+' remplaçant'+(publicAutoPlan.subs>1?'s':'')+(publicAutoPlan.dedicated?' attitré':' commun')+(publicAutoPlan.subs>1?'s':''):'')+'.'+(publicAutoPlan.subs?(publicAutoPlan.dedicated?' Un remplaçant attitré par équipe, rotation à cinq sur le terrain.':' Les remplaçants pourront jouer pour n’importe quelle équipe.'):'')+'</div></div>':'')+
       '<div class="player" style="margin-top:12px;background:#f8fbf9"><b>✅ Inscription</b><div class="muted" style="margin-top:6px;line-height:1.6">Inscris-toi en cliquant sur <b>« Je participe »</b>. Si tu viens accompagné, indique le nom de tes invités. Chaque membre peut ajouter jusqu’à <b>5 invités maximum</b>.</div></div>'+
       '<div class="space"></div><select id="publicPlayerSelect"><option value="">Choisis ton nom</option></select>'+
       '<div id="publicSelectedStatus" class="muted" style="margin-top:7px">Choisis ton nom pour voir ton statut.</div><div class="muted" style="margin-top:5px">Si un autre joueur t’a proposé une équipe, les boutons <b>Accepter</b> / <b>Refuser</b> apparaîtront ici après sélection de ton nom.</div><div id="publicTeamInvitationDecision" class="hidden" style="margin-top:10px"></div>'+
@@ -7438,7 +7443,7 @@ async function loadPublicPage(token,bootState){
           ? 'Sélectionne ton nom ci-dessus puis ajoute tes invités un par un. Tu peux en ajouter jusqu’à <b>5 au total</b> pour ce Swé.'
           : 'Pour un tournoi, une personne extérieure ne peut pas s’inscrire seule : elle doit être <b>invitée par un membre du groupe</b>. Sélectionne ton nom puis ajoute ton ou tes invités, même si toi-même tu ne participes pas. Tu peux en ajouter jusqu’à <b>5 au total</b>.')+
       '</div><div id="publicPreviousGuestsWrap" class="hidden"><label for="publicPreviousGuest"><b>Retrouver un ancien invité</b></label><select id="publicPreviousGuest" style="text-align:center;text-align-last:center;font-size:16px;font-weight:800"><option value="">Ajouter un nouvel invité</option></select><p class="muted">Les invités déjà inscrits à cette édition sont indiqués dans la liste.</p></div><label for="publicGuestName">Nom de l’invité</label><input id="publicGuestName" style="text-align:center;font-size:16px;font-weight:800" maxlength="60" placeholder="Nom du nouvel invité ou de l’invité sélectionné"><label class="row" style="margin-top:8px;justify-content:flex-start"><input id="publicGuestMember" type="checkbox" style="width:auto"><span>Ajouter cet invité comme membre du groupe</span></label><div id="publicGuestPhoneWrap" class="hidden" style="margin-top:8px"><input id="publicGuestPhone" type="tel" inputmode="tel" placeholder="Numéro de mobile de l’invité"><div class="muted" style="margin-top:4px">Le numéro est demandé uniquement pour créer sa fiche membre. Il reste privé et visible uniquement par l’administrateur.</div></div><div class="space"></div><button id="publicAddGuest" class="primary">+ Ajouter mon invité</button></details>'+
-      '<div id="publicRegStatus" class="player" style="margin-top:12px;background:#fff7ed;border:1px solid #fed7aa;line-height:1.6"><b>🟠 Comment fonctionne le statut « Remplaçant » ?</b><div class="muted" style="margin-top:6px">Le statut remplaçant est attribué uniquement lorsqu’il n’y a pas encore assez de joueurs pour constituer une équipe complète supplémentaire de <b>5 joueurs</b>.<br><br><b>Exemple :</b> avec <b>14 inscrits</b>, on peut former <b>2 équipes complètes de 5</b> : les joueurs classés de la 11e à la 14e place sont donc <b>4 remplaçants</b>. Dès qu’un <b>15e joueur</b> s’inscrit, ces 5 joueurs forment la <b>3e équipe complète</b> et ne sont plus remplaçants.<br><br>Même principe ensuite : 16 à 19 inscrits = remplaçants pour préparer la 4e équipe ; à 20 inscrits = 4 équipes complètes. L’ordre est basé sur la <b>date et l’heure d’inscription</b>, affichées sous le nom de chaque joueur dans la liste.</div></div>'+
+      (crownDedicatedReserves(regTour)?'<div id="publicRegStatus" class="player"><b>🟠 Remplaçants attitrés</b><p>Six équipes de cinq sur le terrain. Les joueurs inscrits après les 30 premiers sont affectés à une seule équipe, avec une place garantie et des rotations dans leur équipe.</p></div>':'<div id="publicRegStatus" class="player" style="margin-top:12px;background:#fff7ed;border:1px solid #fed7aa;line-height:1.6"><b>🟠 Comment fonctionne le statut « Remplaçant » ?</b><div class="muted" style="margin-top:6px">Le statut remplaçant est attribué uniquement lorsqu’il n’y a pas encore assez de joueurs pour constituer une équipe complète supplémentaire de <b>5 joueurs</b>.<br><br><b>Exemple :</b> avec <b>14 inscrits</b>, on peut former <b>2 équipes complètes de 5</b> : les joueurs classés de la 11e à la 14e place sont donc <b>4 remplaçants</b>. Dès qu’un <b>15e joueur</b> s’inscrit, ces 5 joueurs forment la <b>3e équipe complète</b> et ne sont plus remplaçants.<br><br>Même principe ensuite : 16 à 19 inscrits = remplaçants pour préparer la 4e équipe ; à 20 inscrits = 4 équipes complètes. L’ordre est basé sur la <b>date et l’heure d’inscription</b>, affichées sous le nom de chaque joueur dans la liste.</div></div>')+
       '<h3 style="margin-top:18px">👥 Liste des inscrits</h3><div id="publicRegisteredList"></div>'+
       '<div id="publicWaitWrap" class="'+(waiting?'':'hidden')+'"><h3 style="margin-top:14px">⏳ Liste d’attente</h3><div id="publicWaitList"></div></div>';
     renderPublicRegistrationList();refresh42();
@@ -7889,7 +7894,7 @@ async function loadPublicPage(token,bootState){
         const inTeam=teamPlayers.some(tp=>String(tp.player_id)===String(pid)&&assignedTeamIds.has(tp.team_id));
         const when=publicRegistrationDateTime(reg.registered_at);
         status.textContent=((reg.registration_status==='waitlist'||reg.is_substitute)
-          ?'🟠 Tu es déjà inscrit comme remplaçant pour compléter la prochaine équipe.'
+          ?(reg.registration_status==='waitlist'?'🟠 Tu es sur liste d’attente.':crownDedicatedReserves(regTour)?'🟠 Tu es confirmé en tant que remplaçant attitré.':'🟠 Tu es déjà inscrit comme remplaçant pour compléter la prochaine équipe.')
           :(inTeam?'🟢 Tu es déjà inscrit dans une équipe.':'🟢 Tu es déjà inscrit et confirmé.'))+(when?' • Inscription : '+when:'')+inviteText;
       }
       const addGuestBtn=$('#publicAddGuest');
