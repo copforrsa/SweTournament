@@ -24,7 +24,7 @@ function render(){
  if(player)state.role='member';
  const next=document.createElement('iframe');next.title=player?'Aperçu de l’espace joueur SWÉ':type==='simple'?'Aperçu de la page actuelle du SWÉ simple':'Aperçu de la page actuelle du tournoi';next.setAttribute('sandbox','allow-scripts');next.setAttribute('referrerpolicy','no-referrer');
  next.onload=()=>{if(frame===next)next.contentWindow.postMessage(state,'*')};
- if(window.SWEPreviewFrames?.[surface])next.srcdoc=window.SWEPreviewFrames[surface];else next.src=player?'./registration-preview-player.html?v=143b-tournament-player':type==='simple'?'./registration-preview-simple.html?swe=00000000-0000-4000-8000-000000000001&v=142-team-history':'./registration-preview-tournament.html';
+ if(window.SWEPreviewFrames?.[surface])next.srcdoc=window.SWEPreviewFrames[surface];else next.src=player?'./registration-preview-player.html?v=143b-tournament-player':type==='simple'?'./registration-preview-simple.html?swe=00000000-0000-4000-8000-000000000001&v=142-team-history':'./registration-preview-tournament.html?v=154-mobile-awards';
  frame=next;$('previewPage').replaceChildren(next);
 }
 window.addEventListener('message',e=>{if(e.source!==frame?.contentWindow||e.data?.type!=='swe-preview-height')return;const height=Number(e.data.height);if(Number.isFinite(height))frame.style.height=Math.max(360,Math.min(24000,Math.ceil(height)))+'px'});

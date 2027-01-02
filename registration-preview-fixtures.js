@@ -12,6 +12,21 @@ let previousHeight=0;const report=()=>{const h=Math.ceil(Math.max(document.body.
 new ResizeObserver(report).observe(document.body);window.addEventListener('load',report);
 const storage=new Map();try{Object.defineProperty(window,'localStorage',{value:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)}})}catch(_){}
 window.sb={rpc:async()=>({data:[],error:null})};
+
+function renderPreviewPreviousAwards(show){
+ const section=E('registrationSeasonRankings');if(!section)return;
+ section.classList.add('sp-previous-awards');section.classList.toggle('hidden',!show);
+ if(!show){section.innerHTML='';return}
+ // Fictional participants only: same award markup and styles as the registration page.
+ const best=[{name:'Alex (test)',score:'6,79',g:6,a:1,matches:6,avatar:'ballon-electricite.webp'},{name:'Sam (test)',score:'6,71',g:3,a:4,matches:6,avatar:'ballon-glace.webp'},{name:'Mika (test)',score:'6,67',g:5,a:0,matches:6,avatar:'ballon-feu.webp'},{name:'Noah (test)',score:'6,65',g:5,a:0,matches:5,avatar:'ballon-electricite.webp'},{name:'Jordan (test)',score:'6,42',g:4,a:2,matches:6,avatar:'ballon-glace.webp'}];
+ const avatar=p=>'<img class="swe-player-avatar swe-player-avatar-md" src="./assets/avatars-v4405/'+p.avatar+'" alt="Avatar de '+esc(p.name)+'">';
+ const awards=[['goals','⚽','Meilleur buteur',best[0],'6 buts'],['assists','🎯','Meilleur passeur',best[1],'4 passes décisives'],['keeper','🧤','Gardien du tournoi',{name:'Léo (test)',avatar:'ballon-feu.webp'},'1 match sans but encaissé']];
+ section.innerHTML='<div class="card sp-award-intro sp-card"><div class="sp-award-header-copy"><h2 class="sectiontitle">Distinctions du précédent tournoi</h2><p>Tournoi précédent · données fictives</p></div><span class="sp-award-trophy" aria-hidden="true">🏆</span></div>'+
+ awards.map(([type,icon,title,p,stat])=>'<div class="card sp-award-winner sp-award-'+type+' sp-card"><h2 class="sectiontitle"><span class="sp-award-ico" aria-hidden="true">'+icon+'</span> '+title+'</h2><div class="sp-award-person">'+avatar(p)+'<div class="sp-award-copy"><strong>'+esc(p.name)+'</strong><span>'+stat+'</span></div></div></div>').join('')+
+ '<section class="card sp-honour-card sp-card" aria-label="Équipe de la semaine dernière"><header class="sp-honour-head"><div><h2>Équipe de la semaine dernière</h2><p>Les cinq meilleures notes du tournoi · placement illustratif</p></div></header><div class="sp-honour-pitch" aria-label="Sélection des meilleurs joueurs du précédent tournoi"><div class="sp-honour-lines" aria-hidden="true"><i class="sp-field-half"></i><i class="sp-field-circle"></i><i class="sp-field-dot"></i><i class="sp-field-box sp-field-box-a"></i><i class="sp-field-box sp-field-box-b"></i><i class="sp-goal-box sp-goal-box-a"></i><i class="sp-goal-box sp-goal-box-b"></i></div><div class="sp-honour-team is-five">'+
+ best.map((p,i)=>'<article class="sp-honour-player sp-honour-slot-'+(i+1)+(i===0?' is-mvp':'')+'">'+(i===0?'<span class="sp-honour-mvp">★ MVP</span>':'')+'<div class="sp-honour-avatar">'+avatar(p)+'</div><strong class="sp-honour-name">'+esc(p.name)+'</strong><span class="sp-honour-rating">'+p.score+'<small>/10</small></span><span class="sp-honour-stats">'+p.matches+' matchs <span aria-label="'+p.g+' buts">⚽ '+p.g+'</span> <span aria-label="'+p.a+' passes décisives">🎯 '+p.a+'</span></span></article>').join('')+'</div></div></section>';
+}
+
 function tournament({config:c,phase}){
  const published=['ready','live','finished','expired'].includes(phase),closed=phase!=='open',finished=['finished','expired'].includes(phase),generated=published||phase==='review';
  const size=c.format==='swe_crown'?5:c.teamSize,cap=c.format==='swe_crown'?30:c.capacity;
@@ -35,9 +50,9 @@ function tournament({config:c,phase}){
  function mode(m){E('publicRegistrationCard').classList.toggle('hidden',m!=='solo');E('publicTeamBuilderCard').classList.toggle('hidden',m!=='team');E('chooseSoloMode').classList.toggle('active',m==='solo');E('chooseTeamMode').classList.toggle('active',m==='team');}
  E('chooseSoloMode').onclick=()=>mode('solo');E('chooseTeamMode').onclick=()=>mode('team');E('backFromSoloMode').onclick=()=>mode('team');E('backFromTeamMode').onclick=()=>mode('solo');list();
  if(!c.history){E('publicHistory')?.closest('.card')?.classList.add('hidden');E('publicLastTournamentDetails')?.parentElement?.classList.add('hidden')}else E('publicHistory').textContent='Aucun historique réel utilisé dans le test.';
- E('publicSeasonScorers').textContent='Aucun résultat de la saison fictive';E('publicSeasonAssists').textContent='Aucun résultat de la saison fictive';
  const controller=window.SWERegistrationPresentation.mount({token:'PREVIEW',appUrl:'./',data:()=>d,paymentBadge,setEntryMode:mode,loadRating:async()=>({academy_rating:3.3,rating_group_name:'Groupe de test'}),loadRules:async()=>({player_count:n,team_count:Math.floor(n/size),substitutes:n%size,title:'Roi du terrain',body:'Carrefour : 3 points au premier match, 4 ensuite. Aucun match nul au premier match.',common_title:'Règles communes',common_body:'Matchs de '+c.duration+' minutes.'}),standings:()=>[],rateMatch:()=>null});
- function update(){list();controller.update();const pid=E('publicPlayerSelect').value;E('publicSelectedStatus').textContent=d.registrations.some(r=>r.player_id===pid)?'Inscription confirmée (test)':'Aucune inscription (test)';report()}
+ renderPreviewPreviousAwards(c.history);
+ function update(){list();controller.update();renderPreviewPreviousAwards(c.history);const pid=E('publicPlayerSelect').value;E('publicSelectedStatus').textContent=d.registrations.some(r=>r.player_id===pid)?'Inscription confirmée (test)':'Aucune inscription (test)';report()}
  E('publicPlayerSelect').addEventListener('change',update);
  E('publicJoin').onclick=()=>{const pid=E('publicPlayerSelect').value;if(!pid)return;if(d.registrations.length>=cap)return notice('Effectif complet.');if(!d.registrations.some(r=>r.player_id===pid))d.registrations.push({tournament_id:t.id,player_id:pid,present:true,registration_status:'confirmed'});update();notice('Inscription fictive confirmée.');};
  E('publicLeave').onclick=()=>{d.registrations=d.registrations.filter(r=>r.player_id!==E('publicPlayerSelect').value);update();notice('Désinscription fictive confirmée.')};
